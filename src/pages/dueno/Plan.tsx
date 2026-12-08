@@ -2,7 +2,6 @@ import { useEffect, useState } from "react";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { clp } from "../../lib/dinero";
-import { fechaLarga } from "../../lib/fecha";
 import { diasHasta } from "../../lib/admin";
 import { PLAN_LABEL } from "../../lib/types";
 import type { Plan } from "../../lib/types";
@@ -10,19 +9,22 @@ import Hoja from "../../components/Hoja";
 import Pestanitas from "../../components/Pestanitas";
 import CodigoDescuento from "../../components/CodigoDescuento";
 import type { CodigoValido } from "../../components/CodigoDescuento";
+import Icon from "../../components/Icon";
 
 type PlanFila = { clave: Plan; nombre: string; precio_mensual: number; precio_anual: number };
 type Pendiente = { plan: Plan; ciclo: "mensual" | "anual"; creada_en: string } | null;
 const ORDEN: Plan[] = ["basico", "pro", "vip"];
-const FRASE: Record<Plan, string> = {
-  basico: "Tu barbería ya recibe reservas online. Con Pro tendrás página propia y avisos al celular.",
-  pro: "Tu barbería ya tiene página propia y avisos al celular. Gracias por confiar en Fade Studio.",
-  vip: "Tu barbería tiene una página hecha a medida y atención directa. Gracias por confiar en Fade Studio.",
-};
+const EQUIPO: Record<Plan, string> = { basico: "1 barbero adicional", pro: "Hasta 5 barberos", vip: "Barberos sin límite" };
 const BENEFICIOS: Record<Plan, string[]> = {
-  basico: ["Reservas online con pago por transferencia", "Agenda por barbero", "Tu equipo: 1 barbero adicional"],
-  pro: ["Equipo de hasta 5 barberos adicionales", "Página propia con tu logo, portada y color", "Avisos al celular cuando llega un comprobante", "Reservas online con pago por transferencia"],
-  vip: ["Todo lo del plan Pro", "Barberos sin límite", "Página a medida, diseñada contigo", "Atención directa para tus cambios", "Funciones nuevas primero"],
+  basico: ["Reservas con pago por transferencia", "Agenda por barbero"],
+  pro: ["Página propia con tu logo y color", "Avisos al celular", "Reservas con pago por transferencia"],
+  vip: ["Todo lo del plan Pro", "Página a medida", "Atención directa", "Funciones nuevas primero"],
+};
+const MES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const fechaChica = (f: string) => `${Number(f.slice(8, 10))} ${MES3[Number(f.slice(5, 7)) - 1]}`;
+const SIGUIENTE: Partial<Record<Plan, { plan: Plan; frase: string }>> = {
+  basico: { plan: "pro", frase: "Página propia con tu logo, avisos al celular y hasta 5 barberos." },
+  pro: { plan: "vip", frase: "Barberos sin límite, página a medida y atención directa." },
 };
 const BARBEROS: Record<Plan, string> = { basico: "1 adicional", pro: "Hasta 5", vip: "Sin límite" };
 
@@ -37,9 +39,12 @@ export default function PlanDueno() {
   const [error, setError] = useState("");
   const [listo, setListo] = useState(false);
   const [desc, setDesc] = useState<CodigoValido | null>(null);
+  const [comparar, setComparar] = useState(false);
+  const [usados, setUsados] = useState<number | null>(null);
 
   async function cargar() {
-    const [a, b] = await Promise.all([supabase.rpc("planes_publicos"), supabase.rpc("mi_solicitud_plan")]);
+    const [a, b, c] = await Promise.all([supabase.rpc("planes_publicos"), supabase.rpc("mi_solicitud_plan"), supabase.rpc("cupo_equipo")]);
+    setUsados((c.data as { usados: number } | null)?.usados ?? null);
     setPlanes(((a.data ?? []) as PlanFila[]).sort((x, y) => ORDEN.indexOf(x.clave) - ORDEN.indexOf(y.clave)));
     setPendiente((b.data as Pendiente) ?? null);
   }
@@ -77,6 +82,9 @@ export default function PlanDueno() {
   const avance = dias === null ? 100 : Math.max(4, Math.min(100, Math.round((Math.max(0, dias) / total) * 100)));
   const pedido = pendiente && pendiente.plan !== actual ? pendiente : null;
 
+  const sig = SIGUIENTE[actual];
+  const sigFila = sig ? planes.find((p) => p.clave === sig.plan) : undefined;
+
   return (
     <>
       <h1 className="titulo">Mi plan</h1>
@@ -89,35 +97,61 @@ export default function PlanDueno() {
 
       <section className={`mi-plan mi-plan-${actual}`} aria-label="Tu plan">
         <div className="mi-plan-cab">
+          <div className="mi-plan-nombre">{PLAN_LABEL[actual]}</div>
           <span className="chip">Plan activo</span>
-          {barberia?.vence_el && (
-            <span className="suave chico">
-              Vence el {fechaLarga(barberia.vence_el)}
-              {dias !== null && dias >= 0 ? ` · quedan ${dias} ${dias === 1 ? "día" : "días"}` : ""}
-            </span>
-          )}
         </div>
-        <div className="mi-plan-nombre">{PLAN_LABEL[actual]}</div>
-        <p className="suave" style={{ margin: 0 }}>{FRASE[actual]}</p>
-        {dias !== null && (
-          <div className="mi-plan-barra" aria-hidden="true">
-            <i style={{ width: `${avance}%` }} />
-          </div>
+        {f && (
+          <p className="suave" style={{ margin: 0 }}>
+            <span className="num">{clp(f.precio_mensual)}</span> al mes
+            {barberia?.vence_el ? ` · vence el ${fechaChica(barberia.vence_el)}` : ""}
+          </p>
         )}
-        {f && <p className="suave chico" style={{ margin: 0 }}>Plan mensual · {clp(f.precio_mensual)} al mes</p>}
+        {dias !== null && (
+          <>
+            <div className="mi-plan-barra" aria-hidden="true">
+              <i style={{ width: `${avance}%` }} />
+            </div>
+            <small className="suave">{dias >= 0 ? `Quedan ${dias} ${dias === 1 ? "día" : "días"}` : "Tu plan está vencido"}</small>
+          </>
+        )}
       </section>
 
-      <section className="tarjeta" aria-labelledby="mp-inc">
-        <h2 id="mp-inc">Lo que incluye tu plan</h2>
+      <section className="tarjeta mp-incluye" aria-labelledby="mp-inc">
+        <h2 id="mp-inc">Incluye</h2>
         <ul className="mi-plan-lista">
+          <li>
+            <span>
+              {EQUIPO[actual]}
+              {usados !== null && <span className="suave"> · usas {usados}</span>}
+            </span>
+          </li>
           {BENEFICIOS[actual].map((t) => (
             <li key={t}>{t}</li>
           ))}
         </ul>
       </section>
 
-      {actual === "basico" && (
-        <>
+      {sig && sigFila && (
+        <section className={`mp-sig mp-sig-${sig.plan}`} aria-label={`Siguiente plan: ${sigFila.nombre}`}>
+          <div className="mp-sig-cab">
+            <b>Siguiente: {sigFila.nombre}</b>
+            <span className="num suave">{clp(sigFila.precio_mensual)}/mes</span>
+          </div>
+          <p className="suave">{sig.frase}</p>
+          <button className={`btn ${sig.plan === "pro" ? "btn-primario" : "btn-borde"}`} disabled={!puede(sig.plan)} onClick={() => setElegido(sig.plan)}>
+            {pedido ? "Solicitud enviada" : sig.plan === "pro" ? "Pasar a Pro" : "Conocer VIP"}
+          </button>
+        </section>
+      )}
+      {actual === "vip" && <p className="suave">Estás en el plan más completo. Si necesitas algo especial para tu página, escríbenos.</p>}
+
+      <button className="mp-comparar" onClick={() => setComparar(true)}>
+        Comparar todos los planes
+        <Icon nombre="adelante" size={18} />
+      </button>
+
+      {comparar && (
+        <Hoja titulo="Comparar planes" onCerrar={() => setComparar(false)} ancha>
           <Pestanitas
             etiqueta="Pago"
             valor={ciclo}
@@ -164,35 +198,27 @@ export default function PlanDueno() {
               ))}
             </div>
           </div>
-          <div className="tp-botones">
-            {planes
-              .filter((p) => p.clave !== "basico")
-              .map((p) => (
-                <button key={p.clave} className={`btn ${p.clave === "pro" ? "btn-primario" : "btn-borde"}`} disabled={!puede(p.clave)} onClick={() => setElegido(p.clave)}>
-                  {`Elegir ${p.nombre}`}
-                </button>
-              ))}
-          </div>
-          <p className="suave" style={{ marginTop: 12 }}>
-            No necesitas llenar tus datos otra vez. El pago se coordina por WhatsApp y el plan cambia cuando lo confirmamos.
-          </p>
-        </>
+          {planes.some((p) => puede(p.clave)) && (
+            <div className="tp-botones">
+              {planes
+                .filter((p) => puede(p.clave))
+                .map((p) => (
+                  <button
+                    key={p.clave}
+                    className={`btn ${p.clave === "pro" ? "btn-primario" : "btn-borde"}`}
+                    onClick={() => {
+                      setComparar(false);
+                      setElegido(p.clave);
+                    }}
+                  >
+                    {`Elegir ${p.nombre}`}
+                  </button>
+                ))}
+            </div>
+          )}
+          <p className="suave chico">No necesitas llenar tus datos otra vez. El pago se coordina por WhatsApp y el plan cambia cuando lo confirmamos.</p>
+        </Hoja>
       )}
-
-      {actual === "pro" && (
-        <section className="mi-plan-mas">
-          <div>
-            <b>¿Quieres más? Plan VIP</b>
-            <p className="suave chico" style={{ margin: "2px 0 0" }}>
-              Página hecha a medida, lista de espera y estadísticas.
-            </p>
-          </div>
-          <button className="btn btn-borde btn-chico" disabled={!puede("vip")} onClick={() => setElegido("vip")}>
-            {pedido ? "Solicitud enviada" : "Conocer VIP"}
-          </button>
-        </section>
-      )}
-      {actual === "vip" && <p className="suave">Estás en el plan más completo. Si necesitas algo especial para tu página, escríbenos.</p>}
 
       {elegido && elegidoFila && (
         <Hoja titulo={listo ? "Solicitud enviada" : `Pasar a ${elegidoFila.nombre}`} onCerrar={cerrar}>
@@ -205,6 +231,15 @@ export default function PlanDueno() {
             </>
           ) : (
             <>
+              <Pestanitas
+                etiqueta="Pago"
+                valor={ciclo}
+                onCambio={setCiclo}
+                opciones={[
+                  { valor: "mensual", etiqueta: "Mensual" },
+                  { valor: "anual", etiqueta: "Anual" },
+                ]}
+              />
               <div className="tarjeta">
                 <p>
                   Plan <b>{elegidoFila.nombre}</b> · {ciclo}

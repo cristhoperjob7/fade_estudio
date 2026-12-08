@@ -1,11 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
+import { useColoresBarberos } from "../lib/colores";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
 import { clp } from "../lib/dinero";
-import { diaSemana, fechaLarga, hm, hoyChile, sumarDias } from "../lib/fecha";
+import { diaSemana, hm, hoyChile, sumarDias } from "../lib/fecha";
 import Icon from "../components/Icon";
-import Selector from "../components/Selector";
-import Pestanitas from "../components/Pestanitas";
 
 type Fila = {
   id: string;
@@ -18,6 +18,7 @@ type Fila = {
 };
 type Periodo = "semana" | "mes";
 
+const DIAS = ["Domingo", "Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado"];
 const MESES = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
 const lunesDe = (f: string) => sumarDias(f, -((diaSemana(f) + 6) % 7));
 const finDeMes = (f: string) => {
@@ -34,11 +35,13 @@ function rango(ancla: string, p: Periodo): [string, string, string] {
   if (p === "semana") {
     const d = lunesDe(ancla);
     const h = sumarDias(d, 6);
-    const corto = (f: string) => `${Number(f.slice(8))} ${MESES[Number(f.slice(5, 7)) - 1].slice(0, 3)}`;
-    return [d, h, `${corto(d)} al ${corto(h)}`];
+    const mes = (f: string) => MESES[Number(f.slice(5, 7)) - 1].slice(0, 3);
+    const t = mes(d) === mes(h) ? `${Number(d.slice(8))}–${Number(h.slice(8))} ${mes(h)}` : `${Number(d.slice(8))} ${mes(d)}–${Number(h.slice(8))} ${mes(h)}`;
+    return [d, h, t];
   }
   const d = `${ancla.slice(0, 7)}-01`;
-  return [d, finDeMes(d), `${MESES[Number(d.slice(5, 7)) - 1]} ${d.slice(0, 4)}`];
+  const anio = d.slice(0, 4) === hoyChile().slice(0, 4) ? "" : ` ${d.slice(0, 4)}`;
+  return [d, finDeMes(d), `${MESES[Number(d.slice(5, 7)) - 1]}${anio}`];
 }
 
 /** Historial: servicios ya completados, agrupados por día. El dueño ve a todos; el barbero, solo los suyos. */
@@ -52,6 +55,8 @@ export default function Historial() {
   const [barberos, setBarberos] = useState<{ id: string; nombre: string }[]>([]);
   const [error, setError] = useState("");
   const [desde, hasta, titulo] = rango(ancla, periodo);
+  const color = useColoresBarberos();
+  const hoy = hoyChile();
 
   useEffect(() => {
     if (!esDueno) return;
@@ -97,46 +102,63 @@ export default function Historial() {
   }, [lista]);
 
   const mover = (n: number) => setAncla(periodo === "semana" ? sumarDias(ancla, 7 * n) : sumarMes(ancla, n));
-  const esActual = ancla >= rango(hoyChile(), periodo)[0] && ancla <= rango(hoyChile(), periodo)[1];
+  const esActual = ancla >= rango(hoy, periodo)[0] && ancla <= rango(hoy, periodo)[1];
+
+  // Una barra por día del periodo.
+  const barras = useMemo(() => {
+    const suma = new Map<string, number>();
+    for (const f of lista) suma.set(f.fecha, (suma.get(f.fecha) ?? 0) + f.precio);
+    const out: { fecha: string; monto: number }[] = [];
+    for (let f = desde; f <= hasta; f = sumarDias(f, 1)) out.push({ fecha: f, monto: suma.get(f) ?? 0 });
+    return out;
+  }, [lista, desde, hasta]);
+  const tope = Math.max(1, ...barras.map((b) => b.monto));
+  const LETRAS = ["D", "L", "M", "M", "J", "V", "S"];
 
   return (
     <>
       <h1 className="titulo">Historial</h1>
-      <p className="suave">Servicios completados.</p>
 
-      <Pestanitas
-        etiqueta="Periodo"
-        valor={periodo}
-        onCambio={setPeriodo}
-        opciones={[
-          { valor: "semana", etiqueta: "Semana" },
-          { valor: "mes", etiqueta: "Mes" },
-        ]}
-      />
-
-      <div className="hist-barra">
-        <button className="icono-btn" onClick={() => mover(-1)} aria-label="Anterior">
+      <div className="hs-nav">
+        <button className="icono-btn" onClick={() => mover(-1)} aria-label={periodo === "semana" ? "Semana anterior" : "Mes anterior"}>
           <Icon nombre="back" size={20} />
         </button>
-        <span className="periodo">{titulo}</span>
-        <button className="icono-btn" onClick={() => mover(1)} aria-label="Siguiente" style={{ transform: "scaleX(-1)" }}>
-          <Icon nombre="back" size={20} />
+        <span className="hs-periodo capital">{titulo}</span>
+        <button className="icono-btn" onClick={() => mover(1)} aria-label={periodo === "semana" ? "Semana siguiente" : "Mes siguiente"}>
+          <Icon nombre="adelante" size={20} />
         </button>
+        <div className="ag-vista hs-vista" role="tablist" aria-label="Periodo">
+          {(["semana", "mes"] as const).map((p) => (
+            <button key={p} role="tab" aria-selected={periodo === p} className={periodo === p ? "on" : ""} onClick={() => setPeriodo(p)}>
+              {p === "semana" ? "Semana" : "Mes"}
+            </button>
+          ))}
+        </div>
       </div>
       {!esActual && (
-        <button className="btn btn-texto" style={{ minHeight: 36 }} onClick={() => setAncla(hoyChile())}>
+        <button className="selector-hoy hs-volver" onClick={() => setAncla(hoy)}>
           Volver a {periodo === "semana" ? "esta semana" : "este mes"}
         </button>
       )}
 
       {esDueno && barberos.length > 1 && (
-        <div className="hist-filtros">
-          <Selector
-            etiqueta="Barbero"
-            valor={filtro}
-            onCambio={setFiltro}
-            opciones={[{ valor: "", etiqueta: "Todos los barberos" }, ...barberos.map((b) => ({ valor: b.id, etiqueta: b.nombre }))]}
-          />
+        <div className="filtro-barberos" role="tablist" aria-label="Barbero">
+          <button role="tab" aria-selected={filtro === ""} className={filtro === "" ? "on" : ""} onClick={() => setFiltro("")}>
+            Todos
+          </button>
+          {barberos.map((b) => (
+            <button
+              key={b.id}
+              role="tab"
+              aria-selected={filtro === b.id}
+              className={filtro === b.id ? "on" : ""}
+              style={{ "--c": color(b.id) } as CSSProperties}
+              onClick={() => setFiltro(b.id)}
+            >
+              <i className="ag-punto" aria-hidden="true" />
+              {b.nombre.split(" ")[0]}
+            </button>
+          ))}
         </div>
       )}
 
@@ -146,43 +168,64 @@ export default function Historial() {
         </p>
       )}
 
-      <div className="hist-resumen">
-        <div>
-          <small>Servicios</small>
-          <b className="num">{lista.length}</b>
+      <section className="hs-total" aria-label="Resumen del periodo">
+        <div className="hs-total-cab">
+          <span>Total vendido</span>
+          <span className="num">
+            {lista.length} {lista.length === 1 ? "servicio" : "servicios"}
+          </span>
         </div>
-        <div>
-          <small>Total</small>
-          <b className="num">{clp(total)}</b>
+        <b className="num">{clp(total)}</b>
+        <div className={`hs-barras${periodo === "mes" ? " mes" : ""}`} aria-hidden="true">
+          {barras.map((b) => (
+            <span key={b.fecha} className="hs-col" title={`${b.fecha}: ${clp(b.monto)}`}>
+              <i className={b.fecha > hoy ? "futuro" : b.monto === 0 ? "cero" : ""} style={{ height: `${Math.max(4, (b.monto / tope) * 100)}%` }} />
+              {(periodo === "semana" || Number(b.fecha.slice(8)) % 7 === 1) && (
+                <small className={b.fecha === hoy ? "hoy" : ""}>{periodo === "semana" ? LETRAS[diaSemana(b.fecha)] : Number(b.fecha.slice(8))}</small>
+              )}
+            </span>
+          ))}
         </div>
-      </div>
+      </section>
 
       {filas === null && !error ? (
         <p className="suave" style={{ marginTop: 16 }}>Cargando…</p>
       ) : dias.length === 0 ? (
         <div className="vacio" style={{ marginTop: 16 }}>No hay servicios completados en este periodo.</div>
       ) : (
-        <div style={{ marginTop: 8 }}>
+        <div className="hs-dias">
           {dias.map(([fecha, items]) => (
-            <details key={fecha} className="hist-dia">
+            <details key={fecha} className="hs-dia">
               <summary>
-                <b>{fechaLarga(fecha)}</b>
-                <span>
-                  {items.length} · {clp(items.reduce((s, f) => s + f.precio, 0))}
+                <span className="hs-dia-nombre">
+                  <b className="capital">{fecha === hoy ? "Hoy" : `${DIAS[diaSemana(fecha)]} ${Number(fecha.slice(8))}`}</b>
+                  <small>
+                    {items.length} {items.length === 1 ? "servicio" : "servicios"}
+                  </small>
                 </span>
+                <b className="num">{clp(items.reduce((s, f) => s + f.precio, 0))}</b>
+                <Icon nombre="adelante" size={18} />
               </summary>
-              {items.map((f) => (
-                <div key={f.id} className="fila">
-                  <span className="hora num">{hm(f.inicio_min)}</span>
-                  <span className="fila-cuerpo">
-                    <b>{f.cliente_nombre}</b>
-                    <small>
-                      {f.servicio_nombre} · {clp(f.precio)}
-                    </small>
-                  </span>
-                  {esDueno && nombreDe(f.barbero_id) && <span className="chip azul">{nombreDe(f.barbero_id)}</span>}
-                </div>
-              ))}
+              <ul>
+                {items.map((f) => (
+                  <li key={f.id} style={{ "--c": color(f.barbero_id) } as CSSProperties}>
+                    <span className="hs-hora num">{hm(f.inicio_min)}</span>
+                    <span className="hs-cuerpo">
+                      <b>{f.cliente_nombre}</b>
+                      <small>
+                        {f.servicio_nombre}
+                        {esDueno && nombreDe(f.barbero_id) && (
+                          <>
+                            {" · "}
+                            <i className="ag-punto" aria-hidden="true" /> {nombreDe(f.barbero_id)}
+                          </>
+                        )}
+                      </small>
+                    </span>
+                    <span className="num hs-precio">{clp(f.precio)}</span>
+                  </li>
+                ))}
+              </ul>
             </details>
           ))}
         </div>
