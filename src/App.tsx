@@ -9,14 +9,14 @@ import Reservar from "./pages/publico/Reservar";
 import Reserva from "./pages/publico/Reserva";
 import Login from "./pages/Login";
 import Inicio from "./pages/dueno/Inicio";
-import Ajustes from "./pages/dueno/Ajustes";
 import Reservas from "./pages/dueno/Reservas";
 import Agenda from "./pages/barbero/Agenda";
 import Historial from "./pages/Historial";
 import PlanDueno from "./pages/dueno/Plan";
 import AgendaGeneral from "./pages/dueno/AgendaGeneral";
 import Equipo from "./pages/dueno/Equipo";
-import Perfil from "./pages/Perfil";
+import Tu from "./pages/Tu";
+import TuSeccion from "./pages/TuSeccion";
 import RequiereDatos from "./components/RequiereDatos";
 import Landing from "./pages/Landing";
 import Vencida from "./pages/Vencida";
@@ -28,27 +28,27 @@ import Descuentos from "./pages/admin/Descuentos";
 import Contratar from "./pages/Contratar";
 import { SLUG_DEFECTO } from "./lib/publico";
 
+// `barra`: va en la barra inferior del celular (máximo 4). `tu`: la pantalla «Tú», con todo lo demás.
 const PESTANAS_DUENO: Pestana[] = [
-  { ruta: "/panel/inicio", texto: "Inicio", icono: "home" },
-  { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal" },
-  { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt" },
+  { ruta: "/panel/inicio", texto: "Inicio", icono: "home", barra: true },
+  { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal", barra: true },
+  { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt", barra: true },
+  { ruta: "/panel/equipo", texto: "Equipo", icono: "users", barra: true },
   { ruta: "/panel/historial", texto: "Historial", icono: "clock" },
-  { ruta: "/panel/equipo", texto: "Equipo", icono: "users" },
   { ruta: "/panel/plan", texto: "Mi plan", icono: "tag" },
-  { ruta: "/panel/ajustes", texto: "Ajustes", icono: "settings" },
-  { ruta: "/panel/perfil", texto: "Mi perfil", icono: "user", abajo: true },
+  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
 ];
 const PESTANAS_ADMIN: Pestana[] = [
-  { ruta: "/admin/resumen", texto: "Resumen", icono: "home" },
-  { ruta: "/admin/barberias", texto: "Barberías", icono: "shop" },
-  { ruta: "/admin/solicitudes", texto: "Solicitudes", icono: "inbox" },
-  { ruta: "/admin/planes", texto: "Planes", icono: "tag" },
+  { ruta: "/admin/resumen", texto: "Resumen", icono: "home", barra: true },
+  { ruta: "/admin/barberias", texto: "Barberías", icono: "shop", barra: true },
+  { ruta: "/admin/solicitudes", texto: "Solicitudes", icono: "inbox", barra: true },
+  { ruta: "/admin/planes", texto: "Planes", icono: "tag", barra: true },
   { ruta: "/admin/descuentos", texto: "Descuentos", icono: "percent" },
-  { ruta: "/admin/perfil", texto: "Mi perfil", icono: "user", abajo: true },
+  { ruta: "/admin/tu", texto: "Tú", icono: "user", tu: true },
 ];
 const PESTANAS_BARBERO: Pestana[] = [
-  { ruta: "/panel/agenda", texto: "Agenda", icono: "cal" },
-  { ruta: "/panel/perfil", texto: "Mi perfil", icono: "user", abajo: true },
+  { ruta: "/panel/agenda", texto: "Agenda", icono: "cal", barra: true },
+  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
 ];
 
 function Cargando() {
@@ -116,7 +116,9 @@ export default function App() {
           <Route path="solicitudes" element={<Solicitudes />} />
           <Route path="planes" element={<Planes />} />
           <Route path="descuentos" element={<Descuentos />} />
-          <Route path="perfil" element={<Perfil />} />
+          <Route path="tu" element={<Tu />} />
+          <Route path="tu/:seccion" element={<TuSeccion />} />
+          <Route path="perfil" element={<Navigate to="/admin/tu/perfil" replace />} />
         </Route>
       </Route>
 
@@ -124,7 +126,9 @@ export default function App() {
         <Route index element={<IrAlInicio />} />
 
         <Route element={<ShellPanel />}>
-          <Route path="perfil" element={<Perfil />} />
+          <Route path="tu" element={<Tu />} />
+          <Route path="tu/:seccion" element={<TuSeccion />} />
+          <Route path="perfil" element={<Navigate to="/panel/tu/perfil" replace />} />
 
           <Route element={<RequiereRol rol="dueno" />}>
             <Route path="inicio" element={<Inicio />} />
@@ -133,12 +137,12 @@ export default function App() {
             <Route path="historial" element={<Historial />} />
             <Route path="equipo" element={<Equipo />} />
             <Route path="plan" element={<PlanDueno />} />
-            <Route path="ajustes" element={<Ajustes />} />
+            <Route path="ajustes" element={<Navigate to="/panel/tu" replace />} />
           </Route>
 
           <Route element={<RequiereRol rol="barbero" />}>
             <Route path="agenda" element={<Agenda />} />
-            <Route path="cuenta" element={<Navigate to="/panel/perfil" replace />} />
+            <Route path="cuenta" element={<Navigate to="/panel/tu/perfil" replace />} />
           </Route>
         </Route>
       </Route>

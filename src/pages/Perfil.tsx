@@ -1,22 +1,17 @@
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import Avatar, { iniciales } from "../components/Avatar";
-import { FormularioClave } from "../components/CambiarClave";
-import AvisosPush from "../components/AvisosPush";
 import { useAuth } from "../lib/auth";
 import Ficha from "../components/Ficha";
 import { formatearTelefono } from "../lib/whatsapp";
 import Icon from "../components/Icon";
-import Pestanitas from "../components/Pestanitas";
 import { useToast } from "../components/Toast";
-import { hapticaDisponible, useHaptica } from "../lib/haptica";
 import FormularioDatos, { validarDatos, valoresDesde } from "../components/FormularioDatos";
 import type { ErroresDatos, ValoresDatos } from "../components/FormularioDatos";
 import { guardarDatosCompletos, quitarFoto, subirFoto, useMiPerfil } from "../lib/perfil";
-type Pestana = "datos" | "clave" | "ajustes" | "avisos";
 const ROL_TEXTO = { dueno: "Dueño", barbero: "Barbero", superadmin: "Superadmin" } as const;
 
-/** «Mi perfil»: foto y datos personales. Sirve para Dueño, Barbero y Superadmin. */
+/** «Editar perfil» (se abre desde Tú): foto y datos personales. Sirve para Dueño, Barbero y Superadmin. */
 export default function Perfil() {
   const avisar = useToast();
   const { perfil, barberia: infoBarberia } = useAuth();
@@ -25,8 +20,6 @@ export default function Perfil() {
   const archivo = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [hapOn, setHap] = useHaptica();
-  const [tab, setTab] = useState<Pestana>("datos");
   const [f, setF] = useState<ValoresDatos>(() => valoresDesde(null));
   const [errores, setErrores] = useState<ErroresDatos>({});
 
@@ -111,54 +104,24 @@ export default function Perfil() {
         </div>
       </div>
 
-      <Pestanitas
-        etiqueta="Mi perfil"
-        valor={tab}
-        onCambio={setTab}
-        opciones={[
-          { valor: "datos", etiqueta: "Mis datos" },
-          { valor: "clave", etiqueta: "Cambiar mi clave" },
-          { valor: "ajustes" as Pestana, etiqueta: "Ajustes" },
-          ...(rojo ? [{ valor: "avisos" as Pestana, etiqueta: "Avisos" }] : []),
+      <Ficha
+        filas={[
+          { etiqueta: "Nombre", valor: datos.nombre },
+          { etiqueta: "Apellidos", valor: datos.apellidos },
+          { etiqueta: "Celular", valor: datos.telefono ? formatearTelefono(datos.telefono) : "" },
+          { etiqueta: "Edad", valor: datos.edad ? `${datos.edad} años` : "" },
+          { etiqueta: "Sexo", valor: datos.sexo === "femenino" ? "Femenino" : datos.sexo === "masculino" ? "Masculino" : "" },
+          { etiqueta: "Región y comuna", valor: datos.comuna ? `${datos.comuna}, ${datos.region}` : "" },
+          { etiqueta: "Correo", valor: datos.correo },
+          ...(datos.rol === "barbero" && perfil ? [{ etiqueta: "Comisión", valor: `${perfil.comision_pct}%` }] : []),
         ]}
-      />
-
-      <div key={tab} className="pest-panel">
-      {tab === "datos" ? (
-        <Ficha
-          filas={[
-            { etiqueta: "Nombre", valor: datos.nombre },
-            { etiqueta: "Apellidos", valor: datos.apellidos },
-            { etiqueta: "Celular", valor: datos.telefono ? formatearTelefono(datos.telefono) : "" },
-            { etiqueta: "Edad", valor: datos.edad ? `${datos.edad} años` : "" },
-            { etiqueta: "Sexo", valor: datos.sexo === "femenino" ? "Femenino" : datos.sexo === "masculino" ? "Masculino" : "" },
-            { etiqueta: "Región y comuna", valor: datos.comuna ? `${datos.comuna}, ${datos.region}` : "" },
-            { etiqueta: "Correo", valor: datos.correo },
-            ...(datos.rol === "barbero" && perfil ? [{ etiqueta: "Comisión", valor: `${perfil.comision_pct}%` }] : []),
-          ]}
-          onGuardar={guardar}
-          onCancelar={restaurar}
-          guardando={guardando}
-          textoEditar="Editar mis datos"
-        >
-          <FormularioDatos v={f} onCambio={(n) => { setF(n); if (Object.keys(errores).length) setErrores(validarDatos(n)); }} errores={errores} correo={datos.correo} />
-        </Ficha>
-      ) : tab === "ajustes" ? (
-        <div className="pf-ajustes">
-          <label className="interruptor">
-            <input type="checkbox" checked={hapOn} onChange={(e) => setHap(e.target.checked)} />
-            <span>
-              <b>Vibración suave</b>
-              <small>{hapticaDisponible() ? "Un toque corto al presionar botones y confirmar acciones. Sin sonido." : "Este aparato no permite vibración desde el navegador (por ejemplo, iPhone)."}</small>
-            </span>
-          </label>
-        </div>
-      ) : tab === "avisos" ? (
-        <AvisosPush para="admin" />
-      ) : (
-        <FormularioClave conTitulo={false} onListo={() => setTab("datos")} />
-      )}
-      </div>
+        onGuardar={guardar}
+        onCancelar={restaurar}
+        guardando={guardando}
+        textoEditar="Editar mis datos"
+      >
+        <FormularioDatos v={f} onCambio={(n) => { setF(n); if (Object.keys(errores).length) setErrores(validarDatos(n)); }} errores={errores} correo={datos.correo} />
+      </Ficha>
     </>
   );
 }

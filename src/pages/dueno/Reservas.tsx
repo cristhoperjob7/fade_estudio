@@ -1,4 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
+import { useColoresBarberos } from "../../lib/colores";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { fechaCorta, fechaLarga, hm, hoyChile, sumarDias } from "../../lib/fecha";
@@ -22,11 +24,12 @@ type Fila = {
   comprobante_en: string | null;
   comprobante_mime: string | null;
   comprobante_bytes: number | null;
+  barbero_id: string;
   barbero: { nombre: string } | { nombre: string }[] | null;
 };
 
 const CAMPOS =
-  "id,codigo,servicio_nombre,precio,fecha,inicio_min,cliente_nombre,cliente_telefono,estado,comprobante_path,comprobante_en,comprobante_mime,comprobante_bytes,barbero:perfiles!barbero_id(nombre)";
+  "id,codigo,servicio_nombre,precio,fecha,inicio_min,cliente_nombre,cliente_telefono,estado,comprobante_path,comprobante_en,comprobante_mime,comprobante_bytes,barbero_id,barbero:perfiles!barbero_id(nombre)";
 const CAMPOS_SP =
   "id,codigo,servicio_nombre,precio,fecha,inicio_min,cliente_nombre,cliente_telefono,hold_hasta,barbero:perfiles!barbero_id(nombre)";
 const MOTIVOS = ["No llegó la transferencia", "El monto no coincide", "El comprobante no se ve bien"];
@@ -35,6 +38,27 @@ type SinPagar = Omit<Fila, "estado" | "comprobante_path" | "comprobante_en" | "c
 
 const nombreBarbero = (b: Fila["barbero"]) => (Array.isArray(b) ? b[0]?.nombre : b?.nombre) ?? "—";
 const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? n;
+
+/** «Hoy», «Mañana», «Ayer» o la fecha corta. */
+function etiquetaDia(fecha: string): string {
+  const hoy = hoyChile();
+  if (fecha === hoy) return "Hoy";
+  if (fecha === sumarDias(hoy, 1)) return "Mañana";
+  if (fecha === sumarDias(hoy, -1)) return "Ayer";
+  const t = fechaCorta(fecha);
+  return t.charAt(0).toUpperCase() + t.slice(1);
+}
+
+/** «recién», «hace 5 min», «hace 2 h» o «hace 3 días». */
+function hace(iso: string | null): string {
+  if (!iso) return "";
+  const min = Math.floor((Date.now() - new Date(iso).getTime()) / 60000);
+  if (min < 1) return "Subido recién";
+  if (min < 60) return `Subido hace ${min} min`;
+  if (min < 60 * 24) return `Subido hace ${Math.floor(min / 60)} h`;
+  const d = Math.floor(min / (60 * 24));
+  return `Subido hace ${d} ${d === 1 ? "día" : "días"}`;
+}
 
 export default function Reservas() {
   const avisar = useToast();
@@ -46,6 +70,8 @@ export default function Reservas() {
   const [error, setError] = useState("");
   const [sel, setSel] = useState<Fila | null>(null);
   const [aj, setAj] = useState({ direccion: "", tolerancia: 15 });
+  const [miniaturas, setMiniaturas] = useState<Record<string, string>>({});
+  const color = useColoresBarberos();
 
   const cargar = useCallback(async () => {
     const hoy = hoyChile();
@@ -66,7 +92,16 @@ export default function Reservas() {
       return;
     }
     setError("");
-    setPorRevisar((a.data ?? []) as unknown as Fila[]);
+    const pr = (a.data ?? []) as unknown as Fila[];
+    setPorRevisar(pr);
+    // Miniaturas de los comprobantes (enlaces temporales de 10 minutos, pedidos de una vez).
+    const rutas = pr.map((c) => c.comprobante_path).filter((x): x is string => Boolean(x) && !x!.toLowerCase().endsWith(".pdf"));
+    if (rutas.length) {
+      const { data } = await supabase.storage.from("comprobantes").createSignedUrls(rutas, 600);
+      const m: Record<string, string> = {};
+      for (const d of data ?? []) if (d.path && d.signedUrl) m[d.path] = d.signedUrl;
+      setMiniaturas(m);
+    }
     setConfirmadas((b.data ?? []) as unknown as Fila[]);
     setSinPagar((c.data ?? []) as unknown as SinPagar[]);
   }, []);
@@ -105,6 +140,14 @@ export default function Reservas() {
     };
   }, [cargar]);
 
+  // Confirmadas agrupadas por día.
+  const porDia: [string, Fila[]][] = [];
+  for (const c of confirmadas) {
+    const ultimo = porDia[porDia.length - 1];
+    if (ultimo && ultimo[0] === c.fecha) ultimo[1].push(c);
+    else porDia.push([c.fecha, [c]]);
+  }
+
   return (
     <>
       <h1 className="titulo">Reservas</h1>
@@ -116,55 +159,71 @@ export default function Reservas() {
         </p>
       )}
 
-      <h2 className="seccion">Por revisar{porRevisar && porRevisar.length > 0 ? ` (${porRevisar.length})` : ""}</h2>
+      <h2 className={`rv-cap${porRevisar && porRevisar.length > 0 ? " alerta" : ""}`}>
+        Por revisar{porRevisar && porRevisar.length > 0 ? ` · ${porRevisar.length}` : ""}
+      </h2>
       {porRevisar === null ? (
         <p className="suave">Cargando…</p>
       ) : porRevisar.length === 0 ? (
-        <div className="vacio">No hay comprobantes pendientes.</div>
+        <p className="rv-nada">
+          <Icon nombre="check" size={18} /> No hay comprobantes pendientes.
+        </p>
       ) : (
-        <ul className="lista">
-          {porRevisar.map((c) => (
-            <li key={c.id}>
-              <button className="fila fila-btn" onClick={() => setSel(c)}>
-                <span className="hora num">{hm(c.inicio_min)}</span>
-                <span className="fila-cuerpo">
-                  <b>{c.cliente_nombre}</b>
-                  <small>
-                    {c.servicio_nombre} · {fechaCorta(c.fecha)} · {clp(c.precio)}
-                  </small>
-                </span>
-                <span className="chip dorado">Revisar</span>
-              </button>
-            </li>
-          ))}
+        <ul className="rv-lista">
+          {porRevisar.map((c) => {
+            const mini = c.comprobante_path ? miniaturas[c.comprobante_path] : undefined;
+            const pdf = c.comprobante_path?.toLowerCase().endsWith(".pdf");
+            return (
+              <li key={c.id}>
+                <button type="button" className="rv-tarjeta" onClick={() => setSel(c)}>
+                  <span className="rv-mini" aria-hidden="true">
+                    {mini ? <img src={mini} alt="" loading="lazy" /> : <span>{pdf ? "PDF" : ""}</span>}
+                  </span>
+                  <span className="rv-cuerpo">
+                    <b>{c.cliente_nombre}</b>
+                    <small>
+                      {etiquetaDia(c.fecha)} {hm(c.inicio_min)} · {c.servicio_nombre} · {primerNombre(nombreBarbero(c.barbero))}
+                    </small>
+                    <span className="rv-pie">
+                      <b className="num">{clp(c.precio)}</b>
+                      <small>{hace(c.comprobante_en)}</small>
+                    </span>
+                  </span>
+                  <span className="rv-flecha" aria-hidden="true">
+                    <Icon nombre="adelante" size={18} />
+                  </span>
+                </button>
+              </li>
+            );
+          })}
         </ul>
       )}
 
       {sinPagar.length > 0 && (
         <>
-          <h2 className="seccion">Sin pagar ({sinPagar.length})</h2>
-          <p className="suave">Clientes que reservaron y aún no suben el comprobante. La hora se libera sola al terminar el tiempo.</p>
-          <ul className="lista">
+          <h2 className="rv-cap">Sin pagar · {sinPagar.length}</h2>
+          <p className="suave chico" style={{ margin: "0 0 6px" }}>
+            Reservaron y aún no suben el comprobante. La hora se libera sola al terminar el tiempo.
+          </p>
+          <ul className="rv-filas">
             {sinPagar.map((c) => {
               const min = c.hold_hasta ? Math.max(1, Math.ceil((new Date(c.hold_hasta).getTime() - Date.now()) / 60000)) : 0;
               return (
-                <li key={c.id}>
-                  <div className="fila">
-                    <span className="hora num">{hm(c.inicio_min)}</span>
-                    <span className="fila-cuerpo">
-                      <b>{c.cliente_nombre}</b>
-                      <small>
-                        {fechaCorta(c.fecha)} · {c.servicio_nombre} · quedan {min} min
-                      </small>
-                    </span>
-                    <button
-                      className={`btn btn-chico ${confirmar === c.id ? "btn-primario peligro" : "btn-borde"}`}
-                      onClick={() => void anular(c)}
-                      onBlur={() => setConfirmar("")}
-                    >
-                      {confirmar === c.id ? "¿Seguro?" : "Anular"}
-                    </button>
-                  </div>
+                <li key={c.id} className="rv-fila">
+                  <span className="rv-hora num">{hm(c.inicio_min)}</span>
+                  <span className="rv-cuerpo">
+                    <b>{c.cliente_nombre}</b>
+                    <small>
+                      <span className="rv-quedan">Quedan {min} min</span> · {etiquetaDia(c.fecha)} · {c.servicio_nombre}
+                    </small>
+                  </span>
+                  <button
+                    className={`btn btn-chico ${confirmar === c.id ? "btn-primario peligro" : "btn-borde"}`}
+                    onClick={() => void anular(c)}
+                    onBlur={() => setConfirmar("")}
+                  >
+                    {confirmar === c.id ? "¿Seguro?" : "Anular"}
+                  </button>
                 </li>
               );
             })}
@@ -172,26 +231,33 @@ export default function Reservas() {
         </>
       )}
 
-      <h2 className="seccion">Confirmadas</h2>
-      {confirmadas.length === 0 ? (
-        <div className="vacio">Aún no hay horas confirmadas.</div>
+      <h2 className="rv-cap">Confirmadas</h2>
+      {porRevisar !== null && confirmadas.length === 0 ? (
+        <p className="rv-nada">Aún no hay horas confirmadas.</p>
       ) : (
-        <ul className="lista">
-          {confirmadas.map((c) => (
-            <li key={c.id}>
-              <button className="fila fila-btn" onClick={() => setSel(c)}>
-                <span className="hora num">{hm(c.inicio_min)}</span>
-                <span className="fila-cuerpo">
-                  <b>{c.cliente_nombre}</b>
-                  <small>
-                    {fechaCorta(c.fecha)} · {c.servicio_nombre}
-                  </small>
-                </span>
-                <span className="chip azul">{nombreBarbero(c.barbero)}</span>
-              </button>
-            </li>
-          ))}
-        </ul>
+        porDia.map(([fecha, filas]) => (
+          <section key={fecha} className="rv-dia" aria-label={etiquetaDia(fecha)}>
+            <h3>{etiquetaDia(fecha)}</h3>
+            <ul className="rv-filas">
+              {filas.map((c) => (
+                <li key={c.id}>
+                  <button type="button" className="rv-fila rv-fila-btn" onClick={() => setSel(c)} style={{ "--c": color(c.barbero_id) } as CSSProperties}>
+                    <span className="rv-hora num">{hm(c.inicio_min)}</span>
+                    <span className="rv-cuerpo">
+                      <b>{c.cliente_nombre}</b>
+                      <small>
+                        {c.servicio_nombre} · <i className="ag-punto" aria-hidden="true" /> {primerNombre(nombreBarbero(c.barbero))}
+                      </small>
+                    </span>
+                    <span className="rv-flecha" aria-hidden="true">
+                      <Icon nombre="adelante" size={18} />
+                    </span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
+        ))
       )}
 
       {sel && (
@@ -202,6 +268,7 @@ export default function Reservas() {
           onCerrar={() => setSel(null)}
           onCambio={() => void cargar()}
           avisar={avisar}
+          urlInicial={sel.comprobante_path ? miniaturas[sel.comprobante_path] : undefined}
         />
       )}
     </>
@@ -217,6 +284,7 @@ function Revision({
   onCerrar,
   onCambio,
   avisar,
+  urlInicial,
 }: {
   cita: Fila;
   direccion: string;
@@ -224,22 +292,22 @@ function Revision({
   onCerrar: () => void;
   onCambio: () => void;
   avisar: (m: string, t?: "ok" | "error") => void;
+  urlInicial?: string;
 }) {
   const [modo, setModo] = useState<Modo>(cita.estado === "confirmada" ? "aprobada" : "ver");
   const [checks, setChecks] = useState([false, false, false]);
-  const [url, setUrl] = useState("");
-  const [esPdf, setEsPdf] = useState(false);
+  const [url, setUrl] = useState(urlInicial ?? "");
+  const esPdf = Boolean(cita.comprobante_path?.toLowerCase().endsWith(".pdf"));
   const [motivo, setMotivo] = useState("");
   const [trabajando, setTrabajando] = useState(false);
 
   useEffect(() => {
-    if (!cita.comprobante_path || cita.estado !== "por_revisar") return;
-    setEsPdf(cita.comprobante_path.toLowerCase().endsWith(".pdf"));
+    if (!cita.comprobante_path || cita.estado !== "por_revisar" || urlInicial) return;
     supabase.storage
       .from("comprobantes")
       .createSignedUrl(cita.comprobante_path, 600)
       .then(({ data }) => setUrl(data?.signedUrl ?? ""));
-  }, [cita.comprobante_path, cita.estado]);
+  }, [cita.comprobante_path, cita.estado, urlInicial]);
 
   const todo = checks.every(Boolean);
   const lista = [
@@ -331,23 +399,20 @@ function Revision({
     );
   }
 
+  const tipo = cita.comprobante_mime
+    ? `${cita.comprobante_mime === "application/pdf" ? "PDF" : cita.comprobante_mime.replace("image/", "").toUpperCase()}${
+        cita.comprobante_bytes ? ` · ${Math.max(1, Math.round(cita.comprobante_bytes / 1024))} KB` : ""
+      }`
+    : "";
+
   return (
     <Hoja titulo="Revisar comprobante" onCerrar={onCerrar}>
-      {datos}
-
-      {cita.comprobante_mime && (
-        <p className="suave">
-          Archivo revisado por el sistema ({cita.comprobante_mime === "application/pdf" ? "PDF" : cita.comprobante_mime.replace("image/", "").toUpperCase()}
-          {cita.comprobante_bytes ? `, ${Math.max(1, Math.round(cita.comprobante_bytes / 1024))} KB` : ""}). Aun así, confirma en tu banco que llegó el dinero.
-        </p>
-      )}
-
-      <div className="comprobante">
+      <div className="rv-comp">
         {!url ? (
           <p className="suave">Cargando comprobante…</p>
         ) : esPdf ? (
           <a className="btn btn-borde" href={url} target="_blank" rel="noreferrer">
-            Abrir comprobante (PDF)
+            <Icon nombre="externo" size={18} /> Abrir comprobante (PDF)
           </a>
         ) : (
           <a href={url} target="_blank" rel="noreferrer" aria-label="Abrir el comprobante en grande">
@@ -355,6 +420,39 @@ function Revision({
           </a>
         )}
       </div>
+      {tipo && (
+        <p className="suave chico rv-tipo">
+          {tipo} · revisado por el sistema. Igual confirma en tu banco que llegó el dinero.
+        </p>
+      )}
+
+      <div className="rv-monto">
+        <span>Debe llegar</span>
+        <b className="num">{clp(cita.precio)}</b>
+      </div>
+
+      <dl className="rv-datos">
+        <div>
+          <dt>Cliente</dt>
+          <dd>{cita.cliente_nombre}</dd>
+        </div>
+        <div>
+          <dt>WhatsApp</dt>
+          <dd className="num">{formatearTelefono(cita.cliente_telefono)}</dd>
+        </div>
+        <div>
+          <dt>Cuándo</dt>
+          <dd>
+            {etiquetaDia(cita.fecha)}, {hm(cita.inicio_min)}
+          </dd>
+        </div>
+        <div>
+          <dt>Servicio</dt>
+          <dd>
+            {cita.servicio_nombre} · {primerNombre(nombreBarbero(cita.barbero))}
+          </dd>
+        </div>
+      </dl>
 
       {modo === "ver" ? (
         <>
@@ -371,13 +469,13 @@ function Revision({
               </label>
             ))}
           </fieldset>
-          <div className="acciones">
-            <button className="btn btn-primario" disabled={!todo || trabajando} onClick={aprobar}>
-              <Icon nombre="check" size={20} />
-              {trabajando ? "Aprobando…" : "Aprobar hora"}
-            </button>
+          <div className="rv-botones">
             <button className="btn btn-borde" disabled={trabajando} onClick={() => setModo("rechazar")}>
               Rechazar
+            </button>
+            <button className="btn btn-primario" disabled={!todo || trabajando} onClick={aprobar}>
+              <Icon nombre="check" size={20} />
+              {trabajando ? "Aprobando…" : "Aprobar"}
             </button>
           </div>
         </>
@@ -394,12 +492,12 @@ function Revision({
             Motivo (se lo puedes mandar al cliente)
             <input value={motivo} onChange={(e) => setMotivo(e.target.value)} maxLength={200} placeholder="Ej: no llegó la transferencia" />
           </label>
-          <div className="acciones">
+          <div className="rv-botones">
+            <button className="btn btn-borde" onClick={() => setModo("ver")}>
+              Volver
+            </button>
             <button className="btn btn-primario peligro" disabled={trabajando} onClick={rechazar}>
               {trabajando ? "Rechazando…" : "Confirmar rechazo"}
-            </button>
-            <button className="btn btn-texto" onClick={() => setModo("ver")}>
-              Volver
             </button>
           </div>
         </>

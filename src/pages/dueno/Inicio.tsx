@@ -1,9 +1,14 @@
 import { useCallback, useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { fechaLarga, hm, hoyChile, minutosChile } from "../../lib/fecha";
 import type { EstadoCita } from "../../lib/types";
+import { useAuth } from "../../lib/auth";
+import { useMiPerfil } from "../../lib/perfil";
+import { useColoresBarberos } from "../../lib/colores";
+import Icon from "../../components/Icon";
 
 type FilaCita = {
   id: string;
@@ -12,6 +17,7 @@ type FilaCita = {
   servicio_nombre: string;
   cliente_nombre: string;
   estado: EstadoCita;
+  barbero_id: string;
   barbero: { nombre: string } | { nombre: string }[] | null;
 };
 type Cobro = { monto: number; metodo: string; comision_monto: number | null };
@@ -34,8 +40,22 @@ function saludo(): string {
   return h < 12 ? "Buenos días" : h < 20 ? "Buenas tardes" : "Buenas noches";
 }
 
+/** «Ahora», «en 25 min» o «a las 15:00», según cuánto falta. */
+function cuando(c: FilaCita, ahora: number): string {
+  if (c.inicio_min <= ahora) return "Ahora";
+  const falta = c.inicio_min - ahora;
+  if (falta < 60) return `En ${falta} min`;
+  if (falta < 180) return `En ${Math.floor(falta / 60)} h ${falta % 60 ? `${falta % 60} min` : ""}`.trim();
+  return `A las ${hm(c.inicio_min)}`;
+}
+
+/** Inicio del dueño: resumen del día (ventas y 3 datos), la siguiente cita destacada y el resto del día. */
 export default function Inicio() {
   const hoy = hoyChile();
+  const { perfil } = useAuth();
+  const { datos } = useMiPerfil();
+  const color = useColoresBarberos();
+  const nombre = (datos?.nombre || perfil?.nombre || "").split(" ")[0];
   const [r, setR] = useState<Resumen | null>(null);
   const [error, setError] = useState("");
 
@@ -44,7 +64,7 @@ export default function Inicio() {
       supabase.from("cobros").select("monto,metodo,comision_monto").eq("fecha", hoy),
       supabase
         .from("citas")
-        .select("id,inicio_min,dur_min,servicio_nombre,cliente_nombre,estado,barbero:perfiles!barbero_id(nombre)")
+        .select("id,inicio_min,dur_min,servicio_nombre,cliente_nombre,estado,barbero_id,barbero:perfiles!barbero_id(nombre)")
         .eq("fecha", hoy)
         .in("estado", ["confirmada", "atendida"])
         .order("inicio_min"),
@@ -65,7 +85,7 @@ export default function Inicio() {
       cobros: cb.length,
       citas: ct.length,
       atendidas: ct.filter((c) => c.estado === "atendida").length,
-      proximas: ct.filter((c) => c.estado === "confirmada" && c.inicio_min + c.dur_min > ahora).slice(0, 6),
+      proximas: ct.filter((c) => c.estado === "confirmada" && c.inicio_min + c.dur_min > ahora).slice(0, 7),
       porRevisar: pend.count ?? 0,
     });
   }, [hoy]);
@@ -84,10 +104,18 @@ export default function Inicio() {
     };
   }, [cargar]);
 
+  const ahora = minutosChile();
+  const [siguiente, ...despues] = r?.proximas ?? [];
+
   return (
     <>
-      <h1 className="titulo">{saludo()}</h1>
-      <p className="suave capital">{fechaLarga(hoy)}</p>
+      <header className="in-cab">
+        <p className="in-fecha capital">{fechaLarga(hoy)}</p>
+        <h1 className="titulo">
+          {saludo()}
+          {nombre ? `, ${nombre}` : ""}
+        </h1>
+      </header>
 
       {error && (
         <p className="aviso error" role="alert">
@@ -104,42 +132,68 @@ export default function Inicio() {
         </Link>
       )}
 
-      <section className="kpis" aria-label="Resumen de hoy">
-        <Kpi etiqueta="Ventas de hoy" valor={r ? clp(r.ventas) : "—"} nota={r ? `${r.cobros} ${r.cobros === 1 ? "cobro" : "cobros"}` : ""} />
-        <Kpi etiqueta="Citas" valor={r ? String(r.citas) : "—"} nota={r ? `${r.atendidas} ${r.atendidas === 1 ? "atendida" : "atendidas"}` : ""} />
-        <Kpi etiqueta="Comisiones" valor={r ? clp(r.comisiones) : "—"} nota="a pagar hoy" />
-        <Kpi etiqueta="Caja" valor={r ? clp(r.efectivo) : "—"} nota="efectivo" />
+      <section className="in-ventas" aria-label="Resumen de hoy">
+        <small>Ventas de hoy</small>
+        <b className="in-total num">{r ? clp(r.ventas) : "—"}</b>
+        <span className="in-nota">{r ? `${r.cobros} ${r.cobros === 1 ? "cobro" : "cobros"}` : " "}</span>
+        <div className="in-datos">
+          <Dato etiqueta="Citas" valor={r ? `${r.atendidas} de ${r.citas}` : "—"} nota="atendidas" />
+          <Dato etiqueta="Comisiones" valor={r ? clp(r.comisiones) : "—"} nota="a pagar" />
+          <Dato etiqueta="Caja" valor={r ? clp(r.efectivo) : "—"} nota="efectivo" />
+        </div>
       </section>
 
-      <h2 className="seccion">Próximas citas</h2>
       {!r ? (
-        <p className="suave">Cargando…</p>
-      ) : r.proximas.length === 0 ? (
+        <p className="suave" style={{ marginTop: 18 }}>Cargando…</p>
+      ) : !siguiente ? (
         <div className="vacio">No quedan citas por atender hoy.</div>
       ) : (
-        <ul className="lista">
-          {r.proximas.map((c) => (
-            <li key={c.id} className="fila">
-              <span className="hora num">{hm(c.inicio_min)}</span>
-              <span className="fila-cuerpo">
-                <b>{c.cliente_nombre}</b>
-                <small>{c.servicio_nombre}</small>
-              </span>
-              <span className="chip azul">{nombreBarbero(c.barbero)}</span>
-            </li>
-          ))}
-        </ul>
+        <>
+          <Link to="/panel/agenda-general" className="in-sig" style={{ "--c": color(siguiente.barbero_id) } as CSSProperties}>
+            <span className="in-cuando">{siguiente.inicio_min <= ahora ? "Atendiendo ahora" : `Siguiente · ${cuando(siguiente, ahora).toLowerCase()}`}</span>
+            <b>
+              <span className="num">{hm(siguiente.inicio_min)}</span> {siguiente.cliente_nombre}
+            </b>
+            <small>
+              {siguiente.servicio_nombre} · con <i className="in-punto" aria-hidden="true" /> {nombreBarbero(siguiente.barbero).split(" ")[0]}
+            </small>
+          </Link>
+
+          {despues.length > 0 && (
+            <>
+              <h2 className="seccion">Más tarde hoy</h2>
+              <ul className="in-lista">
+                {despues.map((c) => (
+                  <li key={c.id} style={{ "--c": color(c.barbero_id) } as CSSProperties}>
+                    <span className="in-hora num">{hm(c.inicio_min)}</span>
+                    <i className="in-punto" aria-hidden="true" />
+                    <span className="in-cuerpo">
+                      <b>{c.cliente_nombre}</b>
+                      <small>
+                        {c.servicio_nombre} · {nombreBarbero(c.barbero).split(" ")[0]}
+                      </small>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+            </>
+          )}
+        </>
       )}
+
+      <Link to="/panel/agenda-general" className="in-ver">
+        Ver la agenda completa <Icon nombre="adelante" size={18} />
+      </Link>
     </>
   );
 }
 
-function Kpi({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
+function Dato({ etiqueta, valor, nota }: { etiqueta: string; valor: string; nota: string }) {
   return (
-    <div className="kpi">
+    <div className="in-dato">
       <small>{etiqueta}</small>
       <b className="num">{valor}</b>
-      <span>{nota || " "}</span>
+      <span>{nota}</span>
     </div>
   );
 }

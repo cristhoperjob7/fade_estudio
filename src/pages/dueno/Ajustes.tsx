@@ -4,10 +4,8 @@ import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { useToast } from "../../components/Toast";
 import AvisosPush from "../../components/AvisosPush";
-import Cuadro from "../../components/Cuadro";
 import Selector from "../../components/Selector";
 import Ficha from "../../components/Ficha";
-import CambiarClave from "../../components/CambiarClave";
 import ServiciosEditor from "../../components/ServiciosEditor";
 import MiPagina from "../../components/MiPagina";
 import UbicacionBarberia from "../../components/UbicacionBarberia";
@@ -15,17 +13,20 @@ import { useAuth } from "../../lib/auth";
 import { aMinutos, hm } from "../../lib/fecha";
 import { formatearTelefono, normalizarTelefono } from "../../lib/whatsapp";
 import type { Ajustes as TAjustes, DatosTransferencia } from "../../lib/types";
+import type { SeccionTu } from "../../lib/tu";
 
 const TIPOS_CUENTA = ["Cuenta corriente", "Cuenta vista", "Cuenta RUT", "Cuenta de ahorro"];
 
-export default function Ajustes() {
+/** Ajustes de la barbería que se abren desde «Tú», una sección por pantalla. */
+export type SeccionAjustes = Exclude<SeccionTu, "perfil" | "clave">;
+
+export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
   const avisar = useToast();
   const { barberia } = useAuth();
   const [a, setA] = useState<TAjustes | null>(null);
   const [t, setT] = useState<DatosTransferencia | null>(null);
   const [cargado, setCargado] = useState(false);
   const [guardando, setGuardando] = useState("");
-  const [abierta, setAbierta] = useState("");
 
   // Borradores: lo que se escribe mientras se edita. Los datos guardados se ven en solo lectura.
   const [bar, setBar] = useState({ nombre: "", direccion: "", whatsapp: "" });
@@ -57,6 +58,23 @@ export default function Ajustes() {
     })();
   }, []);
 
+  // Estas secciones no usan los datos de ajustes: se muestran de inmediato.
+  if (seccion === "servicios") return <ServiciosEditor />;
+  if (seccion === "avisos") {
+    return barberia?.plan === "basico" ? (
+      <div className="tu-form">
+        <p className="suave" style={{ margin: 0 }}>
+          Los avisos al celular, para enterarte apenas llega un comprobante, vienen con el plan Pro o VIP.
+        </p>
+        <Link to="/panel/plan" className="btn btn-primario">
+          Ver planes
+        </Link>
+      </div>
+    ) : (
+      <AvisosPush />
+    );
+  }
+
   if (!cargado) return <p className="suave">Cargando…</p>;
   if (!a || !t || !tr) {
     return (
@@ -65,8 +83,6 @@ export default function Ajustes() {
       </p>
     );
   }
-
-  const alternar = (k: string) => setAbierta(abierta === k ? "" : k);
 
   const guardar = async (clave: string, tabla: "ajustes" | "datos_transferencia", cambios: Record<string, unknown>) => {
     setGuardando(clave);
@@ -133,50 +149,39 @@ export default function Ajustes() {
   };
 
   const enlace = barberia ? `${window.location.origin}/b/${barberia.slug}` : "";
-  const cuenta = t.banco ? `${t.banco}${t.numero_cuenta ? ` · ${t.numero_cuenta}` : ""}` : "Sin completar";
 
-  return (
-    <>
-      <h1 className="titulo">Ajustes</h1>
-      <p className="suave">Toca un cuadro para abrirlo. Lo que cambies se refleja en la página de reservas.</p>
-
-      <div className="cuadros">
-
-      {barberia && (
-        <Cuadro titulo="Tu página de reservas" resumen={enlace.replace(/^https?:\/\//, "")} icono="link" abierta={abierta === "pagina"} onToggle={() => alternar("pagina")}>
-          <p className="suave chico" style={{ margin: 0 }}>
-            Comparte este enlace con tus clientes (Instagram, WhatsApp, Google).
-          </p>
-          <input className="enlace-pagina" readOnly value={enlace} onFocus={(e) => e.currentTarget.select()} />
-          <button
-            className="btn btn-borde btn-chico"
-            onClick={() =>
-              navigator.clipboard
-                ?.writeText(enlace)
-                .then(() => avisar("Enlace copiado"))
-                .catch(() => avisar("No se pudo copiar. Mantén presionado el enlace para copiarlo.", "error"))
-            }
-          >
-            Copiar enlace
-          </button>
-        </Cuadro>
-      )}
-
-      <Cuadro
-        titulo="Mi página"
-        resumen={barberia?.plan === "basico" ? "Disponible en el plan Pro" : barberia?.plan === "vip" ? "Página a medida" : "Logo, portada, color y descripción"}
-        icono="pagina"
-        abierta={abierta === "mipagina"}
-        onToggle={() => alternar("mipagina")}
-      >
+  if (seccion === "pagina") {
+    return (
+      <div className="tu-secc">
+        {barberia && (
+          <div className="tu-enlace">
+            <span className="tu-cap">Tu enlace de reservas</span>
+            <p className="suave chico" style={{ margin: 0 }}>
+              Compártelo en Instagram, WhatsApp o Google.
+            </p>
+            <input className="enlace-pagina" readOnly value={enlace} onFocus={(e) => e.currentTarget.select()} />
+            <button
+              type="button"
+              className="btn btn-borde btn-chico"
+              onClick={() =>
+                navigator.clipboard
+                  ?.writeText(enlace)
+                  .then(() => avisar("Enlace copiado"))
+                  .catch(() => avisar("No se pudo copiar. Mantén presionado el enlace para copiarlo.", "error"))
+              }
+            >
+              Copiar enlace
+            </button>
+          </div>
+        )}
         <MiPagina />
-      </Cuadro>
+      </div>
+    );
+  }
 
-      <Cuadro titulo="Servicios y precios" resumen="Cortes, barba, ofertas por día" icono="scissors" abierta={abierta === "servicios"} onToggle={() => alternar("servicios")}>
-        <ServiciosEditor />
-      </Cuadro>
-
-      <Cuadro titulo="Barbería" resumen={a.nombre} icono="home" abierta={abierta === "barberia"} onToggle={() => alternar("barberia")}>
+  if (seccion === "barberia") {
+    return (
+      <div className="tu-secc">
         <Ficha
           filas={[
             { etiqueta: "Nombre", valor: a.nombre },
@@ -198,9 +203,13 @@ export default function Ajustes() {
           </Campo>
         </Ficha>
         <UbicacionBarberia />
-      </Cuadro>
+      </div>
+    );
+  }
 
-      <Cuadro titulo="Datos de transferencia" resumen={cuenta} icono="cash" abierta={abierta === "transferencia"} onToggle={() => alternar("transferencia")}>
+  if (seccion === "transferencia") {
+    return (
+      <div className="tu-secc">
         <Ficha
           filas={[
             { etiqueta: "Banco", valor: t.banco },
@@ -235,78 +244,54 @@ export default function Ajustes() {
             <input type="email" inputMode="email" value={tr.correo} onChange={(e) => setTr({ ...tr, correo: e.target.value })} maxLength={80} />
           </Campo>
         </Ficha>
-      </Cuadro>
+      </div>
+    );
+  }
 
-      <Cuadro
-        titulo="Horario y reservas"
-        resumen={`${hm(a.hora_apertura)} a ${hm(a.hora_cierre)} · cada ${a.paso_min} min`}
-        icono="clock"
-        abierta={abierta === "horario"}
-        onToggle={() => alternar("horario")}
+  // Horario y reservas
+  return (
+    <div className="tu-secc">
+      <Ficha
+        filas={[
+          { etiqueta: "Abre", valor: hm(a.hora_apertura) },
+          { etiqueta: "Cierra", valor: hm(a.hora_cierre) },
+          { etiqueta: "Intervalo entre horas", valor: `${a.paso_min} minutos` },
+          { etiqueta: "Se puede reservar hasta", valor: `${a.dias_agenda} días antes` },
+          { etiqueta: "Tiempo para enviar el comprobante", valor: `${a.hold_min} minutos` },
+          { etiqueta: "Tolerancia por atraso", valor: `${a.tolerancia_min} minutos` },
+        ]}
+        onGuardar={guardarHorario}
+        onCancelar={() => borradorHorario(a)}
+        guardando={guardando === "horario"}
       >
-        <Ficha
-          filas={[
-            { etiqueta: "Abre", valor: hm(a.hora_apertura) },
-            { etiqueta: "Cierra", valor: hm(a.hora_cierre) },
-            { etiqueta: "Intervalo entre horas", valor: `${a.paso_min} minutos` },
-            { etiqueta: "Se puede reservar hasta", valor: `${a.dias_agenda} días antes` },
-            { etiqueta: "Tiempo para enviar el comprobante", valor: `${a.hold_min} minutos` },
-            { etiqueta: "Tolerancia por atraso", valor: `${a.tolerancia_min} minutos` },
-          ]}
-          onGuardar={guardarHorario}
-          onCancelar={() => borradorHorario(a)}
-          guardando={guardando === "horario"}
-        >
-          <div className="dos">
-            <Campo etiqueta="Abre">
-              <input type="time" value={hor.apertura} onChange={(e) => setHor({ ...hor, apertura: e.target.value })} required />
-            </Campo>
-            <Campo etiqueta="Cierra">
-              <input type="time" value={hor.cierre} onChange={(e) => setHor({ ...hor, cierre: e.target.value })} required />
-            </Campo>
-          </div>
-          <div className="campo">
-            <span>Intervalo entre horas</span>
-            <Selector
-              etiqueta="Intervalo entre horas"
-              valor={String(hor.paso)}
-              onCambio={(v) => setHor({ ...hor, paso: Number(v) })}
-              opciones={[15, 30, 60].map((n) => ({ valor: String(n), etiqueta: `Cada ${n} minutos` }))}
-            />
-          </div>
-          <Campo etiqueta="Días de anticipación" ayuda="Hasta cuántos días adelante se puede reservar.">
-            <input type="number" min={1} max={90} value={hor.dias} onChange={(e) => setHor({ ...hor, dias: num(e.target.value, 1, 90, hor.dias) })} />
+        <div className="dos">
+          <Campo etiqueta="Abre">
+            <input type="time" value={hor.apertura} onChange={(e) => setHor({ ...hor, apertura: e.target.value })} required />
           </Campo>
-          <Campo etiqueta="Minutos para enviar el comprobante" ayuda="Mientras tanto la hora queda guardada.">
-            <input type="number" min={5} max={120} value={hor.hold} onChange={(e) => setHor({ ...hor, hold: num(e.target.value, 5, 120, hor.hold) })} />
+          <Campo etiqueta="Cierra">
+            <input type="time" value={hor.cierre} onChange={(e) => setHor({ ...hor, cierre: e.target.value })} required />
           </Campo>
-          <Campo etiqueta="Minutos de tolerancia por atraso" ayuda="Pasado este tiempo, la hora se libera.">
-            <input type="number" min={0} max={60} value={hor.tol} onChange={(e) => setHor({ ...hor, tol: num(e.target.value, 0, 60, hor.tol) })} />
-          </Campo>
-        </Ficha>
-      </Cuadro>
-
-      <Cuadro titulo="Avisos en este celular" resumen={barberia?.plan === "basico" ? "Disponible en el plan Pro" : "Entérate cuando llega un comprobante"} icono="phone" abierta={abierta === "avisos"} onToggle={() => alternar("avisos")}>
-        {barberia?.plan === "basico" ? (
-          <>
-            <p className="suave" style={{ margin: 0 }}>
-              Los avisos al celular, para enterarte apenas llega un comprobante, vienen con el plan Pro o VIP.
-            </p>
-            <Link to="/panel/plan" className="btn btn-primario btn-chico">
-              Ver planes
-            </Link>
-          </>
-        ) : (
-          <AvisosPush />
-        )}
-      </Cuadro>
-
-      </div>
-
-      <div style={{ marginTop: 18 }}>
-        <CambiarClave />
-      </div>
-    </>
+        </div>
+        <div className="campo">
+          <span>Intervalo entre horas</span>
+          <Selector
+            etiqueta="Intervalo entre horas"
+            valor={String(hor.paso)}
+            onCambio={(v) => setHor({ ...hor, paso: Number(v) })}
+            opciones={[15, 30, 60].map((n) => ({ valor: String(n), etiqueta: `Cada ${n} minutos` }))}
+          />
+        </div>
+        <Campo etiqueta="Días de anticipación" ayuda="Hasta cuántos días adelante se puede reservar.">
+          <input type="number" min={1} max={90} value={hor.dias} onChange={(e) => setHor({ ...hor, dias: num(e.target.value, 1, 90, hor.dias) })} />
+        </Campo>
+        <Campo etiqueta="Minutos para enviar el comprobante" ayuda="Mientras tanto la hora queda guardada.">
+          <input type="number" min={5} max={120} value={hor.hold} onChange={(e) => setHor({ ...hor, hold: num(e.target.value, 5, 120, hor.hold) })} />
+        </Campo>
+        <Campo etiqueta="Minutos de tolerancia por atraso" ayuda="Pasado este tiempo, la hora se libera.">
+          <input type="number" min={0} max={60} value={hor.tol} onChange={(e) => setHor({ ...hor, tol: num(e.target.value, 0, 60, hor.tol) })} />
+        </Campo>
+      </Ficha>
+    </div>
   );
 }
 

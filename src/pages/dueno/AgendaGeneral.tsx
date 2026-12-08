@@ -1,8 +1,10 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
-import { hm, hoyChile, minutosChile } from "../../lib/fecha";
+import { fechaLarga, hm, hoyChile, minutosChile } from "../../lib/fecha";
+import { useColoresBarberos } from "../../lib/colores";
 import { enlaceWhatsapp, formatearTelefono, mensajeClienteNoLlega } from "../../lib/whatsapp";
 import { ESTADO_LABEL } from "../../lib/types";
 import type { Cita, EstadoCita } from "../../lib/types";
@@ -16,8 +18,18 @@ const CAMPOS = "id,codigo,barbero_id,servicio_nombre,precio,fecha,inicio_min,dur
 const VISIBLES: EstadoCita[] = ["por_revisar", "confirmada", "atendida", "no_llego"];
 
 type Col = { id: string; nombre: string };
+type Vista = "lista" | "grilla";
 
-/** Agenda general del dueño: una columna por barbero, todas las citas del día. */
+const CLAVE_VISTA = "fs-agenda-vista";
+/** En celular parte en lista (se lee completa); en computador, en grilla. Se recuerda lo último que eligió. */
+const vistaInicial = (): Vista => {
+  const guardada = localStorage.getItem(CLAVE_VISTA);
+  if (guardada === "lista" || guardada === "grilla") return guardada;
+  return window.innerWidth >= 1024 ? "grilla" : "lista";
+};
+const claseEstado = (e: EstadoCita) => (e === "por_revisar" ? "pend" : e === "atendida" ? "ok" : e === "no_llego" ? "nollego" : "");
+
+/** Agenda general del dueño: todas las citas del día, en lista por hora o en grilla (una columna por barbero). */
 export default function AgendaGeneral() {
   const avisar = useToast();
   const hoy = hoyChile();
@@ -29,6 +41,13 @@ export default function AgendaGeneral() {
   const [filtro, setFiltro] = useState("");
   const [ahora, setAhora] = useState(minutosChile());
   const [error, setError] = useState("");
+  const [vista, setVista] = useState<Vista>(vistaInicial);
+  const color = useColoresBarberos();
+
+  const elegirVista = (v: Vista) => {
+    setVista(v);
+    localStorage.setItem(CLAVE_VISTA, v);
+  };
 
   useEffect(() => {
     supabase
@@ -103,14 +122,25 @@ export default function AgendaGeneral() {
   const ancho = 100 / n;
   const pendientes = listaVista.filter((c) => c.estado === "por_revisar").length;
   const anchoMin = columnas.length > 3 ? columnas.length * 132 + 48 : undefined;
+  const ordenadas = [...listaVista].sort((x, z) => x.inicio_min - z.inicio_min);
+  // En la lista, la línea «ahora» va antes de la primera cita que todavía no empieza.
+  const iAhora = fecha === hoy ? ordenadas.findIndex((c) => c.inicio_min > ahora) : -1;
+  const diaTexto = fechaLarga(fecha);
+  const primerNombre = (id: string) => (nombreDe(id) || "—").split(" ")[0];
 
   return (
     <>
-      <h1 className="titulo">Agenda</h1>
-      <p className="suave capital">
-        {listaVista.length} {listaVista.length === 1 ? "cita" : "citas"}
-        {pendientes > 0 ? ` · ${pendientes} por revisar` : ""}
-      </p>
+      <header className="ag-cab">
+        <h1 className="titulo">Agenda</h1>
+        <div className="ag-vista" role="tablist" aria-label="Forma de ver la agenda">
+          <button type="button" role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => elegirVista("lista")}>
+            Lista
+          </button>
+          <button type="button" role="tab" aria-selected={vista === "grilla"} className={vista === "grilla" ? "on" : ""} onClick={() => elegirVista("grilla")}>
+            Grilla
+          </button>
+        </div>
+      </header>
 
       <SelectorDia fecha={fecha} onCambiar={setFecha} />
 
@@ -120,12 +150,25 @@ export default function AgendaGeneral() {
             Todos
           </button>
           {todas.map((k) => (
-            <button key={k.id} role="tab" aria-selected={filtro === k.id} className={filtro === k.id ? "on" : ""} onClick={() => setFiltro(k.id)}>
+            <button
+              key={k.id}
+              role="tab"
+              aria-selected={filtro === k.id}
+              className={filtro === k.id ? "on" : ""}
+              style={{ "--c": color(k.id) } as CSSProperties}
+              onClick={() => setFiltro(k.id)}
+            >
+              <i className="ag-punto" aria-hidden="true" />
               {k.nombre.split(" ")[0]}
             </button>
           ))}
         </div>
       )}
+
+      <p className="ag-resumen">
+        {diaTexto.charAt(0).toUpperCase() + diaTexto.slice(1)} · {listaVista.length} {listaVista.length === 1 ? "cita" : "citas"}
+        {pendientes > 0 && <b> · {pendientes} por revisar</b>}
+      </p>
 
       {error && (
         <p className="aviso error" role="alert">
@@ -133,45 +176,75 @@ export default function AgendaGeneral() {
         </p>
       )}
 
-      <div className="agenda-scroll">
-      <div style={{ minWidth: anchoMin }}>
-      <div className="cols-cab" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
-        {columnas.map((k) => (
-          <span key={k.id}>{k.nombre.split(" ")[0]}</span>
-        ))}
-      </div>
-
-      <div className="grilla grilla-cols" style={{ height: ((hasta - desde) / 60) * PX_HORA }}>
-        {horas.map((m) => (
-          <div key={m} className="grilla-hora" style={{ top: y(m) }}>
-            <em className="num">{hm(m)}</em>
-          </div>
-        ))}
-        {lineaAhora !== null && <div className="ahora" style={{ top: lineaAhora }} aria-label="Hora actual" />}
-        {columnas.map((k, i) => (
-          <div key={k.id} className="col" style={{ left: `${i * ancho}%`, width: `${ancho}%` }}>
-            {lista
-              .filter((c) => c.barbero_id === k.id)
-              .map((c) => (
-                <button
-                  key={c.id}
-                  className={`ev ${c.estado === "por_revisar" ? "pend" : c.estado === "atendida" ? "ok" : c.estado === "no_llego" ? "nollego" : ""} ${
-                    c.dur_min < 30 ? "micro" : c.dur_min <= 30 ? "corto" : ""
-                  } ${n > 2 ? "estrecho" : ""}`}
-                  style={{ top: y(c.inicio_min) + 1, height: (c.dur_min / 60) * PX_HORA - 3, left: 3, right: 3 }}
-                  onClick={() => setSel(c)}
-                >
-                  <b className="num">{c.cliente_nombre}</b>
-                  <small>
-                    {hm(c.inicio_min)} · {c.servicio_nombre}
-                  </small>
+      {vista === "lista" ? (
+        <ul className="ag-lista">
+          {ordenadas.map((c, i) => (
+            <Fragment key={c.id}>
+              {i === iAhora && (
+                <li className="ag-ahora" aria-label={`Ahora, ${hm(ahora)}`}>
+                  <span className="num">{hm(ahora)}</span>
+                </li>
+              )}
+              <li>
+                <button type="button" className={`ag-cita ${claseEstado(c.estado)}`} style={{ "--c": color(c.barbero_id) } as CSSProperties} onClick={() => setSel(c)}>
+                  <span className="ag-hora num">
+                    <b>{hm(c.inicio_min)}</b>
+                    <small>{hm(c.inicio_min + c.dur_min)}</small>
+                  </span>
+                  <span className="ag-cuerpo">
+                    <b>{c.cliente_nombre}</b>
+                    <small>
+                      {c.servicio_nombre} · <i className="ag-punto" aria-hidden="true" /> {primerNombre(c.barbero_id)}
+                    </small>
+                  </span>
+                  {c.estado !== "confirmada" && <span className={`ag-estado ${claseEstado(c.estado)}`}>{ESTADO_LABEL[c.estado]}</span>}
                 </button>
+              </li>
+            </Fragment>
+          ))}
+        </ul>
+      ) : (
+        <div className="agenda-scroll">
+          <div style={{ minWidth: anchoMin }}>
+            <div className="cols-cab" style={{ gridTemplateColumns: `repeat(${n}, 1fr)` }}>
+              {columnas.map((k) => (
+                <span key={k.id} style={{ "--c": color(k.id) } as CSSProperties}>
+                  <i className="ag-punto" aria-hidden="true" />
+                  {k.nombre.split(" ")[0]}
+                </span>
               ))}
+            </div>
+
+            <div className="grilla grilla-cols" style={{ height: ((hasta - desde) / 60) * PX_HORA }}>
+              {horas.map((m) => (
+                <div key={m} className="grilla-hora" style={{ top: y(m) }}>
+                  <em className="num">{hm(m)}</em>
+                </div>
+              ))}
+              {lineaAhora !== null && <div className="ahora" style={{ top: lineaAhora }} aria-label="Hora actual" />}
+              {columnas.map((k, i) => (
+                <div key={k.id} className="col" style={{ left: `${i * ancho}%`, width: `${ancho}%` }}>
+                  {lista
+                    .filter((c) => c.barbero_id === k.id)
+                    .map((c) => (
+                      <button
+                        key={c.id}
+                        className={`ev ag-ev ${claseEstado(c.estado)} ${c.dur_min < 30 ? "micro" : c.dur_min <= 30 ? "corto" : ""} ${n > 2 ? "estrecho" : ""}`}
+                        style={{ top: y(c.inicio_min) + 1, height: (c.dur_min / 60) * PX_HORA - 3, left: 3, right: 3, "--c": color(c.barbero_id) } as CSSProperties}
+                        onClick={() => setSel(c)}
+                      >
+                        <b className="num">{c.cliente_nombre}</b>
+                        <small>
+                          {hm(c.inicio_min)} · {c.servicio_nombre}
+                        </small>
+                      </button>
+                    ))}
+                </div>
+              ))}
+            </div>
           </div>
-        ))}
-      </div>
-      </div>
-      </div>
+        </div>
+      )}
 
       {citas && listaVista.length === 0 && <div className="vacio">No hay citas para este día.</div>}
 

@@ -1,21 +1,25 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
+import type { CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { ROL_LABEL } from "../lib/types";
 import Avatar, { iniciales } from "./Avatar";
 import { useMiPerfil } from "../lib/perfil";
+import { SECCIONES_TU, esSeccionTu } from "../lib/tu";
 import Icon from "./Icon";
 import type { NombreIcono } from "./Icon";
 
-/** Una opción del menú lateral. `abajo` la deja en el grupo inferior (cuenta). */
-export type Pestana = { ruta: string; texto: string; icono: NombreIcono; abajo?: boolean };
+/**
+ * Una opción del menú. `barra`: va en la barra inferior del celular (máximo 4).
+ * `tu`: es la pantalla «Tú» (perfil y el resto de las opciones), siempre al final.
+ */
+export type Pestana = { ruta: string; texto: string; icono: NombreIcono; barra?: boolean; tu?: boolean };
 
 /**
  * Marco del panel. En computador: menú lateral fijo a la izquierda. En celular y tablet en vertical:
- * barra superior con el nombre de la sección y barra inferior flotante (estilo WhatsApp) con las 4
- * secciones principales y un botón "Más" que abre el menú lateral con el resto y Cerrar sesión.
- * Las opciones dependen del perfil.
+ * barra superior con el nombre de la sección y barra inferior flotante (estilo WhatsApp) con las
+ * secciones principales y «Tú», donde está todo lo demás. Las opciones dependen del perfil.
  */
 export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const { perfil, esAdmin, barberia: infoBarberia, cerrarSesion } = useAuth();
@@ -24,9 +28,6 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const [barberia, setBarberia] = useState("");
   const [pendientes, setPendientes] = useState(0);
   const [nuevas, setNuevas] = useState(0);
-  const [abierto, setAbierto] = useState(false);
-  const botonMenu = useRef<HTMLButtonElement>(null);
-  const lateral = useRef<HTMLElement>(null);
   const { datos: mio, foto } = useMiPerfil(Boolean(perfil || esAdmin));
 
   useEffect(() => {
@@ -78,29 +79,6 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
     };
   }, [esAdmin, perfil]);
 
-  const cerrar = useCallback(() => {
-    setAbierto(false);
-    botonMenu.current?.focus();
-  }, []);
-
-  // Al cambiar de sección el menú se cierra solo.
-  useEffect(() => {
-    setAbierto(false);
-  }, [pathname]);
-
-  // Con el menú abierto: Esc lo cierra y la página de atrás no se desplaza.
-  useEffect(() => {
-    if (!abierto) return;
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && cerrar();
-    document.addEventListener("keydown", tecla);
-    document.body.style.overflow = "hidden";
-    lateral.current?.querySelector<HTMLElement>("a, button")?.focus();
-    return () => {
-      document.removeEventListener("keydown", tecla);
-      document.body.style.overflow = "";
-    };
-  }, [abierto, cerrar]);
-
   if (!perfil && !esAdmin) return null;
   const nombreMostrar = mio ? [mio.nombre, mio.apellidos].filter(Boolean).join(" ") : "";
   const rojo = !perfil;
@@ -112,13 +90,18 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
     : nombreMostrar || "Fade Studio";
   const rolTexto = perfil ? ROL_LABEL[perfil.rol] : "Superadmin";
   const ini = perfil ? perfil.iniciales || iniciales(perfil.nombre) : mio?.nombre ? iniciales(nombreMostrar) : "FS";
-  const rutaPerfil = rojo ? "/admin/perfil" : "/panel/perfil";
+  const tu = pestanas.find((p) => p.tu);
+  const rutaTu = tu?.ruta ?? (rojo ? "/admin/tu" : "/panel/tu");
   const actual = pestanas.find((p) => pathname === p.ruta || pathname.startsWith(p.ruta + "/"));
-  const principales = pestanas.filter((p) => !p.abajo);
-  const cuenta = pestanas.filter((p) => p.abajo);
-  // Barra inferior (celular y tablet): las 4 primeras secciones; el resto queda en "Más".
-  const enBarra = [...principales, ...cuenta].slice(0, 4);
-  const masActivo = !enBarra.some((p) => p === actual);
+  const enBarra = pestanas.filter((p) => p.barra).slice(0, 4);
+  const botones = tu ? [...enBarra, tu] : enBarra;
+  // Botón marcado en la barra: la sección actual, o «Tú» si se está en algo que se abre desde ahí.
+  const iBarra = enBarra.findIndex((p) => p === actual);
+  const marcado = iBarra >= 0 ? iBarra : botones.length - 1;
+  // Pantallas cortas de «Tú»: título propio y flecha para volver.
+  const seccion = pathname.startsWith(rutaTu + "/") ? pathname.slice(rutaTu.length + 1).split("/")[0] : undefined;
+  const tituloBarra = esSeccionTu(seccion) ? SECCIONES_TU[seccion].titulo : actual?.texto ?? titulo;
+  const conVolver = Boolean(actual && !actual.barra && pathname !== rutaTu);
 
   // Contador de pendientes de una sección (comprobantes del dueño o solicitudes del superadmin).
   const insignia = (ruta: string, clase: string) => {
@@ -141,7 +124,7 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
 
   return (
     <div className={`panel${rojo ? " panel-rojo" : ` panel-${plan}`}`}>
-      <aside ref={lateral} id="menu-lateral" className={`lateral${abierto ? " abierto" : ""}`} aria-label="Menú principal">
+      <aside className="lateral" aria-label="Menú principal">
         <div className="lat-marca">
           <svg className="lat-logo" viewBox="0 0 40 30" width="34" height="26" aria-hidden="true">
             <rect x="0" y="1" width="5" height="28" rx="2.5" fill="#2563eb" />
@@ -151,12 +134,9 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
             <rect x="35" y="13.5" width="5" height="3" rx="1.5" fill="#e0b24a" />
           </svg>
           <b>Fade Studio</b>
-          <button type="button" className="icono-btn lat-cerrar" aria-label="Cerrar menú" onClick={cerrar}>
-            <Icon nombre="close" />
-          </button>
         </div>
 
-        <Link to={rutaPerfil} className="lat-yo" aria-label="Mi perfil">
+        <Link to={rutaTu} className="lat-yo" aria-label="Tú: perfil y ajustes">
           <Avatar iniciales={ini} foto={foto} rojo={rojo} plan={plan} />
           <span className="quien">
             <b>{titulo}</b>
@@ -165,9 +145,9 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
         </Link>
 
         <nav className="lat-nav">
-          {principales.map(enlace)}
-          {cuenta.length > 0 && <div className="lat-sep" role="presentation" />}
-          {cuenta.map(enlace)}
+          {pestanas.filter((p) => !p.tu).map(enlace)}
+          {tu && <div className="lat-sep" role="presentation" />}
+          {tu && enlace(tu)}
         </nav>
 
         <button
@@ -183,42 +163,40 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
         </button>
       </aside>
 
-      {abierto && <div className="lat-fondo" onClick={cerrar} aria-hidden="true" />}
-
       <div className="panel-der">
-        <header className="barra-sup">
-          <b className="barra-titulo">{actual?.texto ?? titulo}</b>
-          <Link to={rutaPerfil} className="barra-yo" aria-label="Mi perfil">
-            {foto ? <img src={foto} alt="" /> : <span>{ini.slice(0, 2).toUpperCase()}</span>}
-          </Link>
-        </header>
+        {/* Barra superior solo en las pantallas que se abren desde «Tú» (con flecha para volver).
+            Las principales y «Tú» ya tienen su propio título arriba, como en WhatsApp. */}
+        {conVolver && (
+          <header className="barra-sup">
+            {conVolver && (
+              <Link to={rutaTu} className="icono-btn" aria-label="Volver a Tú">
+                <Icon nombre="back" />
+              </Link>
+            )}
+            <b className="barra-titulo">{tituloBarra}</b>
+          </header>
+        )}
 
-        <main className="contenido">
+        <main className={`contenido${conVolver ? "" : " sin-barra"}`}>
           <Outlet />
         </main>
       </div>
 
       <nav className="bn" aria-label="Navegación">
-        <div className="bn-pildora">
-          {enBarra.map((p) => (
-            <NavLink key={p.ruta} to={p.ruta} className={({ isActive }) => `bn-item${isActive ? " on" : ""}`}>
-              <Icon nombre={p.icono} size={22} />
+        <div className="bn-pildora" style={{ "--n": botones.length, "--i": marcado } as CSSProperties}>
+          <span className="bn-ind" aria-hidden="true" />
+          {botones.map((p, i) => (
+            <Link key={p.ruta} to={p.ruta} className={`bn-item${i === marcado ? " on" : ""}`} aria-current={i === marcado ? "page" : undefined}>
+              {p.tu ? (
+                <span className="bn-yo">{foto ? <img src={foto} alt="" /> : ini.slice(0, 2).toUpperCase()}</span>
+              ) : (
+                <Icon nombre={p.icono} size={22} />
+              )}
               <span>{p.texto}</span>
               {insignia(p.ruta, "bn-insignia")}
-            </NavLink>
+            </Link>
           ))}
         </div>
-        <button
-          ref={botonMenu}
-          type="button"
-          className={`bn-mas${masActivo ? " on" : ""}`}
-          aria-label="Más opciones"
-          aria-expanded={abierto}
-          aria-controls="menu-lateral"
-          onClick={() => setAbierto(true)}
-        >
-          <Icon nombre="mas3" size={24} />
-        </button>
       </nav>
     </div>
   );
