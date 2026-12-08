@@ -9,12 +9,11 @@ import { formatearTelefono } from "../lib/whatsapp";
 import Icon from "../components/Icon";
 import Pestanitas from "../components/Pestanitas";
 import { useToast } from "../components/Toast";
-import { useAjusteChat } from "../lib/chat";
 import { hapticaDisponible, useHaptica } from "../lib/haptica";
 import FormularioDatos, { validarDatos, valoresDesde } from "../components/FormularioDatos";
 import type { ErroresDatos, ValoresDatos } from "../components/FormularioDatos";
 import { guardarDatosCompletos, quitarFoto, subirFoto, useMiPerfil } from "../lib/perfil";
-type Pestana = "datos" | "clave" | "chat" | "avisos";
+type Pestana = "datos" | "clave" | "ajustes" | "avisos";
 const ROL_TEXTO = { dueno: "Dueño", barbero: "Barbero", superadmin: "Superadmin" } as const;
 
 /** «Mi perfil»: foto y datos personales. Sirve para Dueño, Barbero y Superadmin. */
@@ -26,7 +25,6 @@ export default function Perfil() {
   const archivo = useRef<HTMLInputElement>(null);
   const [subiendo, setSubiendo] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const ajusteChat = useAjusteChat();
   const [hapOn, setHap] = useHaptica();
   const [tab, setTab] = useState<Pestana>("datos");
   const [f, setF] = useState<ValoresDatos>(() => valoresDesde(null));
@@ -120,7 +118,7 @@ export default function Perfil() {
         opciones={[
           { valor: "datos", etiqueta: "Mis datos" },
           { valor: "clave", etiqueta: "Cambiar mi clave" },
-          { valor: "chat" as Pestana, etiqueta: "Ajustes" },
+          { valor: "ajustes" as Pestana, etiqueta: "Ajustes" },
           ...(rojo ? [{ valor: "avisos" as Pestana, etiqueta: "Avisos" }] : []),
         ]}
       />
@@ -145,20 +143,8 @@ export default function Perfil() {
         >
           <FormularioDatos v={f} onCambio={(n) => { setF(n); if (Object.keys(errores).length) setErrores(validarDatos(n)); }} errores={errores} correo={datos.correo} />
         </Ficha>
-      ) : tab === "chat" ? (
-        <div className="chat-ajuste">
-          <label className="interruptor">
-            <input
-              type="checkbox"
-              checked={ajusteChat.privados !== false}
-              disabled={ajusteChat.privados === null}
-              onChange={(e) => void ajusteChat.guardar(e.target.checked).then((m) => avisar(m || (e.target.checked ? "Ahora te pueden escribir en privado" : "Mensajes privados desactivados"), m ? "error" : undefined))}
-            />
-            <span>
-              <b>Recibir mensajes privados</b>
-              <small>Si lo apagas, nadie podrá iniciarte un chat privado desde el chat de barberos.</small>
-            </span>
-          </label>
+      ) : tab === "ajustes" ? (
+        <div className="pf-ajustes">
           <label className="interruptor">
             <input type="checkbox" checked={hapOn} onChange={(e) => setHap(e.target.checked)} />
             <span>

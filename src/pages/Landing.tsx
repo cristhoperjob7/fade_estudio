@@ -1,38 +1,53 @@
-import { lazy, Suspense, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { enlaceWhatsapp } from "../lib/whatsapp";
+import { enlaceWhatsapp, formatearTelefono } from "../lib/whatsapp";
 import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes } from "../lib/planes";
+import { clp } from "../lib/dinero";
+import { IMG } from "../lib/imagenes";
 import { FadeMark } from "../components/FadeLogo";
-import { Ic, Monto, PiePortada, PLANES_DEF } from "../components/Portada";
+import { Ic, Monto, PLANES_DEF } from "../components/Portada";
 import type { Ico } from "../components/Portada";
-import "../styles/landing.css";
 import "../styles/landing2.css";
-
-const EmoticonesPortada = lazy(() => import("../components/EmoticonesPortada"));
 
 const SOPORTE = ((import.meta.env.VITE_SOPORTE_WHATSAPP as string | undefined) ?? "").replace(/\D/g, "");
 
+/** Oferta de lanzamiento. El descuento real se configura en Superadmin → Descuentos; esto es solo el texto de la portada. */
+const FUNDADOR = { codigo: "FUNDADOR", pct: 30, cupos: 20 };
+
+/**
+ * Prueba social con Barber Studio 593. Mientras sea false, la sección solo se ve en desarrollo (npm run dev)
+ * con un aviso de «pendiente»; en el sitio publicado no aparece. Ponlo en true cuando el dueño dé permiso.
+ */
+const PERMISO_593 = false;
+const VER_593 = PERMISO_593 || import.meta.env.DEV;
+
 /* ---------- Contenido ---------- */
-const PANEL: { i: Ico; t: string }[] = [
-  { i: "cal", t: "Reservan solos" },
-  { i: "cash", t: "Pagan antes" },
-  { i: "users", t: "Un panel por barbero" },
-  { i: "bell", t: "Avisos al celular" },
-  { i: "tag", t: "Promos por día" },
-  { i: "link", t: "Tu link propio" },
-  { i: "chat", t: "Chat de la comunidad" },
-  { i: "chart", t: "Caja y comisiones" },
+const FUNCIONES: { i: Ico; t: string; d: string; pro?: boolean }[] = [
+  { i: "cal", t: "Reservan solos 24/7", d: "Eligen día, hora y barbero desde tu link." },
+  { i: "cash", t: "Pagan antes", d: "Suben el comprobante de transferencia y tú apruebas." },
+  { i: "users", t: "Panel por barbero", d: "Cada uno ve su agenda en su celular." },
+  { i: "bell", t: "Avisos al celular", d: "Te llega un aviso con cada reserva nueva.", pro: true },
+  { i: "tag", t: "Promos por día", d: "Llena los días flojos con un descuento.", pro: true },
+  { i: "link", t: "Tu link propio", d: "Lo pegas en Instagram y en tu WhatsApp." },
+  { i: "chart", t: "Caja y comisiones", d: "Cuánto entró y cuánto le toca a cada uno.", pro: true },
+  { i: "phone", t: "Se instala como app", d: "En el celular, sin tiendas de apps." },
 ];
 
-/** Frase que se repite en la cinta (se repite varias veces para que nunca quede un hueco). */
-const CINTA = ["Reservas 24/7", "Pago con comprobante", "Página propia", "Chat de barberos", "Avisos al celular"];
+const PREGUNTAS: { p: string; r: string }[] = [
+  { p: "¿Mis clientes tienen que crear una cuenta?", r: "No. Reservan con su nombre y su teléfono, nada más." },
+  { p: "¿Cómo me llega la plata?", r: "Directo a tu cuenta, por transferencia. Tú ves el comprobante y apruebas." },
+  { p: "¿Tengo que instalar algo?", r: "No. Funciona desde el navegador y se puede dejar como ícono en el celular." },
+  { p: "¿Cómo parto?", r: `Nos escribes por WhatsApp, creamos tu barbería y te entregamos tu link y tu clave. Puedes partir con ${DIAS_PRUEBA} días gratis en el plan Básico.` },
+  { p: "¿Hay permanencia?", r: "No. Cancelas cuando quieras." },
+];
 
-/** Baja suave y lenta hasta una sección. Se detiene si la persona toca o rueda la pantalla. */
+/** Baja suave hasta una sección. Se detiene si la persona toca o rueda la pantalla. */
 let pararScroll: (() => void) | null = null;
 function suaveA(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const destino = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 8);
+  const destino = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64);
   const desde = window.scrollY;
   const dist = destino - desde;
   const quieto = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -41,7 +56,7 @@ function suaveA(id: string) {
     return;
   }
   pararScroll?.();
-  const dur = Math.min(2200, Math.max(1200, Math.abs(dist) * 0.9));
+  const dur = Math.min(1400, Math.max(700, Math.abs(dist) * 0.5));
   const t0 = performance.now();
   let raf = 0;
   const eventos = ["wheel", "touchstart", "keydown", "mousedown"];
@@ -56,149 +71,62 @@ function suaveA(id: string) {
   const paso = (t: number) => {
     const p = Math.min(1, (t - t0) / dur);
     window.scrollTo({ top: desde + dist * suave(p), behavior: "instant" });
-    if (p < 1) {
-      raf = requestAnimationFrame(paso);
-      return;
-    }
-    parar();
-    const h = el.querySelector("h2");
-    if (h) {
-      h.classList.add("lp-llega");
-      window.setTimeout(() => h.classList.remove("lp-llega"), 1700);
-    }
+    if (p < 1) raf = requestAnimationFrame(paso);
+    else parar();
   };
   raf = requestAnimationFrame(paso);
 }
 
-const PREGUNTAS: { p: string; r: string }[] = [
-  { p: "¿Mis clientes tienen que crear una cuenta?", r: "No. Reservan con su nombre y su teléfono, nada más." },
-  { p: "¿Cómo me llega la plata?", r: "Directo a tu cuenta, por transferencia. Tú ves el comprobante y apruebas." },
-  { p: "¿Tengo que instalar algo?", r: "No. Funciona desde el navegador y se puede dejar como ícono en el celular." },
-  { p: "¿Cómo parto?", r: `Nos escribes por WhatsApp, creamos tu barbería y te entregamos tu link y tu clave. Puedes partir con ${DIAS_PRUEBA} días gratis en el plan Básico.` },
-  { p: "¿Qué es el chat de la comunidad?", r: "Un chat dentro de Fade Studio para conversar con barberos de todo Chile. Está incluido en todos los planes; con Pro y VIP tu nombre y tus emoticones se ven distintos." },
-];
-
-const PASOS: { i: Ico; t: string }[] = [
-  { i: "cal", t: "Reserva" },
-  { i: "img", t: "Comprobante" },
-  { i: "check", t: "Apruebas" },
-  { i: "star", t: "Confirmada" },
-];
-
-/* ---------- Celular con la animación de aprobar (en bucle) ---------- */
-function Celular() {
+/** Enlace de una sección de la misma página, con la bajada suave. */
+function Ancla({ id, children, className }: { id: string; children: ReactNode; className?: string }) {
   return (
-    <div className="fs-vis" role="img" aria-label="Ejemplo: llega una reserva, la apruebas con un toque y queda confirmada">
-      <div className="fs-aviso">
-        <Ic n="bell" s={20} />
-        <div>
-          <b>Nueva reserva</b>
-          <small>Diego M. · 12:30</small>
-        </div>
-      </div>
-
-      <div className="fs-tel">
-        <div className="fs-tel-cab">
-          <b>Hoy · sábado 15</b>
-          <span>6 citas</span>
-        </div>
-        <div className="fs-fila">
-          <time>10:00</time>
-          <div>
-            <b>Matías R.</b>
-            <small>Corte + cejas</small>
-          </div>
-          <em className="fs-ok"><Ic n="check" s={13} sw={2.6} /></em>
-        </div>
-        <div className="fs-fila">
-          <time>11:00</time>
-          <div>
-            <b>Felipe A.</b>
-            <small>Corte + barba</small>
-          </div>
-          <em className="fs-ok"><Ic n="check" s={13} sw={2.6} /></em>
-        </div>
-        <div className="fs-fila fs-nueva">
-          <time>12:30</time>
-          <div>
-            <b>Diego M.</b>
-            <small>Corte · $9.990</small>
-          </div>
-          <span className="fs-estado">
-            <em className="fs-rev">Por aprobar</em>
-            <em className="fs-ok fs-oro"><Ic n="check" s={13} sw={2.6} /></em>
-          </span>
-          <i className="fs-chispa" style={{ ["--dx" as string]: "14px", ["--dy" as string]: "-22px" }} />
-          <i className="fs-chispa" style={{ ["--dx" as string]: "26px", ["--dy" as string]: "-4px" }} />
-          <i className="fs-chispa" style={{ ["--dx" as string]: "18px", ["--dy" as string]: "20px" }} />
-          <i className="fs-chispa" style={{ ["--dx" as string]: "-4px", ["--dy" as string]: "-26px" }} />
-        </div>
-        <div className="fs-fila">
-          <time>15:00</time>
-          <div>
-            <b>Joaquín P.</b>
-            <small>Corte niño</small>
-          </div>
-          <em className="fs-ok"><Ic n="check" s={13} sw={2.6} /></em>
-        </div>
-
-        <div className="fs-apr">
-          <span>Diego M. envió el comprobante</span>
-          <b className="fs-apr-btn">Aprobar</b>
-          <i className="fs-dedo" />
-        </div>
-
-        <div className="fs-caja">
-          <span>Caja de hoy</span>
-          <span className="fs-monto">
-            <b className="fs-m1">$49.950</b>
-            <b className="fs-m2">$59.940</b>
-          </span>
-        </div>
-      </div>
-
-      <div className="fs-pasos">
-        {PASOS.map((p, k) => (
-          <div key={p.t} className={`fs-paso fs-paso${k + 1}`}>
-            <span>
-              <Ic n={p.i} s={20} />
-            </span>
-            <small>{p.t}</small>
-          </div>
-        ))}
-      </div>
-    </div>
+    <a
+      className={className}
+      href={`#${id}`}
+      onClick={(e) => {
+        e.preventDefault();
+        suaveA(id);
+      }}
+    >
+      {children}
+    </a>
   );
 }
 
-/** Texto de los mensajes de la conversación de ejemplo. */
-const CHAT: { de: "tu" | "fs"; t: string }[] = [
-  { de: "tu", t: `Hola, quiero probar el plan Básico ${DIAS_PRUEBA} días` },
-  { de: "fs", t: "¡Hola! ¿Cómo se llama tu barbería?" },
-  { de: "tu", t: "Barbería Don Mario" },
-  { de: "fs", t: "Listo. Tu link ya está activo: …/b/don-mario" },
-];
-
-/** Portada de Fade Studio: para vender el sistema a dueños de barberías. */
+/** Portada de Fade Studio (diseño editorial): para vender el sistema a dueños de barberías. */
 export default function Landing() {
   const [anual, setAnual] = useState(false);
-  const [activa, setActiva] = useState(0);
+  const [activa, setActiva] = useState(1);
+  const [copiado, setCopiado] = useState(false);
   const riel = useRef<HTMLDivElement>(null);
   const precios = usePlanes();
   const gratis = Math.max(0, ...precios.map(mesesGratis));
-  const enlace = (texto: string) => (SOPORTE ? enlaceWhatsapp(SOPORTE, texto) : "");
-  const quiero = enlace("Hola, quiero conocer Fade Studio para mi barbería");
-  const pruebaWsp = enlace(`Hola, quiero probar el plan Básico de Fade Studio ${DIAS_PRUEBA} días gratis en mi barbería`);
+  const pro = precios.find((p) => p.clave === "pro");
+  const proFundador = pro ? Math.round(pro.precio_mensual * (1 - FUNDADOR.pct / 100)) : 0;
 
-  /** Qué carta del carrusel está centrada (para los puntitos). */
+  const enlace = (texto: string) => (SOPORTE ? enlaceWhatsapp(SOPORTE, texto) : "");
+  const hablar = enlace("Hola, quiero conocer Fade Studio para mi barbería");
+  const pruebaWsp = enlace(`Hola, quiero probar el plan Básico de Fade Studio ${DIAS_PRUEBA} días gratis en mi barbería`);
+  const numero = SOPORTE ? formatearTelefono(SOPORTE) : "";
+
+  /** Planes en celular: el carrusel parte centrado en Pro y los puntitos siguen a la carta del medio. */
   useEffect(() => {
     const el = riel.current;
     if (!el) return;
+    const centrar = (k: number, suave: boolean) => {
+      const c = el.children[k] as HTMLElement | undefined;
+      if (c) el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: suave ? "smooth" : "instant" });
+    };
+    if (getComputedStyle(el).overflowX === "auto") centrar(1, false);
     const alMover = () => {
-      const c = el.children[0] as HTMLElement | undefined;
-      if (!c) return;
-      const paso = c.offsetWidth + 14;
-      setActiva(Math.max(0, Math.min(2, Math.round(el.scrollLeft / paso))));
+      const centro = el.scrollLeft + el.clientWidth / 2;
+      let mejor = 0;
+      [...el.children].forEach((c, k) => {
+        const h = c as HTMLElement;
+        const m = el.children[mejor] as HTMLElement;
+        if (Math.abs(h.offsetLeft + h.offsetWidth / 2 - centro) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - centro)) mejor = k;
+      });
+      setActiva(mejor);
     };
     el.addEventListener("scroll", alMover, { passive: true });
     return () => el.removeEventListener("scroll", alMover);
@@ -206,320 +134,262 @@ export default function Landing() {
   const irA = (k: number) => {
     const el = riel.current;
     const c = el?.children[k] as HTMLElement | undefined;
-    if (el && c) el.scrollTo({ left: k * (c.offsetWidth + 14), behavior: "smooth" });
+    if (el && c) el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: "smooth" });
+  };
+
+  const copiar = async () => {
+    try {
+      await navigator.clipboard.writeText(FUNDADOR.codigo);
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 1800);
+    } catch {
+      /* Si el navegador no deja copiar, el código igual se ve en grande. */
+    }
   };
 
   /** Botón de prueba gratis: por WhatsApp si está configurado; si no, al formulario. */
-  const BotonPrueba = ({ clase = "fs-btn fs-btn-oro" }: { clase?: string }) =>
+  const BotonPrueba = ({ clase = "la-btn la-btn-azul" }: { clase?: string }) =>
     pruebaWsp ? (
       <a className={clase} href={pruebaWsp} target="_blank" rel="noreferrer">
-        <Ic n="chat" s={20} /> Probar {DIAS_PRUEBA} días gratis
+        Prueba {DIAS_PRUEBA} días gratis
       </a>
     ) : (
-      <Link className={clase} to="/contratar?ciclo=prueba">
-        Probar {DIAS_PRUEBA} días gratis
+      <Link className={clase} to="/contratar?plan=basico&ciclo=prueba">
+        Prueba {DIAS_PRUEBA} días gratis
       </Link>
     );
 
+  let num = 0;
+  const seccion = (t: string) => `${String(++num).padStart(2, "0")} — ${t}`;
+
   return (
-    <div className="fs-landing lp">
-      <div className="fs-poste" aria-hidden="true" />
+    <div className="la">
+      <header className="la-top">
+        <Link to="/fade-studio" className="la-marca" aria-label="Fade Studio">
+          <FadeMark size={26} />
+          <span>
+            FADE <b>STUDIO</b>
+          </span>
+        </Link>
+        <nav className="la-nav" aria-label="Secciones">
+          <Ancla id="funciones">Funciones</Ancla>
+          <Ancla id="planes">Planes</Ancla>
+          <Ancla id="fundador">Fundador</Ancla>
+          <Ancla id="preguntas">Preguntas</Ancla>
+        </nav>
+        <Link to="/login" className="la-ingresar">
+          Ingresar
+        </Link>
+      </header>
 
       <main>
-        {/* ---------- Portada ---------- */}
-        <section className="lp-hero">
-          <header className="lp-nav">
-            <Link to="/fade-studio" className="lp-marca" aria-label="Fade Studio">
-              <FadeMark size={30} />
-              <span>Fade Studio</span>
-            </Link>
-            <Link to="/login" className="lp-ingresar">
-              Ingresar
-            </Link>
-          </header>
-          <div className="lp-hero-in">
-            <div className="lp-kick lp-kick-claro">Comunidad de barberos de Chile</div>
-            <h1>
-              Donde los barberos <span>se hacen notar.</span>
+        {/* ---------- 1. Portada ---------- */}
+        <section className="la-hero" aria-labelledby="la-h1">
+          <img src={IMG.landing.portada} alt="Barbero cortando el pelo con máquina" />
+          <div className="la-hero-in">
+            <p className="la-kick la-det">Agenda y reservas para barberías en Chile</p>
+            <h1 id="la-h1" className="la-h1">
+              Tu barbería
+              <br />
+              recibe reservas <em>sola.</em>
             </h1>
-            <p className="lp-lead">Agenda, pagos y tu página. Todo en tu celular.</p>
-            <div className="lp-row">
-              <BotonPrueba clase="fs-btn fs-btn-oro lp-cta" />
-              <a
-                className="lp-ghost"
-                href="#planes"
-                aria-label="Ver los planes"
-                onClick={(e) => {
-                  e.preventDefault();
-                  suaveA("planes");
-                }}
-              >
-                <Ic n="back" s={22} />
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <div className="lp-tick" aria-hidden="true">
-          <div>
-            {[0, 1].map((g) => (
-              <span key={g}>
-                {[0, 1, 2, 3].flatMap((n) =>
-                  CINTA.map((t) => (
-                    <span key={`${g}-${n}-${t}`}>
-                      {t} <b>✦</b>
-                    </span>
-                  )),
-                )}
-              </span>
-            ))}
-          </div>
-        </div>
-
-        {/* ---------- Tu panel ---------- */}
-        <section id="panel" className="lp-band lp-band-a" aria-labelledby="panel-t">
-          <div className="lp-sec lp-panel">
-            <div className="lp-kick">Tu panel</div>
-            <h2 id="panel-t" className="lp-h2">
-              Todo en <em>un solo lugar.</em>
-            </h2>
-            <Celular />
-            <div className="fs-cinta">
-              {PANEL.map((f) => (
-                <div key={f.t} className="fs-cit">
-                  <span className="fs-cit-i">
-                    <Ic n={f.i} s={32} sw={1.5} />
-                  </span>
-                  <b>{f.t}</b>
-                </div>
-              ))}
-            </div>
-          </div>
-        </section>
-
-        <div className="fs-poste" aria-hidden="true" />
-
-        {/* ---------- Planes ---------- */}
-        <section id="planes" className="lp-band lp-band-b" aria-labelledby="planes-t">
-          <div className="lp-sec">
-            <div className="lp-kick">Planes</div>
-            <h2 id="planes-t" className="lp-h2">
-              Elige tu nivel. <em>Desliza.</em>
-            </h2>
-
-            <div className="fs-toggle lp-toggle" role="group" aria-label="Forma de pago">
-              <div className={`fs-toggle-in${anual ? " anual" : ""}`}>
-                <i className="fs-toggle-ind" aria-hidden="true" />
-                <button type="button" aria-pressed={!anual} className={!anual ? "on" : ""} onClick={() => setAnual(false)}>
-                  Mensual
-                </button>
-                <button type="button" aria-pressed={anual} className={anual ? "on" : ""} onClick={() => setAnual(true)}>
-                  Anual {gratis > 0 && <em>{gratis} {gratis === 1 ? "mes gratis" : "meses gratis"}</em>}
-                </button>
-              </div>
-            </div>
-
-            <div className="lp-riel" ref={riel} role="list">
-              {PLANES_DEF.map((d) => {
-                const p = precios.find((x) => x.clave === d.clave);
-                if (!p) return null;
-                const ahorro = ahorroAnual(p);
-                const boton =
-                  d.clave === "basico" ? (
-                    <Link className="lp-btn" to="/contratar?plan=basico&ciclo=prueba">
-                      Empezar {DIAS_PRUEBA} días gratis
-                    </Link>
-                  ) : (
-                    <Link className="lp-btn" to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}>
-                      {d.clave === "pro" ? "Subir a Pro" : "Quiero VIP hoy"}
-                    </Link>
-                  );
-                const cuerpo = (
-                  <>
-                    <div className="lp-top">
-                      {d.clave === "vip" ? <span className="lp-badge">{d.rareza}</span> : <small>{d.rareza}</small>}
-                      {d.clave === "vip" && <span className="lp-corona" aria-hidden="true">👑</span>}
-                    </div>
-                    <h3>{p.nombre}</h3>
-                    <div className="lp-precio">
-                      <b>
-                        <Monto valor={anual ? p.precio_anual : p.precio_mensual} />
-                      </b>
-                      <span key={anual ? "a" : "m"} className="fs-fundir">
-                        {anual ? "/año" : "/mes"}
-                      </span>
-                    </div>
-                    <div className={`fs-ahorro${anual && ahorro > 0 ? " on" : ""}`} aria-live="polite">
-                      <div>
-                        <span>
-                          <Ic n="check" s={14} sw={2.8} /> Ahorras <Monto valor={ahorro} /> al año
-                        </span>
-                      </div>
-                    </div>
-                    <ul className="lp-ul">
-                      {d.incluye && <li>{d.incluye}</li>}
-                      {d.hab.map((h) => (
-                        <li key={h.t}>{h.t}</li>
-                      ))}
-                      <li className="lp-chat-li">{d.chat}</li>
-                    </ul>
-                    {boton}
-                    {d.clave === "vip" && <p className="lp-save">Se nota desde el primer mensaje ✨</p>}
-                  </>
-                );
-                return (
-                  <article key={d.clave} role="listitem" className={`lp-pl lp-pl-${d.clave}`}>
-                    {d.clave === "pro" && (
-                      <>
-                        <i className="lp-spark" style={{ right: 22, top: 58 }}>✦</i>
-                        <i className="lp-spark" style={{ right: 52, top: 94, animationDelay: ".8s", fontSize: 10 }}>✦</i>
-                      </>
-                    )}
-                    {d.clave === "vip" ? <div className="lp-in">{cuerpo}</div> : cuerpo}
-                  </article>
-                );
-              })}
-            </div>
-            <div className="lp-dots" role="tablist" aria-label="Planes">
-              {[0, 1, 2].map((k) => (
-                <button key={k} type="button" role="tab" aria-selected={activa === k} aria-label={PLANES_DEF[k]?.clave} className={activa === k ? "on" : ""} onClick={() => irA(k)} />
-              ))}
-            </div>
-            <p className="fs-sinperm">
-              <Ic n="shield" s={20} /> Sin permanencia · Cancelas cuando quieras
-            </p>
-        </div>
-        </section>
-
-        <div className="fs-poste" aria-hidden="true" />
-
-        {/* ---------- Comunidad: el chat (con foto de fondo) ---------- */}
-        <section className="lp-band lp-band-foto" aria-labelledby="com-t">
-          <div className="lp-sec">
-            <div className="lp-kick">Comunidad</div>
-            <h2 id="com-t" className="lp-h2">
-              Tus colegas <em>ya están adentro.</em>
-            </h2>
-            <div className="lp-fonowrap">
-              <div className="lp-phone" role="img" aria-label="Ejemplo del chat de barberos: nombres en rojo, dorado, celeste y gris según el plan">
-                <div className="lp-ph-top">
-                  <i /> Chat de barberos · <em>en vivo</em>
-                </div>
-                <div className="lp-ph-body">
-                  <p className="lp-m lp-m1">
-                    <b style={{ color: "#ff3b3b" }}>Fade Studio</b>
-                    <span>Bienvenidos al chat 🔥</span>
-                  </p>
-                  <p className="lp-m lp-m2">
-                    <b style={{ color: "#e0b24a" }}>Don Pato</b>
-                    <span>¿Máquina buena para degradé?</span>
-                  </p>
-                  <p className="lp-m lp-m3">
-                    <b style={{ color: "#7fb4ff" }}>Corte Fino</b>
-                    <span>La Wahl Magic Clip 💈</span>
-                  </p>
-                  <p className="lp-m lp-m4">
-                    <b style={{ color: "#9aa3b2" }}>Hermanos Vega</b>
-                    <span>Gracias, me paso a Pro ⭐</span>
-                  </p>
-                  <div className="lp-typing" aria-hidden="true">
-                    <u /> <u /> <u />
-                  </div>
-                </div>
-              </div>
-            </div>
-            <div className="lp-rangos">
-              <span style={{ color: "#ff6b6b", borderColor: "#ff3b3b66" }}>ADM</span>
-              <span style={{ color: "#e0b24a", borderColor: "#e0b24a66" }}>Pro</span>
-              <span style={{ color: "#8fc2ff", borderColor: "#8fc2ff66" }}>VIP</span>
-            </div>
-          </div>
-        </section>
-
-        <div className="fs-poste" aria-hidden="true" />
-
-        {/* ---------- Comunidad: emoticones por plan ---------- */}
-        <section className="lp-band lp-band-b" aria-labelledby="emo-t">
-          <div className="lp-sec">
-            <div className="lp-kick">Comunidad</div>
-            <h2 id="emo-t" className="lp-h2">
-              Tu nivel se <em>nota en el chat.</em>
-            </h2>
-            <Suspense fallback={<div className="lp-emo-carga" />}>
-              <EmoticonesPortada />
-            </Suspense>
-            <p className="lp-hint">
-              <b>Con Pro</b> te ven dorado. <b className="lp-hint-vip">Con VIP</b>, brillas.
-            </p>
-            <div className="lp-centro">
-              <a
-                className="fs-btn fs-btn-oro lp-cta lp-ancho"
-                href="#planes"
-                onClick={(e) => {
-                  e.preventDefault();
-                  suaveA("planes");
-                }}
-              >
-                Subir mi plan
-              </a>
-            </div>
-          </div>
-        </section>
-
-        <div className="fs-poste" aria-hidden="true" />
-
-        <section className="lp-band lp-band-a fs-faq-band" aria-labelledby="faq-t">
-          <div className="fs-sec fs-faq">
-            <h2 id="faq-t" className="lp-h2">
-              Lo que más nos <em>preguntan</em>
-            </h2>
-            {PREGUNTAS.map((q) => (
-              <details key={q.p}>
-                <summary>{q.p}</summary>
-                <p>{q.r}</p>
-              </details>
-            ))}
-          </div>
-        </section>
-
-        <div className="fs-poste" aria-hidden="true" />
-
-        {/* ---------- Contacto: el chat de WhatsApp de siempre ---------- */}
-        <div className="lp-band lp-band-b">
-        <section className="fs-final" aria-labelledby="final-t">
-          <div className="fs-final-in">
-            <div className="fs-final-txt">
-              <h2 id="final-t">Escríbenos y en minutos estás recibiendo reservas.</h2>
-              <p>Así de simple es partir: una conversación y tu barbería queda lista.</p>
+            <p className="la-sub">Las 24 horas, los 7 días. Tú solo te dedicas a cortar.</p>
+            <div className="la-ctas">
               <BotonPrueba />
-              {quiero && (
-                <a className="fs-enlace" href={quiero} target="_blank" rel="noreferrer">
-                  Prefiero conversar primero
+              {hablar && (
+                <a className="la-btn la-btn-borde" href={hablar} target="_blank" rel="noreferrer">
+                  <Ic n="chat" s={20} /> {numero}
                 </a>
               )}
             </div>
-            <div className="fs-chat" role="img" aria-label="Ejemplo de conversación por WhatsApp para crear tu barbería">
-              <div className="fs-chat-cab">
-                <span className="fs-chat-av">FS</span>
-                <div>
-                  <b>Fade Studio</b>
-                  <small>en línea</small>
+            <p className="la-nota">Sin permanencia · Cancelas cuando quieras</p>
+          </div>
+        </section>
+
+        {/* ---------- 2. Funciones ---------- */}
+        <section id="funciones" className="la-sec" aria-labelledby="la-fun-t">
+          <div className="la-cab">
+            <span className="la-num">{seccion("Lo que hace por ti")}</span>
+            <h2 id="la-fun-t" className="la-h2">
+              Ocho cosas que ya no haces a mano <span className="la-det">Adiós al cuaderno y a los audios de WhatsApp.</span>
+            </h2>
+          </div>
+          <div className="la-fun">
+            <figure className="la-fun-foto">
+              <img src={IMG.landing.funciones} alt="Interior de una barbería" loading="lazy" />
+              <figcaption className="la-det">Mientras tú cortas…</figcaption>
+            </figure>
+            <ol className="la-lista">
+              {FUNCIONES.map((f, k) => (
+                <li key={f.t}>
+                  <i>{String(k + 1).padStart(2, "0")}</i>
+                  <b>
+                    {f.t} {f.pro && <span className="la-pro">PRO</span>}
+                  </b>
+                  <small>{f.d}</small>
+                </li>
+              ))}
+            </ol>
+          </div>
+        </section>
+
+        <div className="la-regla" />
+
+        {/* ---------- 3. Planes ---------- */}
+        <section id="planes" className="la-sec" aria-labelledby="la-pl-t">
+          <div className="la-cab">
+            <span className="la-num">{seccion("Planes")}</span>
+            <h2 id="la-pl-t" className="la-h2">
+              Elige cómo partir <span className="la-det">{DIAS_PRUEBA} días gratis en el plan Básico.</span>
+            </h2>
+          </div>
+
+          <div className="la-ciclo" role="group" aria-label="Forma de pago">
+            <button type="button" aria-pressed={!anual} onClick={() => setAnual(false)}>
+              Mensual
+            </button>
+            <button type="button" aria-pressed={anual} onClick={() => setAnual(true)}>
+              Anual {gratis > 0 && <em>{gratis} {gratis === 1 ? "mes gratis" : "meses gratis"}</em>}
+            </button>
+          </div>
+
+          <div className="la-planes" ref={riel} role="list">
+            {PLANES_DEF.map((d) => {
+              const p = precios.find((x) => x.clave === d.clave);
+              if (!p) return null;
+              const ahorro = ahorroAnual(p);
+              return (
+                <article key={d.clave} role="listitem" className={`la-plan la-plan-${d.clave}`}>
+                  {d.clave === "pro" && <span className="la-recom">Recomendado</span>}
+                  <h3>{p.nombre}</h3>
+                  <p className="la-para la-det">{d.lema}</p>
+                  <div className="la-precio">
+                    <Monto valor={anual ? p.precio_anual : p.precio_mensual} />
+                    <small>{anual ? "/año" : "/mes"}</small>
+                  </div>
+                  <p className="la-ahorro" aria-live="polite">
+                    {anual && ahorro > 0 ? <>Ahorras {clp(ahorro)} al año</> : " "}
+                  </p>
+                  <ul>
+                    {d.incluye && <li>{d.incluye}</li>}
+                    {d.hab.map((h) => (
+                      <li key={h.t}>{h.t}</li>
+                    ))}
+                  </ul>
+                  {d.clave === "basico" ? (
+                    <Link className="la-btn la-btn-azul" to="/contratar?plan=basico&ciclo=prueba">
+                      Prueba {DIAS_PRUEBA} días gratis
+                    </Link>
+                  ) : (
+                    <Link className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : "la-btn-borde"}`} to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}>
+                      Quiero {p.nombre}
+                    </Link>
+                  )}
+                </article>
+              );
+            })}
+          </div>
+          <div className="la-puntos" role="group" aria-label="Ver plan">
+            {PLANES_DEF.map((d, k) => (
+              <button key={d.clave} type="button" aria-label={d.clave} aria-pressed={activa === k} className={activa === k ? "on" : ""} onClick={() => irA(k)} />
+            ))}
+          </div>
+          <p className="la-sinperm">Sin permanencia · Cancelas cuando quieras</p>
+        </section>
+
+        {/* ---------- 4. Oferta fundador ---------- */}
+        <section id="fundador" className="la-sec la-sec-pegada" aria-labelledby="la-fd-t">
+          <div className="la-cupon">
+            <div className="la-cupon-txt">
+              <span className="la-det">Para las primeras {FUNDADOR.cupos} barberías</span>
+              <h2 id="la-fd-t" className="la-codigo">
+                {FUNDADOR.codigo}
+              </h2>
+              <p>Usa este código al contratar y paga un {FUNDADOR.pct}% menos.</p>
+              <button type="button" className="la-copiar" onClick={() => void copiar()}>
+                {copiado ? "¡Copiado!" : "Copiar código"}
+              </button>
+            </div>
+            {pro && (
+              <div className="la-ej">
+                <small>Ejemplo con el plan Pro</small>
+                <s>{clp(pro.precio_mensual)}/mes</s>
+                <b>{clp(proFundador)}</b>
+                <small>al mes con {FUNDADOR.codigo}</small>
+              </div>
+            )}
+          </div>
+        </section>
+
+        {/* ---------- 5. Prueba social (solo con permiso del dueño) ---------- */}
+        {VER_593 && (
+          <>
+            <div className="la-regla" />
+            <section className="la-sec" aria-labelledby="la-so-t">
+              <div className="la-social">
+                <div className="la-social-txt">
+                  <span className="la-num">{seccion("Ya está funcionando")}</span>
+                  <p id="la-so-t" className="la-cita">
+                    Ya lo usa Barber Studio 593 <span className="la-det">en Santiago</span>
+                  </p>
+                  {!PERMISO_593 && <span className="la-pendiente">Pendiente: permiso del dueño. Esta sección no se publica hasta activar PERMISO_593.</span>}
+                </div>
+                <div className="la-tira" aria-label="Cortes de Barber Studio 593">
+                  {IMG.barber593.cortes.map((f) => (
+                    <img key={f.src} src={f.src} alt={f.pie} loading="lazy" />
+                  ))}
                 </div>
               </div>
-              <div className="fs-chat-msgs">
-                {CHAT.map((m, i) => (
-                  <p key={i} className={`fs-msg fs-msg-${m.de} fs-msg${i + 1}`}>
-                    {m.t}
-                  </p>
+            </section>
+          </>
+        )}
+
+        <div className="la-regla" />
+
+        {/* ---------- 6. Preguntas y cierre ---------- */}
+        <section id="preguntas" className="la-sec" aria-labelledby="la-fq-t">
+          <div className="la-faq">
+            <div>
+              <div className="la-cab">
+                <span className="la-num">{seccion("Preguntas")}</span>
+                <h2 id="la-fq-t" className="la-h2">
+                  Lo que todos preguntan
+                </h2>
+              </div>
+              <div className="la-preg">
+                {PREGUNTAS.map((q) => (
+                  <details key={q.p}>
+                    <summary>{q.p}</summary>
+                    <p>{q.r}</p>
+                  </details>
                 ))}
               </div>
             </div>
+            <div className="la-cierre">
+              <img src={IMG.landing.cierre} alt="" loading="lazy" />
+              <p className="la-det">¿Lo conversamos?</p>
+              <h3>Escríbenos y te dejamos andando hoy</h3>
+              {hablar ? (
+                <a className="la-btn la-btn-wsp" href={hablar} target="_blank" rel="noreferrer">
+                  <Ic n="chat" s={20} /> WhatsApp {numero}
+                </a>
+              ) : (
+                <BotonPrueba />
+              )}
+            </div>
           </div>
         </section>
-        </div>
       </main>
 
-      <PiePortada />
+      <footer className="la-pie">
+        <span className="la-marca">
+          <FadeMark size={20} />
+          <span>
+            FADE <b>STUDIO</b>
+          </span>
+        </span>
+        <Link to="/login">Ingresar</Link>
+      </footer>
     </div>
   );
 }

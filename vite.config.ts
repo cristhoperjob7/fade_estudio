@@ -9,7 +9,11 @@ export default defineConfig({
       registerType: "autoUpdate",
       includeAssets: ["logo.png", "favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png", "icons/badge-96.png"],
       // Agrega al service worker la parte que recibe los avisos push (public/push-sw.js).
-      workbox: { importScripts: ["push-sw.js"] },
+      // Precarga también la fuente Inter (solo latín y latín extendido) para que funcione sin conexión.
+      workbox: {
+        importScripts: ["push-sw.js"],
+        globPatterns: ["**/*.{js,css,html}", "**/inter-latin-wght-normal-*.woff2", "**/inter-latin-ext-wght-normal-*.woff2"],
+      },
       manifest: {
         name: "Fade Studio",
         short_name: "Fade Studio",

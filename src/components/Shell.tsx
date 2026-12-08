@@ -4,7 +4,6 @@ import { useAuth } from "../lib/auth";
 import { supabase } from "../lib/supabase";
 import { ROL_LABEL } from "../lib/types";
 import Avatar, { iniciales } from "./Avatar";
-import { useNoLeidos } from "../lib/chat";
 import { useMiPerfil } from "../lib/perfil";
 import Icon from "./Icon";
 import type { NombreIcono } from "./Icon";
@@ -13,12 +12,13 @@ import type { NombreIcono } from "./Icon";
 export type Pestana = { ruta: string; texto: string; icono: NombreIcono; abajo?: boolean };
 
 /**
- * Marco del panel: menú lateral izquierdo (fijo en computador; en celular y tablet se abre con el botón ☰),
- * barra superior con el nombre de la sección y el contenido. Las opciones dependen del perfil.
+ * Marco del panel. En computador: menú lateral fijo a la izquierda. En celular y tablet en vertical:
+ * barra superior con el nombre de la sección y barra inferior flotante (estilo WhatsApp) con las 4
+ * secciones principales y un botón "Más" que abre el menú lateral con el resto y Cerrar sesión.
+ * Las opciones dependen del perfil.
  */
 export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
-  const { sesion, perfil, esAdmin, barberia: infoBarberia, cerrarSesion } = useAuth();
-  const dmSinLeer = useNoLeidos(sesion?.user.id);
+  const { perfil, esAdmin, barberia: infoBarberia, cerrarSesion } = useAuth();
   const navegar = useNavigate();
   const { pathname } = useLocation();
   const [barberia, setBarberia] = useState("");
@@ -116,26 +116,26 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const actual = pestanas.find((p) => pathname === p.ruta || pathname.startsWith(p.ruta + "/"));
   const principales = pestanas.filter((p) => !p.abajo);
   const cuenta = pestanas.filter((p) => p.abajo);
+  // Barra inferior (celular y tablet): las 4 primeras secciones; el resto queda en "Más".
+  const enBarra = [...principales, ...cuenta].slice(0, 4);
+  const masActivo = !enBarra.some((p) => p === actual);
+
+  // Contador de pendientes de una sección (comprobantes del dueño o solicitudes del superadmin).
+  const insignia = (ruta: string, clase: string) => {
+    const n = ruta === "/admin/solicitudes" ? nuevas : ruta === "/panel/reservas" ? pendientes : 0;
+    if (n <= 0) return null;
+    return (
+      <em className={clase} aria-label={ruta === "/admin/solicitudes" ? `${n} nuevas` : `${n} por revisar`}>
+        {n > 99 ? "99+" : n}
+      </em>
+    );
+  };
 
   const enlace = (p: Pestana) => (
     <NavLink key={p.ruta} to={p.ruta} className={({ isActive }) => `lat-item${isActive ? " on" : ""}`}>
       <Icon nombre={p.icono} size={21} />
       <span>{p.texto}</span>
-      {p.ruta === "/admin/solicitudes" && nuevas > 0 && (
-        <em className="lat-insignia" aria-label={`${nuevas} nuevas`}>
-          {nuevas}
-        </em>
-      )}
-      {p.ruta.endsWith("/chat") && dmSinLeer > 0 && (
-        <em className="lat-insignia" aria-label={`${dmSinLeer} mensajes privados sin leer`}>
-          {dmSinLeer}
-        </em>
-      )}
-      {p.ruta === "/panel/reservas" && pendientes > 0 && (
-        <em className="lat-insignia" aria-label={`${pendientes} por revisar`}>
-          {pendientes}
-        </em>
-      )}
+      {insignia(p.ruta, "lat-insignia")}
     </NavLink>
   );
 
@@ -187,18 +187,6 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
 
       <div className="panel-der">
         <header className="barra-sup">
-          <button
-            ref={botonMenu}
-            type="button"
-            className="icono-btn"
-            aria-label="Abrir menú"
-            aria-expanded={abierto}
-            aria-controls="menu-lateral"
-            onClick={() => setAbierto(true)}
-          >
-            <Icon nombre="menu" />
-            {pendientes > 0 && <i className="barra-punto" aria-hidden="true" />}
-          </button>
           <b className="barra-titulo">{actual?.texto ?? titulo}</b>
           <Link to={rutaPerfil} className="barra-yo" aria-label="Mi perfil">
             {foto ? <img src={foto} alt="" /> : <span>{ini.slice(0, 2).toUpperCase()}</span>}
@@ -209,6 +197,29 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
           <Outlet />
         </main>
       </div>
+
+      <nav className="bn" aria-label="Navegación">
+        <div className="bn-pildora">
+          {enBarra.map((p) => (
+            <NavLink key={p.ruta} to={p.ruta} className={({ isActive }) => `bn-item${isActive ? " on" : ""}`}>
+              <Icon nombre={p.icono} size={22} />
+              <span>{p.texto}</span>
+              {insignia(p.ruta, "bn-insignia")}
+            </NavLink>
+          ))}
+        </div>
+        <button
+          ref={botonMenu}
+          type="button"
+          className={`bn-mas${masActivo ? " on" : ""}`}
+          aria-label="Más opciones"
+          aria-expanded={abierto}
+          aria-controls="menu-lateral"
+          onClick={() => setAbierto(true)}
+        >
+          <Icon nombre="mas3" size={24} />
+        </button>
+      </nav>
     </div>
   );
 }

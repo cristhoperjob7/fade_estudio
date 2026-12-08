@@ -67,8 +67,6 @@ export type PlanDef = {
   stats: [string, number][];
   incluye: string;
   hab: Hab[];
-  /** Cómo se ve el chat de la comunidad en este plan (línea destacada). */
-  chat: string;
 };
 export const PLANES_DEF: PlanDef[] = [
   {
@@ -82,7 +80,6 @@ export const PLANES_DEF: PlanDef[] = [
       { i: "cash", t: "Pago con comprobante" },
       { i: "users", t: "Tú + 1 barbero" },
     ],
-    chat: "Chat de la comunidad",
   },
   {
     clave: "pro",
@@ -97,7 +94,6 @@ export const PLANES_DEF: PlanDef[] = [
       { i: "chart", t: "Caja y comisiones" },
       { i: "img", t: "Página propia" },
     ],
-    chat: "Chat con tu nombre dorado",
   },
   {
     clave: "vip",
@@ -108,9 +104,7 @@ export const PLANES_DEF: PlanDef[] = [
     hab: [
       { i: "users", t: "Barberos sin límite" },
       { i: "crown", t: "Página a medida" },
-      { i: "star", t: "Emoticones VIP" },
     ],
-    chat: "Chat con nombre celeste y aura",
   },
 ];
 

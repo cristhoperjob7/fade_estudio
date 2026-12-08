@@ -1,31 +1,28 @@
 /* Portada de Fade Studio · cartas de juego. Fuentes propias (public/fonts). */
-@font-face { font-family: "FS Bask"; src: url("/fonts/GFSBaskerville.otf") format("opentype"); font-display: swap; }
-@font-face { font-family: "FS Work"; src: url("/fonts/WorkSans-Regular.woff") format("woff"); font-weight: 400; font-display: swap; }
-@font-face { font-family: "FS Work"; src: url("/fonts/WorkSans-Bold.woff") format("woff"); font-weight: 700; font-display: swap; }
 
 .fs-landing {
   --ink: #08080d; --p: #101018; --l: #26263a; --t: #f2f1f6; --s: #a5a3b8;
   --oro: #f0c24f; --az: #3a73ff; --ice: #8fe3ff; --vio: #b58cff; --ok: #35c48a;
   --ciclo: 8s;
   min-height: 100dvh; background: var(--ink); color: var(--t);
-  font-family: "FS Work", system-ui, sans-serif; font-size: 17px; line-height: 1.5; overflow-x: clip;
+  font-family: var(--font-base); font-size: 16px; line-height: 1.5; overflow-x: clip;
 }
-.fs-landing h1, .fs-landing h2, .fs-landing h3 { font-family: "FS Bask", Georgia, serif; font-weight: 400; text-wrap: balance; }
+.fs-landing h1, .fs-landing h2, .fs-landing h3 { font-family: var(--font-base); font-weight: 700; letter-spacing: -.02em; text-wrap: balance; }
 .fs-landing a { color: inherit; text-decoration: none; }
 .fs-landing a:focus-visible, .fs-landing button:focus-visible, .fs-landing summary:focus-visible { outline: 2px solid #8fb2ff; outline-offset: 3px; }
 
 .fs-poste { height: 10px; background: repeating-linear-gradient(115deg, #2f6bff 0 22px, #f2f1f6 22px 44px, #e0b24a 44px 66px, #f2f1f6 66px 88px); }
 .fs-cab { display: flex; justify-content: space-between; align-items: center; max-width: 1180px; margin: 0 auto; padding: 16px 20px; }
-.fs-marca { display: inline-flex; align-items: center; gap: 12px; font-family: "FS Bask", Georgia, serif; font-size: 24px; }
-.fs-ingresar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--l); border-radius: 10px; font-weight: 700; }
+.fs-marca { display: inline-flex; align-items: center; gap: 12px; font-family: var(--font-base); font-weight: 700; font-size: 22px; letter-spacing: -.01em; }
+.fs-ingresar { display: inline-flex; align-items: center; min-height: 44px; padding: 0 20px; border: 1.5px solid var(--l); border-radius: 10px; font-weight: 500; }
 .fs-ingresar:hover { border-color: var(--az); }
 
 .fs-hero { display: grid; gap: 28px; max-width: 1180px; margin: 0 auto; padding: 24px 20px 56px; }
-.fs-hero h1 { font-size: clamp(38px, 10.5vw, 74px); line-height: 1.04; letter-spacing: -.01em; }
+.fs-hero h1 { font-size: clamp(38px, 10.5vw, 74px); line-height: 1.08; letter-spacing: -.02em; }
 .fs-hero h1 i { color: var(--oro); }
 .fs-lead { margin: 20px 0 26px; color: var(--s); font-size: clamp(18px, 4.6vw, 21px); max-width: 25em; }
 .fs-botones { display: flex; flex-wrap: wrap; gap: 12px; }
-.fs-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 30px; border-radius: 10px; font-weight: 700; font-size: 17.5px; text-align: center; }
+.fs-btn { display: inline-flex; align-items: center; justify-content: center; min-height: 56px; padding: 0 30px; border-radius: 10px; font-weight: 500; font-size: 17.5px; text-align: center; }
 .fs-landing .fs-btn-oro { background: var(--oro); color: #1b1405; gap: 10px; }
 .fs-landing .fs-btn-oro:hover { filter: brightness(1.07); }
 .fs-landing .fs-btn-borde { border: 1.5px solid #3b3b58; color: var(--t); }
@@ -38,7 +35,7 @@
 .fs-vis::before { content: ""; position: absolute; top: 8%; width: min(440px, 100%); aspect-ratio: 1; border-radius: 50%; background: conic-gradient(from 20deg, #f0c24f33, #3a73ff33, #b58cff33, #f0c24f33); filter: blur(40px); }
 .fs-tel { position: relative; width: min(100%, 330px); background: var(--p); border: 1.5px solid #34344f; border-radius: 30px; padding: 18px 15px 15px; box-shadow: 0 0 0 8px #0b0b12, 0 40px 80px -30px #000; }
 .fs-tel-cab { display: flex; justify-content: space-between; align-items: baseline; padding: 2px 4px 12px; border-bottom: 1px solid var(--l); }
-.fs-tel-cab b { font: 400 19px "FS Bask", Georgia, serif; }
+.fs-tel-cab b { font: 600 18px var(--font-base); }
 .fs-tel-cab span { color: var(--s); font-size: 14px; }
 .fs-fila { position: relative; display: grid; grid-template-columns: 50px 1fr auto; align-items: center; gap: 6px; padding: 12px 4px; min-height: 64px; border-bottom: 1px solid var(--l); }
 .fs-fila time { font-weight: 700; color: var(--s); font-size: 15px; font-variant-numeric: tabular-nums; }
@@ -56,7 +53,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-dedo { position: absolute; right: 18px; bottom: -6px; width: 34px; height: 34px; border-radius: 50%; background: #ffffff55; border: 2px solid #fff; opacity: 0; pointer-events: none; }
 .fs-caja { margin-top: 12px; display: flex; justify-content: space-between; align-items: center; background: #1b1b2c; border-radius: 12px; padding: 13px 16px; color: var(--s); }
 .fs-monto { position: relative; display: grid; justify-items: end; }
-.fs-monto b { grid-area: 1 / 1; font: 700 22px "FS Work", sans-serif; color: var(--oro); }
+.fs-monto b { grid-area: 1 / 1; font: 700 22px var(--font-base); color: var(--oro); }
 .fs-aviso { position: absolute; z-index: 3; top: 0; left: 50%; translate: -50% 0; display: flex; align-items: center; gap: 12px; padding: 12px 18px 12px 14px; background: #1d1d33; border: 1px solid #3b3b66; border-radius: 14px; box-shadow: 0 20px 40px -14px #000; color: var(--oro); white-space: nowrap; }
 .fs-aviso b { display: block; color: var(--t); font-size: 15px; }
 .fs-aviso small { color: var(--s); }
@@ -111,7 +108,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-cinta { display: grid; grid-template-columns: 1fr 1fr; border-top: 1px solid var(--l); border-left: 1px solid var(--l); }
 .fs-cit { padding: 22px 16px; display: grid; gap: 6px; justify-items: start; align-content: start; border-right: 1px solid var(--l); border-bottom: 1px solid var(--l); }
 .fs-cit-i { color: var(--oro); margin-bottom: 6px; }
-.fs-cit b { font: 400 20px "FS Bask", Georgia, serif; line-height: 1.15; }
+.fs-cit b { font: 600 19px var(--font-base); line-height: 1.15; }
 .fs-cit small { color: var(--s); font-size: 14.5px; }
 
 .fs-cartas { display: grid; gap: 26px; padding-top: 16px; align-items: start; }
@@ -124,7 +121,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 @keyframes fs-brillo { from { background-position: 120% 0; } to { background-position: -120% 0; } }
 @media (prefers-reduced-motion: reduce) { .fs-carta1 .fs-carta-in::before { animation: none; } }
 .fs-elegido { position: absolute; z-index: 2; top: -16px; left: 50%; translate: -50% 0; background: var(--oro); color: #1b1405; font-weight: 700; font-size: 13px; padding: 6px 16px; border-radius: 99px; white-space: nowrap; }
-.fs-rareza { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .12em; padding: 5px 11px; border-radius: 99px; margin-bottom: 10px; }
+.fs-rareza { display: inline-block; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; padding: 5px 11px; border-radius: 99px; margin-bottom: 10px; }
 .fs-carta0 .fs-rareza { background: #2a2c3d; color: #cfd3e6; }
 .fs-carta1 .fs-rareza { background: #3a2c0a; color: var(--oro); }
 .fs-carta2 .fs-rareza { background: #1f2c3f; color: var(--ice); }
@@ -132,7 +129,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-carta1 h3 { color: var(--oro); }
 .fs-carta2 h3 { color: var(--ice); }
 .fs-lema { color: var(--s); font-size: 15px; margin: 6px 0 12px; }
-.fs-precio b { font: 700 42px "FS Work", sans-serif; letter-spacing: -.02em; }
+.fs-precio b { font: 700 42px var(--font-base); letter-spacing: -.02em; }
 .fs-precio small { color: var(--s); margin-left: 4px; }
 .fs-stats { margin: 14px 0; display: grid; gap: 10px; }
 .fs-stat { display: grid; grid-template-columns: 90px 1fr; align-items: center; gap: 10px; font-size: 14px; color: var(--s); }
@@ -149,7 +146,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-carta1 .fs-hab li span { background: linear-gradient(180deg, #ffe08a, #d79a22); color: #1b1405; }
 .fs-carta2 .fs-hab li { color: var(--ice); font-weight: 700; }
 .fs-carta2 .fs-hab li span { background: linear-gradient(180deg, var(--ice), var(--vio)); color: #0b0b18; }
-.fs-btn-plan { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 12px; font-weight: 700; border: 1.5px solid #3b3b58; }
+.fs-btn-plan { display: flex; align-items: center; justify-content: center; min-height: 54px; border-radius: 12px; font-weight: 500; border: 1.5px solid #3b3b58; }
 .fs-btn-plan:hover { border-color: var(--az); }
 .fs-carta1 .fs-btn-plan { background: var(--oro); color: #1b1405; border: 0; }
 .fs-carta2 .fs-btn-plan { background: linear-gradient(90deg, var(--ice), var(--vio)); color: #0b0b18; border: 0; }
@@ -176,7 +173,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-toggle-in { position: relative; display: grid; grid-template-columns: 1fr 1.5fr; padding: 5px; width: min(100%, 360px); background: #12121c; border: 1px solid var(--l); border-radius: 14px; }
 .fs-toggle-ind { position: absolute; top: 5px; bottom: 5px; left: 5px; width: calc((100% - 10px) / 2.5); background: #2b2b46; border-radius: 10px; transition: transform .38s cubic-bezier(.3,.8,.3,1), width .38s cubic-bezier(.3,.8,.3,1); }
 .fs-toggle-in.anual .fs-toggle-ind { width: calc((100% - 10px) * 1.5 / 2.5); transform: translateX(66.6667%); }
-.fs-toggle button { all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 10px; font-weight: 700; color: var(--s); transition: color .25s; }
+.fs-toggle button { all: unset; box-sizing: border-box; position: relative; z-index: 1; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 46px; padding: 0 12px; border-radius: 10px; font-weight: 500; color: var(--s); transition: color .25s; }
 .fs-toggle button.on { color: var(--t); }
 .fs-toggle em { font-style: normal; font-size: 11.5px; background: var(--ok); color: #05231a; padding: 3px 8px; border-radius: 99px; white-space: nowrap; }
 .fs-toggle button:focus-visible { outline: 2px solid #8fb2ff; }
@@ -253,7 +250,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-con-plan h1 { font-size: clamp(32px, 8vw, 46px); line-height: 1.05; margin-bottom: 20px; }
 .fs-opciones { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; }
 .fs-opc { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; padding: 14px 12px; border-radius: 14px; border: 1.5px solid var(--l); background: #101018; text-align: center; transition: border-color .2s, background .2s; }
-.fs-opc b { font: 400 22px "FS Bask", Georgia, serif; }
+.fs-opc b { font: 600 20px var(--font-base); }
 .fs-opc small { color: var(--s); font-size: 13.5px; font-variant-numeric: tabular-nums; }
 .fs-opc.on { background: #1a1a28; }
 .fs-opc-basico.on { border-color: #cfd3e6; }
@@ -263,7 +260,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 .fs-opc-vip.on b { color: var(--ice); }
 .fs-opc:focus-visible, .fs-ciclos button:focus-visible { outline: 2px solid #8fb2ff; outline-offset: 2px; }
 .fs-ciclos { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; margin: 14px 0 18px; padding: 5px; background: #12121c; border: 1px solid var(--l); border-radius: 14px; }
-.fs-ciclos button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; min-height: 46px; display: grid; place-items: center; padding: 0 6px; border-radius: 10px; font-weight: 700; font-size: 15px; color: var(--s); transition: background .25s, color .25s; }
+.fs-ciclos button { all: unset; box-sizing: border-box; cursor: pointer; text-align: center; min-height: 46px; display: grid; place-items: center; padding: 0 6px; border-radius: 10px; font-weight: 500; font-size: 15px; color: var(--s); transition: background .25s, color .25s; }
 .fs-ciclos button.on { background: #2b2b46; color: var(--t); }
 .fs-carta-resumen { margin: 0; transform: none !important; animation: fs-entra .45s ease both; }
 .fs-carta-resumen .fs-rareza { margin: 0 0 10px; }

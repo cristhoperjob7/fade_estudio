@@ -30,7 +30,7 @@
 .pl-h { font-size: 17px; font-weight: 700; }
 .pl-exp { color: var(--mut); font-size: 14px; line-height: 1.5; }
 .pl-exp b { color: var(--tx); }
-.pl-lab { font-size: 11.5px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--mut); }
+.pl-lab { font-size: 11.5px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--mut); }
 .pl-caja { display: grid; gap: 6px; padding: 14px; border-radius: 14px; border: 1px solid var(--line); background: var(--bg); }
 .pl-caja.mal { border-color: rgba(239, 106, 106, .45); background: rgba(239, 106, 106, .08); }
 .pl-caja.mal > b { color: var(--bad); }
@@ -59,7 +59,7 @@
 @media (min-width: 560px) { .pl-fila2 { grid-template-columns: 1fr 1fr; } }
 .pl-pagos { display: grid; grid-template-columns: 1fr; gap: 10px; }
 @media (min-width: 560px) { .pl-pagos { grid-template-columns: 1.2fr 1.2fr .8fr; } }
-.pl-pago { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; text-align: center; padding: 12px; border-radius: 14px; border: 1px solid #3a4054; color: var(--tx); font-weight: 700; font-size: 15px; }
+.pl-pago { all: unset; box-sizing: border-box; cursor: pointer; display: grid; gap: 2px; text-align: center; padding: 12px; border-radius: 14px; border: 1px solid #3a4054; color: var(--tx); font-weight: 500; font-size: 15px; }
 .pl-pago small { font-weight: 400; font-size: 12.5px; color: var(--mut); }
 .pl-pago.pri { background: var(--btn); border-color: var(--btn); color: #fff; }
 .pl-pago.pri small { color: #dbe6ff; }
@@ -73,7 +73,7 @@
 .pl-plan small { color: var(--mut); font-size: 12.5px; }
 .pl-plan.on { border-color: #4aa8d8; background: rgba(74, 168, 216, .1); }
 .pl-plan:focus-visible { outline: 2px solid #8fb2ff; outline-offset: 2px; }
-.pl-peligro { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #c0343b; color: #fff; font-weight: 700; font-size: 14.5px; }
+.pl-peligro { all: unset; box-sizing: border-box; cursor: pointer; display: inline-flex; align-items: center; justify-content: center; min-height: 44px; padding: 0 16px; border-radius: 12px; background: #c0343b; color: #fff; font-weight: 500; font-size: 14.5px; }
 .pl-peligro:disabled { opacity: .5; cursor: not-allowed; }
 .pl-peligro:focus-visible { outline: 2px solid #ffb4b4; outline-offset: 2px; }
 .pl-sw { display: flex; justify-content: space-between; align-items: center; gap: 12px; }

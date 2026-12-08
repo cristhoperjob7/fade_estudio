@@ -5,14 +5,10 @@ import { useBarberiaPublica, useMarcaPropia, useRutas } from "../../../lib/publi
 import { clp } from "../../../lib/dinero";
 import { hm } from "../../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono } from "../../../lib/whatsapp";
+import { IMG } from "../../../lib/imagenes";
 import NoEncontrada from "../NoEncontrada";
 
-const FOTOS = [
-  { src: "/img/corte-1.jpg", pie: "Clásico peinado" },
-  { src: "/img/corte-2.jpg", pie: "Fade con barba" },
-  { src: "/img/corte-3.jpg", pie: "Diseño lateral" },
-  { src: "/img/corte-4.jpg", pie: "Degradado texturado" },
-];
+const FOTOS = IMG.barber593.cortes;
 
 export default function Barber593() {
   const { datos, estado, aj } = useBarberiaPublica();
@@ -38,7 +34,7 @@ export default function Barber593() {
 
       <div className="pb-polo" aria-hidden="true" />
       <section className="pb-hero">
-        {propia && <img src="/img/corte-3.jpg" alt="" className="pb-hero-img" />}
+        {propia && <img src={IMG.barber593.cortes[2].src} alt="" className="pb-hero-img" />}
         <div className="pb-w pb-hero-txt">
           <p className="pb-kick">Barbería · {aj.direccion}</p>
           <h1>
@@ -130,7 +126,7 @@ export default function Barber593() {
 
       <section className="pb-sec" id="nosotros">
         <div className={`pb-w pb-quien${propia ? "" : " pb-sin-foto"}`}>
-          {propia && <img src="/img/jefe.jpg" alt="Dueño de la barbería" loading="lazy" />}
+          {propia && <img src={IMG.barber593.dueno} alt="Dueño de la barbería" loading="lazy" />}
           <div>
             <em>Quién te atiende</em>
             <h2>

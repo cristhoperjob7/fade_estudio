@@ -7,7 +7,7 @@ SaaS de agenda y reservas para barberías (multi-barbería). PWA en React 18 + V
 - Antes de cambios grandes de diseño, muéstrame alternativas y espera mi "dale".
 - Diseño: solo tema oscuro, mobile-first. Las pantallas no deben alargarse mucho hacia abajo: usa menú lateral o pestañas.
 - Colores: fondo #0a0b0f, azul #2563eb, dorado #e0b24a (dorado solo para lo premium y el plan Pro).
-- Tipografías: Big Shoulders (títulos), Crimson Pro cursiva (detalles), Work Sans (texto).
+- Tipografía: una sola familia, Inter variable (@fontsource-variable/inter), vía var(--font-base) definida en app.css. Pesos: 400 texto, 500 etiquetas y botones, 600 títulos chicos, 700 títulos grandes. Títulos en mayúscula normal; solo las etiquetas chicas van en mayúsculas.
 - Las clases CSS nuevas llevan un prefijo propio (ej. pl-, dp-, fs-) para no chocar con las existentes.
 
 ## Reglas técnicas
