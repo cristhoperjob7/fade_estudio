@@ -6,7 +6,8 @@ import { clp } from "../lib/dinero";
 import { useAuth } from "../lib/auth";
 import Icon from "./Icon";
 
-const TOTAL = 4;
+type Rol = "barbero" | "recepcion";
+type Paso = "rol" | "nombre" | "correo" | "comision" | "clave";
 const COMISIONES = [20, 30, 40, 50];
 const sinAnimar = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
@@ -16,6 +17,8 @@ const sinAnimar = () => window.matchMedia("(prefers-reduced-motion: reduce)").ma
  */
 export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () => void; onListo: () => void }) {
   const { barberia } = useAuth();
+  const esVip = barberia?.plan === "vip";
+  const [rol, setRol] = useState<Rol>("barbero");
   const [paso, setPaso] = useState(1);
   const [dir, setDir] = useState<"adelante" | "atras">("adelante");
   const [saliendo, setSaliendo] = useState(false);
@@ -30,6 +33,9 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   const [copiado, setCopiado] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
   const foco = useRef<HTMLInputElement>(null);
+  const pasos: Paso[] = rol === "recepcion" ? ["rol", "nombre", "correo", "clave"] : ["rol", "nombre", "correo", "comision", "clave"];
+  const k = pasos[paso - 1];
+  const TOTAL = pasos.length;
   const primero = nombre.trim().split(" ")[0] || "el barbero";
   const pct = Number(comision);
 
@@ -73,16 +79,16 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   }, [paso]);
 
   const validar = (): string => {
-    if (paso === 1 && nombre.trim().length < 2) return "Escribe el nombre.";
-    if (paso === 2 && !/^\S+@\S+\.\S+$/.test(correo.trim())) return "Escribe un correo válido.";
-    if (paso === 3 && !(Number.isFinite(pct) && comision !== "" && pct >= 0 && pct <= 100)) return "La comisión debe estar entre 0 y 100.";
-    if (paso === 4 && clave.length < 8) return "La clave debe tener al menos 8 caracteres.";
+    if (k === "nombre" && nombre.trim().length < 2) return "Escribe el nombre.";
+    if (k === "correo" && !/^\S+@\S+\.\S+$/.test(correo.trim())) return "Escribe un correo válido.";
+    if (k === "comision" && !(Number.isFinite(pct) && comision !== "" && pct >= 0 && pct <= 100)) return "La comisión debe estar entre 0 y 100.";
+    if (k === "clave" && clave.length < 8) return "La clave debe tener al menos 8 caracteres.";
     return "";
   };
 
   const crear = async () => {
     setOcupado(true);
-    const motivo = await llamarEquipo({ accion: "crear", nombre: nombre.trim(), correo: correo.trim(), telefono, clave, comision_pct: pct });
+    const motivo = await llamarEquipo({ accion: "crear", rol, nombre: nombre.trim(), correo: correo.trim(), telefono, clave, comision_pct: pct });
     setOcupado(false);
     if (motivo) return setError(motivo);
     setCreado(true);
@@ -115,7 +121,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   const mensaje = `Hola ${primero}, ya puedes entrar a ${barberia?.nombre ?? "la barbería"}.\nEntra en ${window.location.origin}\nCorreo: ${correo.trim().toLowerCase()}\nClave: ${clave}\nPuedes cambiarla después en «Mi cuenta».`;
 
   return (
-    <div className={`as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Agregar barbero">
+    <div className={`as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Agregar al equipo">
       <div className="as-in">
         <header className="as-cab">
           <button type="button" className="as-ic" aria-label="Atrás" onClick={atras} style={{ visibility: paso > 1 && !creado ? "visible" : "hidden" }}>
@@ -166,15 +172,41 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
             </div>
             <div className="as-cuerpo">
               <div key={paso} className={`as-paso ${dir}`}>
-                {paso === 1 && (
+                {k === "rol" && (
                   <>
-                    <div className="as-eti">Nuevo barbero</div>
-                    <h1 className="as-tit">¿Cómo se llama?</h1>
-                    <input ref={foco} className="as-input" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="off" autoCapitalize="words" placeholder="Nombre completo" aria-label="Nombre completo" enterKeyHint="next" />
-                    <p className="as-pista">Así lo verán tus clientes al reservar.</p>
+                    <div className="as-eti">Nueva persona</div>
+                    <h1 className="as-tit">¿Qué rol tendrá?</h1>
+                    <div className="as-roles" role="group" aria-label="Rol">
+                      <button type="button" className={`as-rol${rol === "barbero" ? " on" : ""}`} aria-pressed={rol === "barbero"} onClick={() => setRol("barbero")}>
+                        <b>Barbero</b>
+                        <small>Atiende clientes y ve solo su agenda</small>
+                      </button>
+                      <button type="button" className={`as-rol${rol === "recepcion" ? " on" : ""}`} aria-pressed={rol === "recepcion"} disabled={!esVip} onClick={() => setRol("recepcion")}>
+                        <b>
+                          Recepcionista
+                          {!esVip && <em className="as-etq">Solo VIP</em>}
+                        </b>
+                        <small>Ve la agenda de todos y revisa comprobantes</small>
+                      </button>
+                      <button type="button" className="as-rol" disabled>
+                        <b>
+                          Gerente
+                          <em className="as-etq">Próximamente</em>
+                        </b>
+                        <small>Todo menos plan y pagos</small>
+                      </button>
+                    </div>
                   </>
                 )}
-                {paso === 2 && (
+                {k === "nombre" && (
+                  <>
+                    <div className="as-eti">{rol === "recepcion" ? "Nueva recepcionista" : "Nuevo barbero"}</div>
+                    <h1 className="as-tit">¿Cómo se llama?</h1>
+                    <input ref={foco} className="as-input" value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} autoComplete="off" autoCapitalize="words" placeholder="Nombre completo" aria-label="Nombre completo" enterKeyHint="next" />
+                    <p className="as-pista">{rol === "recepcion" ? "Así aparecerá en tu equipo." : "Así lo verán tus clientes al reservar."}</p>
+                  </>
+                )}
+                {k === "correo" && (
                   <>
                     <div className="as-eti">Acceso</div>
                     <h1 className="as-tit">¿Con qué correo entra?</h1>
@@ -185,7 +217,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                     <input id="as-tel" className="as-input chico" type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="9 1234 5678" enterKeyHint="next" />
                   </>
                 )}
-                {paso === 3 && (
+                {k === "comision" && (
                   <>
                     <div className="as-eti">Comisión</div>
                     <h1 className="as-tit">¿Cuánto gana por cada servicio?</h1>
@@ -205,7 +237,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                     </p>
                   </>
                 )}
-                {paso === 4 && (
+                {k === "clave" && (
                   <>
                     <div className="as-eti">Acceso</div>
                     <h1 className="as-tit">Su clave para entrar</h1>
@@ -230,7 +262,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                 </p>
               )}
               <button className="as-sig" disabled={ocupado}>
-                {paso < TOTAL ? "Continuar" : ocupado ? "Creando…" : "Crear barbero"}
+                {paso < TOTAL ? "Continuar" : ocupado ? "Creando…" : rol === "recepcion" ? "Crear recepcionista" : "Crear barbero"}
               </button>
             </div>
           </form>

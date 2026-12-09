@@ -273,7 +273,10 @@ export default function Landing() {
                   <ul>
                     {d.incluye && <li>{d.incluye}</li>}
                     {d.hab.map((h) => (
-                      <li key={h.t}>{h.t}</li>
+                      <li key={h.t}>
+                        {h.t}
+                        {h.pronto && <em className="la-pronto">Próximamente</em>}
+                      </li>
                     ))}
                   </ul>
                   {d.clave === "basico" ? (

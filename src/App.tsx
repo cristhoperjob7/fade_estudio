@@ -53,6 +53,13 @@ const PESTANAS_ADMIN: Pestana[] = [
   { ruta: "/admin/descuentos", texto: "Descuentos", icono: "percent" },
   { ruta: "/admin/tu", texto: "Tú", icono: "user", tu: true },
 ];
+const PESTANAS_RECEPCION: Pestana[] = [
+  { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal", barra: true },
+  { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt", barra: true },
+  { ruta: "/panel/recordatorios", texto: "Recordatorios", icono: "whatsapp", barra: true },
+  { ruta: "/panel/espera", texto: "Lista de espera", icono: "clock", barra: true },
+  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
+];
 const PESTANAS_BARBERO: Pestana[] = [
   { ruta: "/panel/agenda", texto: "Agenda", icono: "cal", barra: true },
   { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
@@ -85,21 +92,21 @@ function RequiereAdmin() {
   return <RequiereDatos><Outlet /></RequiereDatos>;
 }
 
-function RequiereRol({ rol }: { rol: Rol }) {
+function RequiereRol({ roles }: { roles: Rol[] }) {
   const { perfil } = useAuth();
-  if (perfil?.rol !== rol) return <Navigate to="/panel" replace />;
+  if (!perfil || !roles.includes(perfil.rol)) return <Navigate to="/panel" replace />;
   return <Outlet />;
 }
 
 /** Un solo panel para todos; las opciones del menú dependen del perfil. */
 function ShellPanel() {
   const { perfil } = useAuth();
-  return <Shell pestanas={perfil?.rol === "dueno" ? PESTANAS_DUENO : PESTANAS_BARBERO} />;
+  return <Shell pestanas={perfil?.rol === "dueno" ? PESTANAS_DUENO : perfil?.rol === "recepcion" ? PESTANAS_RECEPCION : PESTANAS_BARBERO} />;
 }
 
 function IrAlInicio() {
   const { perfil } = useAuth();
-  return <Navigate to={perfil?.rol === "dueno" ? "/panel/inicio" : "/panel/agenda"} replace />;
+  return <Navigate to={perfil?.rol === "dueno" ? "/panel/inicio" : perfil?.rol === "recepcion" ? "/panel/agenda-general" : "/panel/agenda"} replace />;
 }
 
 /** Al entrar a otra página pública, se muestra desde arriba (no donde estaba el scroll de la anterior). */
@@ -150,20 +157,23 @@ export default function App() {
           <Route path="tu/:seccion" element={<TuSeccion />} />
           <Route path="perfil" element={<Navigate to="/panel/tu/perfil" replace />} />
 
-          <Route element={<RequiereRol rol="dueno" />}>
-            <Route path="inicio" element={<Inicio />} />
+          <Route element={<RequiereRol roles={["dueno", "recepcion"]} />}>
             <Route path="agenda-general" element={<AgendaGeneral />} />
             <Route path="reservas" element={<Reservas />} />
-            <Route path="historial" element={<Historial />} />
-            <Route path="reportes" element={<Reportes />} />
             <Route path="recordatorios" element={<Recordatorios />} />
             <Route path="espera" element={<Espera />} />
+          </Route>
+
+          <Route element={<RequiereRol roles={["dueno"]} />}>
+            <Route path="inicio" element={<Inicio />} />
+            <Route path="historial" element={<Historial />} />
+            <Route path="reportes" element={<Reportes />} />
             <Route path="equipo" element={<Equipo />} />
             <Route path="plan" element={<PlanDueno />} />
             <Route path="ajustes" element={<Navigate to="/panel/tu" replace />} />
           </Route>
 
-          <Route element={<RequiereRol rol="barbero" />}>
+          <Route element={<RequiereRol roles={["barbero"]} />}>
             <Route path="agenda" element={<Agenda />} />
             <Route path="cuenta" element={<Navigate to="/panel/tu/perfil" replace />} />
           </Route>

@@ -1223,3 +1223,22 @@ html, body { overflow-x: clip; }
 .rp-pista { height: 10px; border-radius: 6px; background: var(--s2); overflow: hidden; }
 .rp-pista i { display: block; height: 100%; border-radius: 6px; background: var(--blue); }
 .rp-val { font-weight: 600; min-width: 28px; text-align: right; }
+.rp-candado { margin-top: 18px; padding: 28px 20px; border: 1px solid rgba(224, 178, 74, .35); border-radius: 22px; background: rgba(224, 178, 74, .06); display: grid; justify-items: center; gap: 10px; text-align: center; }
+.rp-candado b { font-size: 19px; color: #e0b24a; }
+.rp-candado p { margin: 0 0 6px; color: var(--mut); font-size: 14.5px; line-height: 1.5; max-width: 340px; }
+.rp-cand-ico { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: rgba(224, 178, 74, .14); color: #e0b24a; }
+
+/* Soporte VIP: premium, en dorado */
+.tu-vip { border-color: rgba(224, 178, 74, .55); }
+.tu-vip .tu-ico, .tu-vip .tu-txt { color: #e0b24a; }
+.tu-vip .tu-det { color: #e0b24a; opacity: .8; }
+
+/* Asistente: elegir el rol (tarjetas) */
+.as-roles { display: grid; gap: 10px; }
+.as-rol { appearance: none; width: 100%; text-align: left; font: inherit; color: #fff; padding: 16px 18px; border-radius: 18px; border: 1px solid rgba(255, 255, 255, .35); background: rgba(255, 255, 255, .14); display: grid; gap: 3px; cursor: pointer; -webkit-tap-highlight-color: transparent; transition: background-color .15s, transform .1s; }
+.as-rol:active:not(:disabled) { transform: scale(.98); }
+.as-rol b { font-size: 18px; font-weight: 700; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.as-rol small { font-size: 14px; opacity: .85; }
+.as-rol.on { background: #fff; color: #1d4ed8; border-color: #fff; }
+.as-rol:disabled { opacity: .55; cursor: not-allowed; }
+.as-etq { font-style: normal; font-size: 11px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; padding: 2px 8px; border-radius: 99px; background: rgba(255, 255, 255, .22); }

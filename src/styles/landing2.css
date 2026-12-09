@@ -167,3 +167,6 @@
 .la-pie a:hover { color: var(--tx); }
 
 @media (prefers-reduced-motion: reduce) { .la * { transition: none !important; } }
+
+/* Etiqueta «Próximamente» en lo que aún no está disponible */
+.la-pronto { margin-left: 8px; padding: 2px 8px; border-radius: 99px; border: 1px solid currentColor; font-size: 11px; font-style: normal; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; opacity: .75; white-space: nowrap; }

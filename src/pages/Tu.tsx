@@ -29,7 +29,8 @@ export default function Tu() {
   const nombre = datos ? [datos.nombre, datos.apellidos].filter(Boolean).join(" ") : perfil?.nombre ?? "";
   const titulo = dueno ? barberia?.nombre || nombre : nombre || "Fade Studio";
   const ella = datos?.sexo === "femenino";
-  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : "Dueño") : ella ? "Barbera" : "Barbero";
+  const recepcion = perfil?.rol === "recepcion";
+  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : "Dueño") : recepcion ? "Recepcionista" : ella ? "Barbera" : "Barbero";
   const enlace = barberia ? `${window.location.origin}/b/${barberia.slug}` : "";
 
   const fila = (s: SeccionTu, detalle?: ReactNode) => (
@@ -90,12 +91,34 @@ export default function Tu() {
 
       {dueno && (
         <Grupo titulo="Negocio">
-          <Fila to="/panel/reportes" icono="percent" texto="Reportes" />
+          <Fila to="/panel/reportes" icono={plan === "basico" ? "lock" : "percent"} texto="Reportes" detalle={plan === "basico" ? <span className="tu-oro">PREMIUM</span> : undefined} />
           <Fila to="/panel/recordatorios" icono="whatsapp" texto="Recordatorios" />
           <Fila to="/panel/espera" icono="clock" texto="Lista de espera" />
           <Fila to="/panel/historial" icono="clock" texto="Historial" />
           <Fila to="/panel/plan" icono="tag" texto="Mi plan" detalle={<span className={plan === "basico" ? undefined : "tu-oro"}>{PLAN_LABEL[plan]}</span>} />
         </Grupo>
+      )}
+
+      {dueno && plan === "vip" && SOPORTE && (
+        <section className="tu-grupo" aria-label="Soporte VIP">
+          <div className="tu-caja tu-vip">
+            <a
+              className="tu-fila"
+              href={`https://wa.me/${SOPORTE}?text=${encodeURIComponent(`Hola, soy de ${titulo} (plan VIP) y necesito ayuda.`)}`}
+              target="_blank"
+              rel="noreferrer"
+            >
+              <span className="tu-ico">
+                <Icon nombre="ayuda" size={20} />
+              </span>
+              <span className="tu-txt">Soporte VIP</span>
+              <span className="tu-det">WhatsApp directo</span>
+              <span className="tu-flecha">
+                <Icon nombre="adelante" size={18} />
+              </span>
+            </a>
+          </div>
+        </section>
       )}
 
       {rojo && (

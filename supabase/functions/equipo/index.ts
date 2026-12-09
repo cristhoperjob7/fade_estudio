@@ -43,13 +43,18 @@ Deno.serve(async (req) => {
     const nombre = texto(b.nombre);
     const correo = texto(b.correo).toLowerCase();
     const clave = typeof b.clave === "string" ? b.clave : "";
-    const comision = Number(b.comision_pct);
+    const esRecepcion = b.rol === "recepcion";
+    const comision = esRecepcion ? 0 : Number(b.comision_pct);
     const telefono = texto(b.telefono).slice(0, 20);
     if (nombre.length < 2 || nombre.length > 60) return json({ error: "Escribe el nombre del barbero" }, 400);
     if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return json({ error: "El correo no es válido" }, 400);
     if (clave.length < 8) return json({ error: "La clave debe tener al menos 8 caracteres" }, 400);
     if (!Number.isFinite(comision) || comision < 0 || comision > 100) return json({ error: "La comisión debe estar entre 0 y 100" }, 400);
 
+    if (esRecepcion) {
+      const { data: bar } = await admin.from("barberias").select("plan").eq("id", yo.barberia_id).maybeSingle();
+      if (bar?.plan !== "vip") return json({ error: "El rol Recepcionista es del plan VIP." }, 403);
+    }
     const nuevo = await admin.auth.admin.createUser({ email: correo, password: clave, email_confirm: true });
     if (nuevo.error || !nuevo.data.user) {
       const ya = /already|registered|exists/i.test(nuevo.error?.message ?? "");
@@ -57,8 +62,8 @@ Deno.serve(async (req) => {
     }
     const id = nuevo.data.user.id;
     const { error } = await admin.from("perfiles").insert({
-      id, barberia_id: yo.barberia_id, rol: "barbero", nombre, iniciales: iniciales(nombre), correo, telefono,
-      comision_pct: comision, atiende: true, activo: true,
+      id, barberia_id: yo.barberia_id, rol: esRecepcion ? "recepcion" : "barbero", nombre, iniciales: iniciales(nombre), correo, telefono,
+      comision_pct: comision, atiende: !esRecepcion, activo: true,
     });
     if (error) {
       await admin.auth.admin.deleteUser(id); // no dejar una cuenta a medias

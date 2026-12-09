@@ -3,7 +3,7 @@ import { exigir, refrescar } from "./consultas";
 import { supabase } from "./supabase";
 
 export type MiPerfil = {
-  rol: "dueno" | "barbero" | "superadmin";
+  rol: "dueno" | "barbero" | "recepcion" | "superadmin";
   nombre: string;
   apellidos: string;
   telefono: string;

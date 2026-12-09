@@ -1,8 +1,9 @@
-export type Rol = "dueno" | "barbero";
+export type Rol = "dueno" | "barbero" | "recepcion";
 
 export const ROL_LABEL: Record<Rol, string> = {
   dueno: "Dueño",
   barbero: "Barbero",
+  recepcion: "Recepcionista",
 };
 
 export type Perfil = {

@@ -116,7 +116,7 @@ export default function Equipo() {
                     </small>
                   </span>
                   <span className={`estado-eq${!p.activo ? " off" : p.atiende ? " on" : ""}`}>
-                    {p.pausado_plan ? "Pausado por plan" : !p.activo ? "Desactivado" : p.atiende ? "Atiende" : "No atiende"}
+                    {p.pausado_plan ? "Pausado por plan" : !p.activo ? "Desactivado" : p.rol === "recepcion" ? "Recepción" : p.atiende ? "Atiende" : "No atiende"}
                   </span>
                 </span>
                 {atiende && p.activo && (
@@ -211,6 +211,7 @@ function EditarPersona({
 }) {
   const avisar = useToast();
   const esDueno = persona.rol === "dueno";
+  const esRecepcion = persona.rol === "recepcion";
   const [nombre, setNombre] = useState(persona.nombre);
   const [telefono, setTelefono] = useState(persona.telefono);
   const [comision, setComision] = useState(String(persona.comision_pct));
@@ -235,7 +236,7 @@ function EditarPersona({
         nombre: nombre.trim(),
         telefono: telefono.trim(),
         comision_pct: pct,
-        atiende: esDueno ? atiende : true,
+        atiende: esDueno ? atiende : !esRecepcion,
         activo: esDueno ? true : activo,
       })
       .eq("id", persona.id)
@@ -258,7 +259,7 @@ function EditarPersona({
     setClave("");
   };
 
-  const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
+  const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : esRecepcion ? "Recepción" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
   const fila = (clave: Campo, icono: IconoNombre, etiqueta: string, valor: string, entrada: ReactNode) => (
     <div className={`ep-fila${editando === clave ? " abierta" : ""}`}>
       <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === clave ? null : clave)} aria-expanded={editando === clave}>
@@ -299,7 +300,7 @@ function EditarPersona({
             telefono ? formatearTelefono(telefono) : "",
             <input autoFocus type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="WhatsApp" />,
           )}
-          {fila("comision", "percent", "Comisión", `${comision || 0} %`, <input autoFocus type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="Comisión (%)" />)}
+          {!esRecepcion && fila("comision", "percent", "Comisión", `${comision || 0} %`, <input autoFocus type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="Comisión (%)" />)}
         </div>
 
         <label className="ep-acceso">

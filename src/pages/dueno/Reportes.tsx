@@ -7,6 +7,7 @@ import { hm } from "../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
 import Silueta from "../../components/Silueta";
 import Icon from "../../components/Icon";
+import { Link } from "react-router-dom";
 
 type Reporte = {
   dias: { dia: number; citas: number; ingresos: number }[];
@@ -41,9 +42,26 @@ function Barras({ datos }: { datos: { etiqueta: string; valor: number; texto: st
 /** Reportes que dicen qué hacer: días flojos, clientes que no vuelven, servicios y horas más rentables, comisiones. */
 export default function Reportes() {
   const { barberia } = useAuth();
-  const consulta = useQuery({ queryKey: ["citas", "reporte"], queryFn: () => exigir<Reporte>(supabase.rpc("reporte_negocio")), staleTime: 60_000 });
+  const bloqueado = (barberia?.plan ?? "basico") === "basico";
+  const consulta = useQuery({ queryKey: ["citas", "reporte"], queryFn: () => exigir<Reporte>(supabase.rpc("reporte_negocio")), staleTime: 60_000, enabled: !bloqueado });
   const r = consulta.data;
 
+  if (bloqueado)
+    return (
+      <>
+        <h1 className="titulo">Reportes</h1>
+        <div className="rp-candado">
+          <span className="rp-cand-ico">
+            <Icon nombre="lock" size={30} />
+          </span>
+          <b>Esta función es PREMIUM</b>
+          <p>Los reportes te dicen qué días están flojos, qué clientes no vuelven y cuánto le corresponde a cada barbero. Están en los planes Pro y VIP.</p>
+          <Link to="/panel/plan" className="btn btn-primario">
+            Ver planes
+          </Link>
+        </div>
+      </>
+    );
   if (consulta.isError) return <p className="aviso error">No pudimos cargar los reportes. Revisa que paso33-confirmar-espera-reportes.sql esté ejecutado.</p>;
   if (!r) return <Silueta filas={5} alto={90} />;
 

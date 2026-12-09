@@ -59,7 +59,7 @@ export function Monto({ valor, prefijo = "", sufijo = "" }: { valor: number; pre
 }
 
 /* ---------- Lo que trae cada plan ---------- */
-export type Hab = { i: Ico; t: string };
+export type Hab = { i: Ico; t: string; pronto?: boolean };
 export type PlanDef = {
   clave: PlanClave;
   rareza: string;
@@ -104,6 +104,7 @@ export const PLANES_DEF: PlanDef[] = [
     hab: [
       { i: "users", t: "Barberos sin límite" },
       { i: "crown", t: "Página a medida" },
+      { i: "link", t: "Dominio propio (tubarberia.cl)", pronto: true },
     ],
   },
 ];

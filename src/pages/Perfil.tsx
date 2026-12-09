@@ -10,7 +10,7 @@ import { useToast } from "../components/Toast";
 import FormularioDatos, { validarDatos, valoresDesde } from "../components/FormularioDatos";
 import type { ErroresDatos, ValoresDatos } from "../components/FormularioDatos";
 import { guardarDatosCompletos, quitarFoto, subirFoto, useMiPerfil } from "../lib/perfil";
-const ROL_TEXTO = { dueno: "Dueño", barbero: "Barbero", superadmin: "Superadmin" } as const;
+const ROL_TEXTO = { dueno: "Dueño", barbero: "Barbero", recepcion: "Recepcionista", superadmin: "Superadmin" } as const;
 
 /** «Editar perfil» (se abre desde Tú): foto y datos personales. Sirve para Dueño, Barbero y Superadmin. */
 export default function Perfil() {

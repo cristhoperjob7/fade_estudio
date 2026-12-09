@@ -32,6 +32,11 @@ export function usePrecarga(perfil: Perfil | null, esAdmin: boolean) {
         void consultas.prefetchQuery(qMiAgenda(id, hoy));
         return;
       }
+      if (rol === "recepcion") {
+        void consultas.prefetchQuery(qAgenda(hoy));
+        void consultas.prefetchQuery(qReservas);
+        return;
+      }
       void consultas.prefetchQuery(qInicio(hoy));
       void consultas.prefetchQuery(qAgenda(hoy));
       void consultas.prefetchQuery(qReservas);

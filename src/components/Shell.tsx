@@ -31,7 +31,7 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const dueno = perfil?.rol === "dueno";
   const barberia = useQuery({ ...qAjustes, enabled: dueno }).data?.nombre ?? "";
   // Contador de comprobantes por revisar (solo el dueño).
-  const pendientes = useQuery({ ...qPendientes, enabled: dueno }).data ?? 0;
+  const pendientes = useQuery({ ...qPendientes, enabled: dueno || perfil?.rol === "recepcion" }).data ?? 0;
   // Superadmin: solicitudes nuevas (planes y cambios de plan). Se revisa cada 30 s y al volver a la pestaña.
   const solicitudes = useQuery({ ...qAdminSolicitudes, enabled: esAdmin && !perfil, refetchInterval: 30_000 }).data;
   const nuevas = (solicitudes ?? []).filter((x) => x.estado === "nueva").length;
