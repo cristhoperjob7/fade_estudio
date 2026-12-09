@@ -1,3 +1,4 @@
+import { useState } from "react";
 import { useQueries, useQuery } from "@tanstack/react-query";
 import { consultas, exigir } from "../../lib/consultas";
 import { supabase } from "../../lib/supabase";
@@ -7,6 +8,8 @@ import { fechaLarga, hm, hoyChile } from "../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
 import Silueta from "../../components/Silueta";
 import Icon from "../../components/Icon";
+import Deslizable from "../../components/Deslizable";
+import { useToast } from "../../components/Toast";
 
 type Fila = {
   id: string;
@@ -25,6 +28,8 @@ const claveLista = ["citas", "espera"];
 export default function Espera() {
   const { barberia } = useAuth();
   const slug = barberia?.slug ?? "";
+  const avisar = useToast();
+  const [ocultas, setOcultas] = useState<string[]>([]);
   const hoy = hoyChile();
   const lista = useQuery({
     queryKey: claveLista,
@@ -33,7 +38,7 @@ export default function Espera() {
         supabase.from("lista_espera").select("id,servicio_id,servicio_nombre,barbero_id,fecha,cliente_nombre,cliente_telefono,estado").in("estado", ["esperando", "avisada"]).gte("fecha", hoy).order("fecha").order("creada_en"),
       ),
   });
-  const filas = lista.data ?? null;
+  const filas = lista.data ? lista.data.filter((f) => !ocultas.includes(f.id)) : null;
   const libres = useQueries({
     queries: (filas ?? []).map((f) => ({
       queryKey: ["citas", "espera-horas", slug, f.servicio_id, f.barbero_id, f.fecha],
@@ -48,67 +53,97 @@ export default function Espera() {
   const mensajeDe = (f: Fila) =>
     `Hola ${f.cliente_nombre.trim().split(" ")[0]}, se liberó una hora en ${barberia?.nombre ?? "la barbería"} para ${f.servicio_nombre} el ${fechaLarga(f.fecha)}. Puedes reservarla aquí antes de que se ocupe:
 ${enlaceReserva(f)}`;
-  const pendientes = (filas ?? []).filter((f) => f.estado === "esperando");
+
   const avisada = async (f: Fila) => {
     await supabase.from("lista_espera").update({ estado: "avisada" }).eq("id", f.id);
     void refrescar();
   };
-  // WhatsApp solo abre un chat por vez: cada toque avisa a la siguiente persona de la lista.
-  const avisarSiguiente = () => {
-    const f = pendientes[0];
-    if (!f) return;
+  const avisarA = (f: Fila) => {
     window.open(enlaceWhatsapp(f.cliente_telefono, mensajeDe(f)), "_blank", "noopener");
     void avisada(f);
   };
-  const quitar = async (f: Fila) => {
-    await supabase.from("lista_espera").update({ estado: "cerrada" }).eq("id", f.id);
-    void refrescar();
+  // WhatsApp solo abre un chat por vez: cada toque avisa a la siguiente persona de ese día.
+  const avisarSiguiente = (grupo: Fila[]) => {
+    const f = grupo.find((x) => x.estado === "esperando");
+    if (f) avisarA(f);
   };
+  // Se quita al soltar; el aviso da unos segundos para deshacer.
+  const quitar = (f: Fila) => {
+    setOcultas((o) => [...o, f.id]);
+    void supabase.from("lista_espera").update({ estado: "cerrada" }).eq("id", f.id).then(() => refrescar());
+    avisar(`${f.cliente_nombre.trim().split(" ")[0]} salió de la lista`, "ok", {
+      accion: {
+        texto: "Deshacer",
+        alHacer: () => {
+          void supabase.from("lista_espera").update({ estado: f.estado }).eq("id", f.id).then(() => {
+            setOcultas((o) => o.filter((id) => id !== f.id));
+            void refrescar();
+          });
+        },
+      },
+    });
+  };
+
+  // Un bloque por día: si se libera una hora, solo se avisa a quienes esperan ESE día.
+  const dias = Array.from(new Set((filas ?? []).map((f) => f.fecha)));
 
   return (
     <>
       <h1 className="titulo">Lista de espera</h1>
-      <p className="suave">Personas que quieren una hora en un día lleno. Cuando se libere una, avísales por WhatsApp con el mensaje ya escrito y el enlace para reservar.</p>
-      {pendientes.length > 0 && (
-        <button type="button" className="btn btn-primario btn-ancho" onClick={avisarSiguiente}>
-          <Icon nombre="whatsapp" size={18} /> {pendientes.length === 1 ? "Avisar que se liberó una hora" : `Avisar a todos (${pendientes.length}), uno por uno`}
-        </button>
-      )}
-      {pendientes.length > 1 && <p className="suave">WhatsApp abre un chat por vez: toca el botón de nuevo para avisar a la siguiente persona.</p>}
+      <p className="suave">Quienes quieren una hora en un día lleno. Cuando se libere una, avísales por WhatsApp con el mensaje ya escrito y el enlace para reservar. Desliza a la derecha para quitar a alguien.</p>
       {!filas && !lista.isError && <Silueta filas={3} alto={72} />}
       {lista.isError && <p className="aviso error">No pudimos cargar la lista. Revisa que paso33-confirmar-espera-reportes.sql esté ejecutado.</p>}
       {filas && filas.length === 0 && <div className="vacio">Nadie en espera por ahora.</div>}
-      {filas && filas.length > 0 && (
-        <ul className="lista">
-          {filas.map((f, i) => {
-            const horas = libres[i]?.data ?? [];
-            const hay = horas.length > 0;
-            const texto = mensajeDe(f);
-            return (
-              <li key={f.id} className="fila">
-                <span className="fila-cuerpo">
-                  <b>{f.cliente_nombre}</b>
-                  <small>
-                    {f.servicio_nombre} · {fechaLarga(f.fecha)} · {formatearTelefono(f.cliente_telefono)}
-                  </small>
-                  {hay && <small style={{ color: "#34d399" }}>Hay horas: {horas.slice(0, 4).map(hm).join(", ")}</small>}
-                </span>
-                <span style={{ display: "flex", gap: 8 }}>
-                  {f.estado === "avisada" && <span className="chip sus-ok">Avisada</span>}
-                  {(
-                    <a className={`btn ${hay || f.estado === "esperando" ? "btn-primario" : "btn-borde"} btn-chico`} href={enlaceWhatsapp(f.cliente_telefono, texto)} target="_blank" rel="noreferrer" onClick={() => void avisada(f)}>
-                      <Icon nombre="whatsapp" size={16} /> {f.estado === "avisada" ? "Otra vez" : "Avisar"}
-                    </a>
-                  )}
-                  <button type="button" className="btn btn-borde btn-chico" aria-label="Quitar de la lista" onClick={() => void quitar(f)}>
-                    <Icon nombre="trash" size={16} />
-                  </button>
-                </span>
-              </li>
-            );
-          })}
-        </ul>
-      )}
+      {dias.map((dia) => {
+        const grupo = (filas ?? []).filter((f) => f.fecha === dia);
+        const esperando = grupo.filter((f) => f.estado === "esperando").length;
+        return (
+          <section key={dia} className="es-dia">
+            <div className="es-barra">
+              <div>
+                <b>{fechaLarga(dia)}</b>
+                <small>
+                  {esperando} esperando
+                  {grupo.length - esperando > 0 ? ` · ${grupo.length - esperando} ${grupo.length - esperando === 1 ? "avisada" : "avisadas"}` : ""}
+                </small>
+              </div>
+              {esperando > 0 && (
+                <button type="button" className="es-wa es-wa-grande" onClick={() => avisarSiguiente(grupo)}>
+                  <Icon nombre="whatsapp" size={18} /> {esperando === 1 ? "Avisar" : "Avisar a todos"}
+                </button>
+              )}
+            </div>
+            {esperando > 1 && <p className="es-nota">WhatsApp abre un chat por vez: toca de nuevo para avisar a la siguiente persona.</p>}
+            <ul className="lista">
+              {grupo.map((f) => {
+                const horas = libres[(filas ?? []).indexOf(f)]?.data ?? [];
+                return (
+                  <li key={f.id}>
+                    <Deslizable texto="Quitar" onAccion={() => quitar(f)}>
+                      <div className="es-fila">
+                        <span className="es-ini">{f.cliente_nombre.trim().slice(0, 2).toUpperCase()}</span>
+                        <span className="fila-cuerpo">
+                          <b>
+                            {f.cliente_nombre}
+                            {f.estado === "avisada" && <i className="es-av">AVISADA</i>}
+                          </b>
+                          <small>
+                            {f.servicio_nombre} · {formatearTelefono(f.cliente_telefono)}
+                          </small>
+                          {horas.length > 0 && <small className="es-hay">Hay horas: {horas.slice(0, 4).map(hm).join(", ")}</small>}
+                        </span>
+                        <button type="button" className={`es-wa${f.estado === "avisada" ? " es-wa-otra" : ""}`} onClick={() => avisarA(f)}>
+                          {f.estado === "avisada" ? "Otra vez" : (<><Icon nombre="whatsapp" size={16} /> Avisar</>)}
+                        </button>
+                      </div>
+                    </Deslizable>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        );
+      })}
     </>
   );
 }

@@ -99,7 +99,7 @@ export default function Equipo() {
           const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
             <li key={p.id}>
-              <Deslizable texto={p.activo ? "Desactivar" : "Activar"} tono={p.activo ? "peligro" : "ok"} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
+              <Deslizable texto={p.activo ? "Desactivar" : "Activar"} tono={p.activo ? "peligro" : "ok"} icono={p.activo ? "close" : "check"} quitar={false} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
                 <span className="eq-arriba">
                   <span className="eq-foto">

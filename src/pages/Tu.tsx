@@ -82,7 +82,6 @@ export default function Tu() {
       {dueno && (
         <Grupo titulo="Mi barbería">
           {fila("servicios")}
-          {fila("pagina", <span className={plan === "basico" ? undefined : "tu-oro"}>{plan === "basico" ? "Básica" : PLAN_LABEL[plan]}</span>)}
           {fila("barberia")}
           {fila("horario")}
           {fila("transferencia")}
@@ -91,12 +90,43 @@ export default function Tu() {
 
       {dueno && (
         <Grupo titulo="Negocio">
-          <Fila to="/panel/reportes" icono={plan === "basico" ? "lock" : "percent"} texto="Reportes" detalle={plan === "basico" ? <span className="tu-oro">PREMIUM</span> : undefined} />
-          <Fila to="/panel/recordatorios" icono="whatsapp" texto="Recordatorios" />
-          <Fila to="/panel/espera" icono="clock" texto="Lista de espera" />
           <Fila to="/panel/historial" icono="clock" texto="Historial" />
           <Fila to="/panel/plan" icono="tag" texto="Mi plan" detalle={<span className={plan === "basico" ? undefined : "tu-oro"}>{PLAN_LABEL[plan]}</span>} />
         </Grupo>
+      )}
+
+      {dueno && (
+        <section className={`tp-caja${plan === "basico" ? " tp-bloq" : ""}`} aria-label="Funciones PRO">
+          <div className="tp-cab">
+            <h2>👑 Funciones PRO</h2>
+            <span className="tp-tag">{plan === "basico" ? "BLOQUEADO" : "INCLUIDO"}</span>
+          </div>
+          <div className="tp-mosaico">
+            {(
+              [
+                ["/panel/tu/pagina", "pagina", "Mi página"],
+                ["/panel/reportes", "percent", "Reportes"],
+                ["/panel/recordatorios", "whatsapp", "Recordatorios"],
+                ["/panel/espera", "clock", "Lista de espera"],
+              ] as const
+            ).map(([a, ico, t]) => (
+              <Link key={a} to={a} className="tp-bloque" tabIndex={plan === "basico" ? -1 : 0} aria-disabled={plan === "basico"}>
+                <Icon nombre={ico} size={26} />
+                <span>{t}</span>
+              </Link>
+            ))}
+          </div>
+          {plan === "basico" && (
+            <div className="tp-candado">
+              <span className="tp-lock">
+                <Icon nombre="lock" size={38} />
+              </span>
+              <Link to="/panel/plan" className="tp-subir">
+                Desbloquear con Pro
+              </Link>
+            </div>
+          )}
+        </section>
       )}
 
       {dueno && plan === "vip" && SOPORTE && (

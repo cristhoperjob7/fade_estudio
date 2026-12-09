@@ -1,56 +1,55 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { ReactNode, PointerEvent as EventoPuntero } from "react";
+import Icon from "./Icon";
+import type { NombreIcono } from "./Icon";
 
-const ANCHO = 96; // lo que se descubre al deslizar
-const CERRAR = "fs-cerrar-deslizables";
+const UMBRAL = 0.4; // fracción del ancho a partir de la cual, al soltar, se ejecuta la acción
+const RAPIDO = 0.55; // px por ms: un tirón rápido también la ejecuta
 
 /**
- * Fila que se desliza hacia la izquierda y deja ver un botón de acción (como en Mensajes del iPhone).
+ * Fila que se desliza hacia la DERECHA, como en Gmail: el fondo de color y el ícono van apareciendo detrás;
+ * al pasar el umbral el ícono «se arma» y al soltar la acción se ejecuta sola.
+ * - quitar (por defecto): la fila sale por la derecha y el hueco se cierra suavemente.
+ * - quitar = false: la acción se ejecuta y la fila vuelve a su lugar (por ejemplo activar o desactivar).
  * El scroll vertical sigue funcionando; solo el gesto horizontal mueve la fila.
  */
 export default function Deslizable({
   children,
   texto,
   tono = "peligro",
+  icono = "trash",
   activo = true,
+  quitar = true,
   onAccion,
 }: {
   children: ReactNode;
   texto: string;
   tono?: "peligro" | "ok";
+  icono?: NombreIcono;
   activo?: boolean;
+  quitar?: boolean;
   onAccion: () => void;
 }) {
   const raiz = useRef<HTMLDivElement>(null);
+  const fila = useRef<HTMLDivElement>(null);
   const [x, setX] = useState(0);
   const [arrastrando, setArrastrando] = useState(false);
-  const gesto = useRef<{ id: number; sx: number; sy: number; base: number; modo: "" | "h" | "v" } | null>(null);
+  const [fase, setFase] = useState<"quieta" | "sale" | "cierra" | "fuera">("quieta");
+  const [alto, setAlto] = useState<number | null>(null);
+  const gesto = useRef<{ id: number; sx: number; sy: number; t0: number; modo: "" | "h" | "v"; pasado: boolean } | null>(null);
   const movio = useRef(false);
-  const abierto = x <= -ANCHO / 2;
-  const abiertoRef = useRef(false);
-  abiertoRef.current = x < 0 && !arrastrando && x <= -ANCHO + 1;
+  const accion = useRef(onAccion);
+  accion.current = onAccion;
+  const temporizadores = useRef<number[]>([]);
+  useEffect(() => () => temporizadores.current.forEach((t) => window.clearTimeout(t)), []);
+  const luego = (fn: () => void, ms: number) => temporizadores.current.push(window.setTimeout(fn, ms));
 
-  const cerrar = useCallback(() => setX(0), []);
-
-  // Solo una fila abierta a la vez, y se cierra al tocar fuera.
-  useEffect(() => {
-    const otra = (e: Event) => {
-      if ((e as CustomEvent).detail !== raiz.current) cerrar();
-    };
-    const fuera = (e: PointerEvent) => {
-      if (abiertoRef.current && !raiz.current?.contains(e.target as Node)) cerrar();
-    };
-    window.addEventListener(CERRAR, otra);
-    document.addEventListener("pointerdown", fuera);
-    return () => {
-      window.removeEventListener(CERRAR, otra);
-      document.removeEventListener("pointerdown", fuera);
-    };
-  }, [cerrar]);
+  const ancho = () => raiz.current?.offsetWidth ?? 320;
+  const listo = x >= ancho() * UMBRAL;
 
   const alBajar = (e: EventoPuntero<HTMLDivElement>) => {
-    if (!activo || (e.pointerType === "mouse" && e.button !== 0)) return;
-    gesto.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, base: x, modo: "" };
+    if (!activo || fase !== "quieta" || (e.pointerType === "mouse" && e.button !== 0)) return;
+    gesto.current = { id: e.pointerId, sx: e.clientX, sy: e.clientY, t0: performance.now(), modo: "", pasado: false };
     movio.current = false;
   };
 
@@ -65,6 +64,10 @@ export default function Deslizable({
         return;
       }
       if (Math.abs(dx) < 8) return;
+      if (dx < 0) {
+        g.modo = "v"; // hacia la izquierda no hace nada
+        return;
+      }
       g.modo = "h";
       movio.current = true;
       setArrastrando(true);
@@ -74,51 +77,70 @@ export default function Deslizable({
         /* sin captura el gesto igual funciona dentro de la fila */
       }
     }
-    // Más allá del tope cuesta más seguir (resistencia).
-    let n = g.base + dx;
-    if (n > 0) n = 0;
-    if (n < -ANCHO) n = -ANCHO - (-n - ANCHO) * 0.25;
+    const n = Math.max(0, dx);
+    // Una pequeña vibración al cruzar el umbral (donde el celular lo permite).
+    const pasa = n >= ancho() * UMBRAL;
+    if (pasa !== g.pasado) {
+      g.pasado = pasa;
+      if (pasa) navigator.vibrate?.(8);
+    }
     setX(n);
   };
 
-  const alSoltar = () => {
+  const ejecutar = () => {
+    if (!quitar) {
+      accion.current();
+      setX(0);
+      return;
+    }
+    // 1) la fila sale por la derecha  2) el hueco se cierra  3) se ejecuta la acción
+    setAlto(raiz.current?.offsetHeight ?? 0);
+    setFase("sale");
+    setX(ancho() + 24);
+    luego(() => {
+      setFase("cierra");
+      setAlto(0);
+    }, 230);
+    luego(() => {
+      setFase("fuera");
+      accion.current();
+    }, 520);
+  };
+
+  const alSoltar = (e: EventoPuntero<HTMLDivElement>) => {
     const g = gesto.current;
     gesto.current = null;
     if (!g || g.modo !== "h") return;
     setArrastrando(false);
-    const abrir = x < -ANCHO / 2;
-    setX(abrir ? -ANCHO : 0);
-    if (abrir) {
-      window.dispatchEvent(new CustomEvent(CERRAR, { detail: raiz.current }));
-    }
+    const v = (e.clientX - g.sx) / Math.max(1, performance.now() - g.t0);
+    if (x >= ancho() * UMBRAL || (v > RAPIDO && x > 40)) ejecutar();
+    else setX(0);
     window.setTimeout(() => (movio.current = false), 0);
   };
 
-  // Tras deslizar no debe contar como toque; con la fila abierta, tocarla solo la cierra.
+  // Tras deslizar no debe contar como toque.
   const alTocar = (e: React.MouseEvent) => {
-    if (movio.current || x < 0) {
+    if (movio.current) {
       e.preventDefault();
       e.stopPropagation();
-      if (!movio.current) cerrar();
     }
   };
 
+  const progreso = Math.min(1, x / (ancho() * UMBRAL));
   return (
-    <div className="dz" ref={raiz}>
-      <button
-        type="button"
-        className={`dz-accion ${tono}`}
-        tabIndex={abierto ? 0 : -1}
-        aria-hidden={!abierto}
-        style={{ width: ANCHO, visibility: x === 0 ? "hidden" : "visible" }}
-        onClick={() => {
-          cerrar();
-          onAccion();
-        }}
-      >
-        {texto}
-      </button>
+    <div
+      className={`dz ${fase}`}
+      ref={raiz}
+      style={alto !== null ? { height: alto } : undefined}
+    >
+      <div className={`dz-fondo ${tono}${listo ? " listo" : ""}`} aria-hidden="true" style={{ opacity: x > 0 ? 1 : 0 }}>
+        <span className="dz-icono" style={{ transform: `scale(${listo ? 1.15 : 0.6 + progreso * 0.4})`, opacity: 0.35 + progreso * 0.65 }}>
+          <Icon nombre={icono} size={24} />
+          <b>{texto}</b>
+        </span>
+      </div>
       <div
+        ref={fila}
         className={`dz-fila${arrastrando ? " mueve" : ""}`}
         style={{ transform: `translateX(${x}px)` }}
         onPointerDown={alBajar}
