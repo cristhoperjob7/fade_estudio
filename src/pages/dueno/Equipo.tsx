@@ -2,7 +2,8 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { consultas, qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
-import type { CSSProperties, FormEvent } from "react";
+import type { ComponentProps } from "react";
+import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
@@ -194,6 +195,9 @@ export default function Equipo() {
   );
 }
 
+type Campo = "nombre" | "telefono" | "comision" | "clave";
+type IconoNombre = ComponentProps<typeof Icon>["nombre"];
+
 function EditarPersona({
   persona,
   esYo,
@@ -215,6 +219,8 @@ function EditarPersona({
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [editando, setEditando] = useState<Campo | null>(null);
+  const color = useColoresBarberos();
 
   const guardar = async (e: FormEvent) => {
     e.preventDefault();
@@ -252,40 +258,90 @@ function EditarPersona({
     setClave("");
   };
 
+  const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
+  const fila = (clave: Campo, icono: IconoNombre, etiqueta: string, valor: string, entrada: ReactNode) => (
+    <div className={`ep-fila${editando === clave ? " abierta" : ""}`}>
+      <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === clave ? null : clave)} aria-expanded={editando === clave}>
+        <span className="ep-ico">
+          <Icon nombre={icono} size={18} />
+        </span>
+        <b>{etiqueta}</b>
+        <span className="ep-val">{valor || "Agregar"}</span>
+        <Icon nombre="chev" size={18} />
+      </button>
+      {editando === clave && <div className="ep-entrada">{entrada}</div>}
+    </div>
+  );
+  const cerrarAlEnter = (e: KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      setEditando(null);
+    }
+  };
+
   return (
     <Hoja titulo={persona.nombre} onCerrar={onCerrar}>
-      <form className="form-hoja" onSubmit={guardar}>
-        {persona.correo && <p className="suave">{persona.correo}</p>}
-        <label className="campo">
-          <span>Nombre</span>
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={60} />
-        </label>
-        <label className="campo">
-          <span>WhatsApp</span>
-          <input type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} />
-          {telefono && <small>{formatearTelefono(telefono)}</small>}
-        </label>
-        <label className="campo">
-          <span>Comisión (%)</span>
-          <input type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} />
+      <form className="ep" onSubmit={guardar}>
+        <div className="ep-cab" style={{ "--c": color(persona.id) } as CSSProperties}>
+          <span className="ep-foto">
+            <Avatar sencillo grande iniciales={persona.iniciales} foto={urlFoto(persona.avatar_path)} />
+          </span>
+          {persona.correo && <p className="ep-correo">{persona.correo}</p>}
+          <span className={`ep-estado${persona.activo ? " on" : ""}`}>{estado}</span>
+        </div>
+
+        <div className="ep-grupo">
+          {fila("nombre", "user", "Nombre", nombre, <input autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} onKeyDown={cerrarAlEnter} maxLength={60} aria-label="Nombre" />)}
+          {fila(
+            "telefono",
+            "whatsapp",
+            "WhatsApp",
+            telefono ? formatearTelefono(telefono) : "",
+            <input autoFocus type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="WhatsApp" />,
+          )}
+          {fila("comision", "percent", "Comisión", `${comision || 0} %`, <input autoFocus type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="Comisión (%)" />)}
+        </div>
+
+        <label className="ep-acceso">
+          <span>
+            <b>{esDueno ? "Yo también atiendo clientes" : "Tiene acceso"}</b>
+            <small>{esDueno ? "Si lo activas, apareces como barbero al reservar." : "Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan."}</small>
+          </span>
+          <input
+            className="ep-sw"
+            type="checkbox"
+            role="switch"
+            checked={esDueno ? atiende : activo}
+            onChange={(e) => (esDueno ? setAtiende(e.target.checked) : setActivo(e.target.checked))}
+          />
         </label>
 
-        {esDueno ? (
-          <label className="interruptor">
-            <input type="checkbox" checked={atiende} onChange={(e) => setAtiende(e.target.checked)} />
-            <span>
-              <b>Yo también atiendo clientes</b>
-              <small>Si lo activas, apareces como barbero al reservar.</small>
-            </span>
-          </label>
-        ) : (
-          <label className="interruptor">
-            <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-            <span>
-              <b>Tiene acceso</b>
-              <small>Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan.</small>
-            </span>
-          </label>
+        {!esYo && (
+          <div className="ep-grupo">
+            <div className={`ep-fila${editando === "clave" ? " abierta" : ""}`}>
+              <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === "clave" ? null : "clave")} aria-expanded={editando === "clave"}>
+                <span className="ep-ico">
+                  <Icon nombre="key" size={18} />
+                </span>
+                <b>Cambiar clave</b>
+                <span className="ep-val" />
+                <Icon nombre="chev" size={18} />
+              </button>
+              {editando === "clave" && (
+                <div className="ep-entrada ep-clave">
+                  <input value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" placeholder="Mínimo 8 caracteres" aria-label="Clave nueva" />
+                  <div className="fila-dos">
+                    <button type="button" className="btn btn-borde btn-chico" onClick={() => setClave(claveAleatoria())}>
+                      Generar
+                    </button>
+                    <button type="button" className="btn btn-borde btn-chico" disabled={ocupado || !clave} onClick={cambiarClave}>
+                      Cambiar clave
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
+          </div>
         )}
 
         {error && (
@@ -293,28 +349,10 @@ function EditarPersona({
             {error}
           </p>
         )}
-        <button className="btn btn-primario" disabled={ocupado}>
+        <button className="btn btn-primario ep-guardar" disabled={ocupado}>
           {ocupado ? "Guardando…" : "Guardar cambios"}
         </button>
       </form>
-
-      {!esYo && (
-        <div className="tarjeta" style={{ marginTop: 16 }}>
-          <h2>Nueva clave</h2>
-          <label className="campo">
-            <span>Clave nueva</span>
-            <input value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" placeholder="Mínimo 8 caracteres" />
-          </label>
-          <div className="fila-dos">
-            <button type="button" className="btn btn-borde btn-chico" onClick={() => setClave(claveAleatoria())}>
-              Generar
-            </button>
-            <button type="button" className="btn btn-borde btn-chico" disabled={ocupado || !clave} onClick={cambiarClave}>
-              Cambiar clave
-            </button>
-          </div>
-        </div>
-      )}
     </Hoja>
   );
 }

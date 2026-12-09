@@ -1164,3 +1164,33 @@ html, body { overflow-x: clip; }
 .mpx-foto { flex: none; width: 76px; height: 76px; border-radius: 14px; border: 1px dashed var(--line); background: var(--s2) center / cover no-repeat; color: var(--mut); font-size: 13px; cursor: pointer; }
 .mpx-datos { flex: 1; min-width: 0; display: grid; gap: 6px; }
 .mpx-sec { display: flex; align-items: center; gap: 10px; padding: 6px 0; font-size: 14.5px; }
+
+/* Editar persona (ep-): cabecera con foto y filas que se abren al tocar */
+.ep { display: grid; gap: 14px; padding-bottom: 4px; }
+.ep-cab { display: grid; justify-items: center; gap: 8px; padding: 4px 0 2px; }
+.ep-foto .avatar.grande { width: 84px; height: 84px; font-size: 26px; border: 3px solid var(--c, var(--line)); }
+.ep-correo { margin: 0; color: var(--mut); font-size: 13.5px; overflow-wrap: anywhere; text-align: center; }
+.ep-estado { font-size: 12.5px; padding: 5px 12px; border-radius: 99px; background: rgba(255, 255, 255, .06); color: var(--mut); }
+.ep-estado.on { background: rgba(52, 211, 153, .12); color: #34d399; }
+.ep-grupo { border: 1px solid var(--line); border-radius: 18px; background: var(--s1); overflow: hidden; }
+.ep-fila + .ep-fila { border-top: 1px solid var(--line); }
+.ep-fila-b { appearance: none; margin: 0; font: inherit; color: var(--tx); width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px; min-height: 56px; background: transparent; border: 0; text-align: left; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.ep-fila-b:active { background: var(--s2); }
+.ep-fila-b b { font-weight: 500; font-size: 15px; flex: none; }
+.ep-fila-b > svg:last-child { color: var(--mut); flex: none; transition: transform .2s; }
+.ep-fila.abierta .ep-fila-b > svg:last-child { transform: rotate(180deg); }
+.ep-ico { width: 34px; height: 34px; border-radius: 10px; background: var(--s2); display: grid; place-items: center; color: var(--mut); flex: none; }
+.ep-val { flex: 1; min-width: 0; text-align: right; color: var(--mut); font-size: 14.5px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.ep-entrada { padding: 0 14px 14px; display: grid; gap: 10px; }
+.ep-entrada input { width: 100%; box-sizing: border-box; font-size: 16px; }
+.ep-acceso { display: flex; align-items: center; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 18px; background: var(--s1); cursor: pointer; }
+.ep-acceso > span { flex: 1; min-width: 0; }
+.ep-acceso b { display: block; font-weight: 600; font-size: 15px; }
+.ep-acceso small { color: var(--mut); font-size: 12.5px; line-height: 1.4; }
+.ep-sw { appearance: none; flex: none; position: relative; width: 46px; height: 28px; margin: 0; border-radius: 999px; background: #2a2f3b; cursor: pointer; transition: background-color .2s; }
+.ep-sw::before { content: ""; position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0, 0, 0, .4); transition: transform .22s cubic-bezier(.3, 1.2, .5, 1); }
+.ep-sw:checked { background: var(--blue); }
+.ep-sw:checked::before { transform: translateX(18px); }
+.ep-sw:focus-visible { outline: 2px solid var(--blue); outline-offset: 2px; }
+.ep-guardar { position: sticky; bottom: 0; }
+@media (prefers-reduced-motion: reduce) { .ep-sw, .ep-sw::before, .ep-fila-b > svg:last-child { transition: none; } }
