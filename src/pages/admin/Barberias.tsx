@@ -30,7 +30,7 @@ export default function Barberias() {
   const lista = consulta.data ?? null;
   const error = consulta.isError ? "No pudimos cargar las barberías. Revisa que paso17-ubicacion-solicitudes.sql esté ejecutado." : "";
   const [nueva, setNueva] = useState(false);
-  const [origen, setOrigen] = useState({ x: window.innerWidth / 2, y: window.innerHeight - 60 });
+  const [origen, setOrigen] = useState<Origen>(() => ({ t: window.innerHeight - 90, r: 22, b: 30, l: 22 }));
   const [desdeSolicitud, setDesdeSolicitud] = useState<Solicitud | null>(null);
   const [buscar, setBuscar] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
@@ -154,7 +154,7 @@ export default function Barberias() {
 
       <button className="btn btn-primario btn-ancho" style={{ marginTop: 18 }} onClick={(e) => {
           const r = e.currentTarget.getBoundingClientRect();
-          setOrigen({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+          setOrigen({ t: r.top, r: window.innerWidth - r.right, b: window.innerHeight - r.bottom, l: r.left });
           setNueva(true);
         }}
       >
@@ -183,11 +183,12 @@ export default function Barberias() {
 
 /* ---------------------------------------------------------------- nueva */
 
+type Origen = { t: number; r: number; b: number; l: number };
 const TOTAL_NUEVA = 5;
 const sinAnimar = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 /** Nueva barbería paso a paso, a pantalla completa en azul. Se abre creciendo desde el botón. */
-function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; onListo: () => void; inicial: Solicitud | null; origen: { x: number; y: number } }) {
+function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; onListo: () => void; inicial: Solicitud | null; origen: Origen }) {
   const avisar = useToast();
   const planes = usePlanes();
   const precioDe = (p: Plan) => planes.find((x) => x.clave === p)?.precio_mensual ?? 0;
@@ -223,7 +224,7 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
     const fin = creada ? onListo : onCerrar;
     if (sinAnimar()) return fin();
     setSaliendo(true);
-    window.setTimeout(fin, 330);
+    window.setTimeout(fin, 440);
   };
   const salirRef = useRef(salir);
   salirRef.current = salir;
@@ -331,12 +332,12 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
 
   return (
     <div
-      className={`as${saliendo ? " saliendo" : ""}`}
+      className={`as as-rect${saliendo ? " saliendo" : ""}`}
       ref={raiz}
       role="dialog"
       aria-modal="true"
       aria-label="Nueva barbería"
-      style={{ "--x": `${origen.x}px`, "--y": `${origen.y}px` } as CSSProperties}
+      style={{ "--it": `${origen.t}px`, "--ir": `${origen.r}px`, "--ib": `${origen.b}px`, "--il": `${origen.l}px` } as CSSProperties}
     >
       <div className="as-in">
         <header className="as-cab">
