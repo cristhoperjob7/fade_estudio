@@ -363,7 +363,7 @@ function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: 
 /* -------------------------------------------------------------- detalle */
 
 const PLANES_ORDEN: Plan[] = ["basico", "pro", "vip"];
-const DESC_PLAN: Record<Plan, string> = { basico: "1 barbero adicional", pro: "Página propia y avisos", vip: "Página a medida" };
+const DESC_PLAN: Record<Plan, string> = { basico: "Solo el dueño", pro: "Página propia y avisos", vip: "Página a medida" };
 
 /** Fecha en que quedaría pagada la barbería si se suman N meses hoy. */
 function vencimientoCon(b: BarberiaAdmin, meses: number): string {
@@ -771,6 +771,11 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
                   </label>
                 )}
               </div>
+              {!sube && modoEf !== "proximo" && (
+                <small className="suave">
+                  Al bajar de plan, los barberos que ya no caben quedan «pausados por plan» (primero los más nuevos). No se borran: vuelven solos si sube de plan.
+                </small>
+              )}
               <button className="btn btn-primario" style={{ marginTop: 6 }} disabled={ocupado} onClick={() => void aplicarCambioPlan()}>
                 {ocupado ? "Aplicando…" : modoEf === "cobrar" ? `Cambiar a ${PLAN_LABEL[plan]} y anotar ${clp(diferencia)}` : modoEf === "proximo" ? `Programar cambio a ${PLAN_LABEL[plan]}` : `Cambiar a ${PLAN_LABEL[plan]}`}
               </button>

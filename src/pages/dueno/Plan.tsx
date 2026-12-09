@@ -18,7 +18,7 @@ import Icon from "../../components/Icon";
 type PlanFila = { clave: Plan; nombre: string; precio_mensual: number; precio_anual: number };
 type Pendiente = { plan: Plan; ciclo: "mensual" | "anual"; creada_en: string } | null;
 const ORDEN: Plan[] = ["basico", "pro", "vip"];
-const EQUIPO: Record<Plan, string> = { basico: "1 barbero adicional", pro: "Hasta 5 barberos", vip: "Barberos sin límite" };
+const EQUIPO: Record<Plan, string> = { basico: "Solo tú (atiendes como barbero)", pro: "Hasta 5 barberos", vip: "Barberos sin límite" };
 const BENEFICIOS: Record<Plan, string[]> = {
   basico: ["Reservas con pago por transferencia", "Agenda por barbero"],
   pro: ["Página propia con tu logo y color", "Avisos al celular", "Reservas con pago por transferencia"],
@@ -30,7 +30,7 @@ const SIGUIENTE: Partial<Record<Plan, { plan: Plan; frase: string }>> = {
   basico: { plan: "pro", frase: "Página propia con tu logo, avisos al celular y hasta 5 barberos." },
   pro: { plan: "vip", frase: "Barberos sin límite, página a medida y atención directa." },
 };
-const BARBEROS: Record<Plan, string> = { basico: "1 adicional", pro: "Hasta 5", vip: "Sin límite" };
+const BARBEROS: Record<Plan, string> = { basico: "Solo tú", pro: "Hasta 5", vip: "Sin límite" };
 
 /** Mi plan: plan actual, comparación y pedido de cambio (sin volver a llenar datos). */
 export default function PlanDueno() {

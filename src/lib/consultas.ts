@@ -66,7 +66,7 @@ export const qUbicacion = queryOptions({
 
 /* ---------- Equipo ---------- */
 
-const CAMPOS_EQUIPO = "id,rol,nombre,apellidos,avatar_path,iniciales,correo,telefono,comision_pct,activo,atiende";
+const CAMPOS_EQUIPO = "id,rol,nombre,apellidos,avatar_path,iniciales,correo,telefono,comision_pct,activo,atiende,pausado_plan";
 
 export const qEquipo = queryOptions({
   queryKey: ["equipo", "lista"],
@@ -74,7 +74,7 @@ export const qEquipo = queryOptions({
   staleTime: MINUTO,
 });
 
-export type Cupo = { plan: string; limite: number | null; usados: number };
+export type Cupo = { plan: string; limite: number | null; usados: number; pausados?: number };
 export const qCupo = queryOptions({
   queryKey: ["equipo", "cupo"],
   queryFn: () => exigir<Cupo | null>(supabase.rpc("cupo_equipo")),

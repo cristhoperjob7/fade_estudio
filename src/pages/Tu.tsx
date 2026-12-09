@@ -80,7 +80,7 @@ export default function Tu() {
       {dueno && (
         <Grupo titulo="Mi barbería">
           {fila("servicios")}
-          {fila("pagina", plan === "basico" ? <span className="tu-oro">Pro</span> : undefined)}
+          {fila("pagina", <span className={plan === "basico" ? undefined : "tu-oro"}>{plan === "basico" ? "Básica" : PLAN_LABEL[plan]}</span>)}
           {fila("barberia")}
           {fila("horario")}
           {fila("transferencia")}

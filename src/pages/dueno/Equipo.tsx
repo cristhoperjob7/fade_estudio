@@ -115,7 +115,7 @@ export default function Equipo() {
                     </small>
                   </span>
                   <span className={`estado-eq${!p.activo ? " off" : p.atiende ? " on" : ""}`}>
-                    {!p.activo ? "Desactivado" : p.atiende ? "Atiende" : "No atiende"}
+                    {p.pausado_plan ? "Pausado por plan" : !p.activo ? "Desactivado" : p.atiende ? "Atiende" : "No atiende"}
                   </span>
                 </span>
                 {atiende && p.activo && (
@@ -149,7 +149,7 @@ export default function Equipo() {
             <b>Llegaste al límite de tu plan</b>
             <small>
               {cupo.plan === "basico"
-                ? "El plan Básico incluye 1 barbero adicional. Con Pro puedes sumar hasta 5."
+                ? `El plan Básico es solo para ti: atiendes tú como barbero. Con Pro puedes sumar hasta 5.${cupo.pausados ? ` Tus ${cupo.pausados} barberos pausados vuelven solos al pasar a Pro.` : ""}`
                 : cupo.plan === "pro"
                   ? "El plan Pro incluye hasta 5 barberos adicionales. Con VIP tienes barberos sin límite."
                   : "Llegaste al tope de barberos de tu sede. Escríbenos y lo ampliamos."}

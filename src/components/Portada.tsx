@@ -73,12 +73,12 @@ export const PLANES_DEF: PlanDef[] = [
     clave: "basico",
     rareza: "PARA PARTIR",
     lema: "Para partir ordenado",
-    stats: [["Barberos", 2], ["Sucursales", 1], ["Atención", 1]],
+    stats: [["Barberos", 1], ["Sucursales", 1], ["Atención", 1]],
     incluye: "",
     hab: [
       { i: "cal", t: "Reservas con tu link" },
       { i: "cash", t: "Pago con comprobante" },
-      { i: "users", t: "Tú + 1 barbero" },
+      { i: "users", t: "Solo tú, como barbero" },
     ],
   },
   {
