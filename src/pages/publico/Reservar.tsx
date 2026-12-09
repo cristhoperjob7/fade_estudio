@@ -47,6 +47,7 @@ export default function Reservar() {
 
   const [busqueda] = useSearchParams();
   const barberoPedido = busqueda.get("barbero");
+  const servicioPedido = busqueda.get("servicio");
   useEffect(() => {
     if (rBarberos.data?.length === 1) setBarbero(rBarberos.data[0].id);
     // «Reservar con Carlos» en la página Pro llega con ?barbero=<id>
@@ -60,11 +61,21 @@ export default function Reservar() {
     if (estadoDatos === "error") setFalla("No pudimos conectar. Revisa tu internet e inténtalo de nuevo.");
   }, [estadoDatos]);
 
+  // Si el cliente llega desde la página con un servicio o un barbero ya elegido, ese paso se salta.
+  const servicioFijo = servicioPedido ? servicios?.find((s) => s.id === servicioPedido) ?? null : null;
+  const barberoFijo = Boolean(barberoPedido && barberos && barberos.length > 1 && barberos.some((b) => b.id === barberoPedido));
+  const hayVariosBarberos = Boolean(barberos && barberos.length > 1);
   const pasos: Paso[] = useMemo(
-    () => (barberos && barberos.length > 1 ? ["servicio", "barbero", "hora", "datos"] : ["servicio", "hora", "datos"]),
-    [barberos],
+    () => [...(servicioFijo ? [] : ["servicio" as const]), ...(hayVariosBarberos && !barberoFijo ? ["barbero" as const] : []), "hora", "datos"],
+    [servicioFijo, hayVariosBarberos, barberoFijo],
   );
-  const idx = pasos.indexOf(paso);
+  useEffect(() => {
+    if (servicioFijo && !servicio) setServicio(servicioFijo);
+  }, [servicioFijo, servicio]);
+  useEffect(() => {
+    if (!pasos.includes(paso)) setPaso(pasos[0]);
+  }, [pasos, paso]);
+  const idx = Math.max(0, pasos.indexOf(paso));
 
   const dias = useMemo(() => Array.from({ length: aj.dias_agenda + 1 }, (_, i) => sumarDias(hoy, i)), [aj.dias_agenda, hoy]);
 

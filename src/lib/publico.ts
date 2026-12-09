@@ -59,11 +59,11 @@ export function useEsPlantilla(): boolean {
   return datos.plan === "pro" || !PAGINAS_A_MEDIDA[slug];
 }
 
-/** La plantilla Pro es en blanco y negro: acento blanco con texto negro. */
+/** La plantilla Pro es oscura con acento dorado (el dorado es del plan Pro). */
 export function useTemaPublico(): CSSProperties | undefined {
   const plantilla = useEsPlantilla();
   if (!plantilla) return undefined;
-  return { "--blue": "#ffffff", "--gold": "#ffffff", "--acento": "#ffffff", "--on-acento": "#000000" } as CSSProperties;
+  return { "--blue": "#e0b24a", "--gold": "#e0b24a", "--acento": "#e0b24a", "--on-acento": "#1a1405" } as CSSProperties;
 }
 
 /** Dirección de la barbería: /b/<slug>/..., o la de por defecto cuando se entra por la raíz. */

@@ -1,3 +1,5 @@
+import { useCallback, useEffect, useRef, useState } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import PubNav from "../../components/PubNav";
 import { urlPagina, useBarberiaPublica, useRutas, useSlug, useTemaPublico } from "../../lib/publico";
@@ -13,6 +15,45 @@ const IconoWhatsapp = () => (
     <path d="M8.8 7.4c.3-.3.9-.3 1.1 0l1 2.2c.1.2 0 .5-.2.7l-.5.6c.8 1.500 2 2.600 3.500 3.300l.6-.7c.2-.2.4-.3.7-.2l2.100 1c.3.1.3.5.2.9-.3 1-1.400 1.600-2.400 1.500-3.800-.4-7.200-3.900-7.400-7 0-.9.5-1.700 1.300-2.300z" fill="currentColor" />
   </svg>
 );
+
+const sinMovimiento = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Carrusel con flechas y bordes que se difuminan cuando hay más para ver a un lado. */
+function Carrusel({ clase, children }: { clase: string; children: ReactNode }) {
+  const ref = useRef<HTMLUListElement>(null);
+  const [lado, setLado] = useState({ izq: false, der: false });
+  const medir = useCallback(() => {
+    const e = ref.current;
+    if (!e) return;
+    setLado({ izq: e.scrollLeft > 8, der: e.scrollLeft + e.clientWidth < e.scrollWidth - 8 });
+  }, []);
+  useEffect(() => {
+    medir();
+    const e = ref.current;
+    if (!e) return;
+    const o = new ResizeObserver(medir);
+    o.observe(e);
+    return () => o.disconnect();
+  }, [medir, children]);
+  const mover = (dir: 1 | -1) => ref.current?.scrollBy({ left: dir * Math.max(200, ref.current.clientWidth * 0.8), behavior: sinMovimiento() ? "auto" : "smooth" });
+  return (
+    <div className={`pq-car${lado.izq ? " m-izq" : ""}${lado.der ? " m-der" : ""}`}>
+      <ul ref={ref} className={`pq-carrusel ${clase}`} onScroll={medir}>
+        {children}
+      </ul>
+      {lado.izq && (
+        <button type="button" className="pq-fl pq-fl-izq" aria-label="Ver anteriores" onClick={() => mover(-1)}>
+          ‹
+        </button>
+      )}
+      {lado.der && (
+        <button type="button" className="pq-fl pq-fl-der" aria-label="Ver más" onClick={() => mover(1)}>
+          ›
+        </button>
+      )}
+    </div>
+  );
+}
 
 /** Plantilla Pro (blanco y negro): portada grande, barberos en carrusel con «Reservar con…», trabajos, reseña y mapa. La edita el dueño en Ajustes → Mi página. */
 export default function PaginaPro() {
@@ -74,7 +115,14 @@ export default function PaginaPro() {
             <Link to={rutas.reservar} className="pq-btn pq-btn-lleno">
               Reservar hora
             </Link>
-            <a href="#servicios" className="pq-btn pq-btn-borde">
+            <a
+              href="#servicios"
+              className="pq-btn pq-btn-borde"
+              onClick={(e) => {
+                e.preventDefault();
+                document.getElementById("servicios")?.scrollIntoView({ behavior: sinMovimiento() ? "auto" : "smooth", block: "start" });
+              }}
+            >
               Servicios
             </a>
           </div>
@@ -101,7 +149,7 @@ export default function PaginaPro() {
           <ul className="pq-servicios">
             {servicios.map((s) => (
               <li key={s.id}>
-                <Link to={rutas.reservar}>
+                <Link to={`${rutas.reservar}?servicio=${s.id}`}>
                   <span className="pq-serv-n">
                     <b>{s.nombre}</b>
                     <small>{s.duracion_min} min</small>
@@ -125,7 +173,7 @@ export default function PaginaPro() {
               <small className="pq-kicker">Equipo</small>
               <h2>Conoce a tus barberos</h2>
             </div>
-            <ul className="pq-carrusel pq-barberos">
+            <Carrusel clase="pq-barberos">
               {barberos.map((b) => {
                 const foto = urlPagina(b.foto_path);
                 return (
@@ -144,7 +192,7 @@ export default function PaginaPro() {
                   </li>
                 );
               })}
-            </ul>
+            </Carrusel>
           </section>
         )}
 
@@ -154,13 +202,13 @@ export default function PaginaPro() {
               <small className="pq-kicker">Trabajos</small>
               <h2>Resultados reales</h2>
             </div>
-            <ul className="pq-carrusel pq-fotos">
+            <Carrusel clase="pq-fotos">
               {fotos.map((f, n) => (
                 <li key={f}>
                   <img src={urlPagina(f) ?? ""} alt={`Trabajo ${n + 1} de ${aj.nombre}`} loading="lazy" />
                 </li>
               ))}
-            </ul>
+            </Carrusel>
           </section>
         )}
 
