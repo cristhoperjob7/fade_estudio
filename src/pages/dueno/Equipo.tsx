@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
+import { consultas, qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import type { CSSProperties, FormEvent } from "react";
 import { Link } from "react-router-dom";
@@ -14,6 +14,8 @@ import { useToast } from "../../components/Toast";
 import Avatar from "../../components/Avatar";
 import { urlFoto } from "../../lib/perfil";
 import Hoja from "../../components/Hoja";
+import AsistenteBarbero from "../../components/AsistenteBarbero";
+import Deslizable from "../../components/Deslizable";
 import Icon from "../../components/Icon";
 import { useColoresBarberos } from "../../lib/colores";
 import { clp } from "../../lib/dinero";
@@ -33,6 +35,31 @@ export default function Equipo() {
   const cuentas = useQuery(qCuentas(hoyChile())).data;
   const color = useColoresBarberos();
   const cargar = () => void refrescar("equipo", "citas", "publico", "perfil");
+  const avisar = useToast();
+
+  /** Activa o desactiva a una persona. Devuelve el motivo si no se pudo. */
+  const poner = async (p: Perfil, activo: boolean): Promise<string> => {
+    const { data, error: err } = await supabase.from("perfiles").update({ activo }).eq("id", p.id).select("id");
+    if (err && /LIMITE_PLAN/.test(err.message)) return err.message.replace(/^.*LIMITE_PLAN:\s*/, "");
+    if (err || !data || data.length === 0) return "No se pudo hacer el cambio.";
+    // Se ve al tiro; luego se confirma con el servidor.
+    consultas.setQueryData<Perfil[]>(qEquipo.queryKey, (l) => l?.map((x) => (x.id === p.id ? { ...x, activo } : x)));
+    cargar();
+    return "";
+  };
+
+  const alternar = async (p: Perfil) => {
+    const motivo = await poner(p, !p.activo);
+    if (motivo) return avisar(motivo, "error");
+    if (!p.activo) return avisar(`${p.nombre} activado`);
+    avisar(`${p.nombre} desactivado`, "ok", {
+      accion: {
+        texto: "Deshacer",
+        alHacer: () =>
+          void poner(p, true).then((m) => (m ? avisar(m, "error") : avisar(`${p.nombre} volvió a estar activo`))),
+      },
+    });
+  };
 
   return (
     <>
@@ -71,6 +98,7 @@ export default function Equipo() {
           const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
             <li key={p.id}>
+              <Deslizable texto={p.activo ? "Desactivar" : "Activar"} tono={p.activo ? "peligro" : "ok"} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
                 <span className="eq-arriba">
                   <span className="eq-foto">
@@ -105,6 +133,7 @@ export default function Equipo() {
                   </span>
                 )}
               </button>
+              </Deslizable>
             </li>
           );
         })}
@@ -142,7 +171,7 @@ export default function Equipo() {
       )}
 
       {nuevo && (
-        <NuevoBarbero
+        <AsistenteBarbero
           onCerrar={() => setNuevo(false)}
           onListo={() => {
             setNuevo(false);
@@ -162,96 +191,6 @@ export default function Equipo() {
         />
       )}
     </>
-  );
-}
-
-function NuevoBarbero({ onCerrar, onListo }: { onCerrar: () => void; onListo: () => void }) {
-  const avisar = useToast();
-  const [nombre, setNombre] = useState("");
-  const [correo, setCorreo] = useState("");
-  const [telefono, setTelefono] = useState("");
-  const [comision, setComision] = useState("50");
-  const [clave, setClave] = useState(claveAleatoria());
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [creado, setCreado] = useState(false);
-
-  const crear = async (e: FormEvent) => {
-    e.preventDefault();
-    setOcupado(true);
-    setError("");
-    const motivo = await llamarEquipo({
-      accion: "crear",
-      nombre,
-      correo,
-      telefono,
-      clave,
-      comision_pct: Number(comision),
-    });
-    setOcupado(false);
-    if (motivo) return setError(motivo);
-    avisar("Barbero agregado");
-    setCreado(true);
-  };
-
-  if (creado) {
-    return (
-      <Hoja titulo="Barbero agregado" onCerrar={onListo} brota>
-        <p className="suave">Pásale estos datos a {nombre.split(" ")[0]}. La clave no se vuelve a mostrar.</p>
-        <div className="datos">
-          <div>
-            <span>Correo</span>
-            <b>{correo.toLowerCase()}</b>
-          </div>
-          <div>
-            <span>Clave</span>
-            <b className="num">{clave}</b>
-          </div>
-        </div>
-        <button className="btn btn-primario" style={{ marginTop: 14 }} onClick={onListo}>
-          Listo
-        </button>
-      </Hoja>
-    );
-  }
-
-  return (
-    <Hoja titulo="Agregar barbero" onCerrar={onCerrar} brota>
-      <form className="form-hoja" onSubmit={crear}>
-        <label className="campo">
-          <span>Nombre completo</span>
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} required maxLength={60} autoComplete="off" />
-        </label>
-        <label className="campo">
-          <span>Correo (con este entra a la app)</span>
-          <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required autoComplete="off" />
-        </label>
-        <label className="campo">
-          <span>WhatsApp (opcional)</span>
-          <input type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="9 1234 5678" />
-        </label>
-        <label className="campo">
-          <span>Comisión (%)</span>
-          <input type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} required />
-        </label>
-        <label className="campo">
-          <span>Clave inicial</span>
-          <input value={clave} onChange={(e) => setClave(e.target.value)} required minLength={8} autoComplete="off" />
-          <small>Ya viene una lista. Puede cambiarla después en «Mi cuenta».</small>
-        </label>
-        <button type="button" className="btn btn-borde btn-chico" onClick={() => setClave(claveAleatoria())}>
-          Generar otra clave
-        </button>
-        {error && (
-          <p className="aviso error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn-primario" disabled={ocupado}>
-          {ocupado ? "Creando…" : "Crear barbero"}
-        </button>
-      </form>
-    </Hoja>
   );
 }
 
