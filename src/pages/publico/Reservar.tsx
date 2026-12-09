@@ -3,7 +3,7 @@ import { useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import PubNav from "../../components/PubNav";
-import { cargarBarberos, cargarHoras, crearReserva, diasTexto, textoError } from "../../lib/reserva";
+import { anotarListaEspera, cargarBarberos, cargarHoras, crearReserva, diasTexto, textoError } from "../../lib/reserva";
 import { useBarberiaPublica, useRutas, useSlug, useEsPlantilla, useTemaPublico } from "../../lib/publico";
 import NoEncontrada from "./NoEncontrada";
 import { precioPara, esDiaPromo } from "../../lib/precios";
@@ -44,6 +44,11 @@ export default function Reservar() {
   const [pasoElegido, setPaso] = useState<Paso | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
+  const [espera, setEspera] = useState<"cerrada" | "form" | "lista">("cerrada");
+  const [esperaNombre, setEsperaNombre] = useState("");
+  const [esperaTel, setEsperaTel] = useState("");
+  const [esperaError, setEsperaError] = useState("");
+  const [esperaOcupado, setEsperaOcupado] = useState(false);
 
   const [busqueda] = useSearchParams();
   const barberoPedido = busqueda.get("barbero");
@@ -231,7 +236,10 @@ export default function Reservar() {
               <>
                 <div className="pb-dias" role="listbox" aria-label="Día">
                   {dias.map((d) => (
-                    <button key={d} role="option" aria-selected={d === fecha} className={d === fecha ? "on" : ""} onClick={() => setFecha(d)}>
+                    <button key={d} role="option" aria-selected={d === fecha} className={d === fecha ? "on" : ""} onClick={() => {
+                      setFecha(d);
+                      setEspera("cerrada");
+                    }}>
                       <small>{fechaCorta(d).split(" ")[0]}</small>
                       <b>{fechaCorta(d).split(" ")[1]}</b>
                       {esDiaPromo(servicio, d) && <em>oferta</em>}
@@ -242,7 +250,46 @@ export default function Reservar() {
                 {horas === null ? (
                   <p className="pb-p">Buscando horas…</p>
                 ) : horas.length === 0 ? (
-                  <div className="pb-vacio">No quedan horas este día. Prueba con otro.</div>
+                  <div className="pb-vacio">
+                    <span>No quedan horas este día. Prueba con otro.</span>
+                    {espera === "lista" ? (
+                      <span>Listo, te avisaremos si se libera una hora este día.</span>
+                    ) : espera === "form" ? (
+                      <form
+                        className="pb-form"
+                        noValidate
+                        onSubmit={async (ev) => {
+                          ev.preventDefault();
+                          setEsperaOcupado(true);
+                          setEsperaError("");
+                          try {
+                            await anotarListaEspera({ slug, servicio: servicio.id, barbero, fecha, nombre: esperaNombre, telefono: esperaTel });
+                            setEspera("lista");
+                          } catch (err) {
+                            setEsperaError(textoError(err));
+                          }
+                          setEsperaOcupado(false);
+                        }}
+                      >
+                        <label className="pb-campo">
+                          Tu nombre
+                          <input value={esperaNombre} onChange={(ev) => setEsperaNombre(ev.target.value)} maxLength={60} autoComplete="name" />
+                        </label>
+                        <label className="pb-campo">
+                          Tu celular
+                          <input type="tel" inputMode="tel" value={esperaTel} onChange={(ev) => setEsperaTel(ev.target.value)} autoComplete="tel" placeholder="9 1234 5678" />
+                        </label>
+                        {esperaError && <span role="alert">{esperaError}</span>}
+                        <button className="pb-btn pb-btn-azul" disabled={esperaOcupado}>
+                          {esperaOcupado ? "Anotando…" : "Avisarme si se libera"}
+                        </button>
+                      </form>
+                    ) : (
+                      <button type="button" className="pb-btn pb-btn-borde" onClick={() => setEspera("form")}>
+                        Avisarme si se libera una hora
+                      </button>
+                    )}
+                  </div>
                 ) : (
                   <div className="pb-horas">
                     {horas.map((h) => (

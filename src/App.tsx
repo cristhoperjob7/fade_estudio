@@ -17,6 +17,9 @@ import PlanDueno from "./pages/dueno/Plan";
 import AgendaGeneral from "./pages/dueno/AgendaGeneral";
 import Equipo from "./pages/dueno/Equipo";
 import Tu from "./pages/Tu";
+import Reportes from "./pages/dueno/Reportes";
+import Recordatorios from "./pages/dueno/Recordatorios";
+import Espera from "./pages/dueno/Espera";
 import TuSeccion from "./pages/TuSeccion";
 import RequiereDatos from "./components/RequiereDatos";
 import Landing from "./pages/Landing";
@@ -35,6 +38,9 @@ const PESTANAS_DUENO: Pestana[] = [
   { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal", barra: true },
   { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt", barra: true },
   { ruta: "/panel/equipo", texto: "Equipo", icono: "users", barra: true },
+  { ruta: "/panel/reportes", texto: "Reportes", icono: "percent" },
+  { ruta: "/panel/recordatorios", texto: "Recordatorios", icono: "whatsapp" },
+  { ruta: "/panel/espera", texto: "Lista de espera", icono: "clock" },
   { ruta: "/panel/historial", texto: "Historial", icono: "clock" },
   { ruta: "/panel/plan", texto: "Mi plan", icono: "tag" },
   { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
@@ -149,6 +155,9 @@ export default function App() {
             <Route path="agenda-general" element={<AgendaGeneral />} />
             <Route path="reservas" element={<Reservas />} />
             <Route path="historial" element={<Historial />} />
+            <Route path="reportes" element={<Reportes />} />
+            <Route path="recordatorios" element={<Recordatorios />} />
+            <Route path="espera" element={<Espera />} />
             <Route path="equipo" element={<Equipo />} />
             <Route path="plan" element={<PlanDueno />} />
             <Route path="ajustes" element={<Navigate to="/panel/tu" replace />} />

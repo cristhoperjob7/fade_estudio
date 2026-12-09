@@ -1208,3 +1208,18 @@ html, body { overflow-x: clip; }
 @keyframes as-r-dentro { from { opacity: 0; transform: translateY(14px) scale(.985); } }
 @keyframes as-r-fuera { to { opacity: 0; transform: scale(.985); } }
 @media (prefers-reduced-motion: reduce) { .as-rect, .as-rect .as-in, .as-rect.saliendo, .as-rect.saliendo .as-in { animation: none; } }
+
+/* Reportes (rp-) */
+.rp-resumen { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 12px 0; }
+.rp-resumen > div { border: 1px solid var(--line); border-radius: 18px; background: var(--s1); padding: 14px; display: grid; gap: 4px; }
+.rp-resumen small { color: var(--mut); font-size: 12.5px; }
+.rp-resumen b { font-size: 22px; }
+.rp-caja { margin: 18px 0; }
+.rp-consejos { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.rp-consejos li { border: 1px solid rgba(37, 99, 235, .35); border-radius: 14px; background: rgba(37, 99, 235, .08); padding: 12px 14px; font-size: 14.5px; line-height: 1.45; }
+.rp-barras { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 8px; }
+.rp-barras li { display: grid; grid-template-columns: 74px 1fr auto; align-items: center; gap: 10px; font-size: 14px; }
+.rp-eti { color: var(--mut); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rp-pista { height: 10px; border-radius: 6px; background: var(--s2); overflow: hidden; }
+.rp-pista i { display: block; height: 100%; border-radius: 6px; background: var(--blue); }
+.rp-val { font-weight: 600; min-width: 28px; text-align: right; }

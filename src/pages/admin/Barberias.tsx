@@ -251,6 +251,20 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
     };
   }, []);
 
+  // La barra de arriba del celular toma el azul al abrir y vuelve al color de la app al cerrar, a la par de la animación.
+  useEffect(() => {
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!meta) return;
+    const antes = meta.getAttribute("content") ?? "#09090b";
+    meta.setAttribute("content", "#2f6bff");
+    return () => meta.setAttribute("content", antes);
+  }, []);
+  useEffect(() => {
+    if (!saliendo) return;
+    const t = window.setTimeout(() => document.querySelector('meta[name="theme-color"]')?.setAttribute("content", "#09090b"), 90);
+    return () => window.clearTimeout(t);
+  }, [saliendo]);
+
   useEffect(() => {
     const t = window.setTimeout(() => foco.current?.focus({ preventScroll: true }), paso === 1 ? 520 : 300);
     return () => window.clearTimeout(t);

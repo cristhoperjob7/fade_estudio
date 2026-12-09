@@ -90,6 +90,9 @@ export default function Tu() {
 
       {dueno && (
         <Grupo titulo="Negocio">
+          <Fila to="/panel/reportes" icono="percent" texto="Reportes" />
+          <Fila to="/panel/recordatorios" icono="whatsapp" texto="Recordatorios" />
+          <Fila to="/panel/espera" icono="clock" texto="Lista de espera" />
           <Fila to="/panel/historial" icono="clock" texto="Historial" />
           <Fila to="/panel/plan" icono="tag" texto="Mi plan" detalle={<span className={plan === "basico" ? undefined : "tu-oro"}>{PLAN_LABEL[plan]}</span>} />
         </Grupo>

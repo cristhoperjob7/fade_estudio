@@ -3,6 +3,8 @@ import { Link, useParams, useSearchParams } from "react-router-dom";
 import PubNav from "../../components/PubNav";
 import { useRutas, useEsPlantilla, useTemaPublico } from "../../lib/publico";
 import {
+  cancelarCitaCliente,
+  confirmarAsistencia,
   datosPago,
   enviarComprobante,
   estadoReserva,
@@ -74,7 +76,7 @@ export default function Reserva() {
         ) : e.estado === "pendiente_pago" ? (
           <Pago e={e} token={token} onCambio={cargar} />
         ) : (
-          <Resultado e={e} />
+          <Resultado e={e} token={token} onCambio={cargar} />
         )}
       </main>
     </div>
@@ -284,9 +286,25 @@ function Pago({ e, token, onCambio }: { e: EstadoReserva; token: string; onCambi
   );
 }
 
-function Resultado({ e }: { e: EstadoReserva }) {
+function Resultado({ e, token, onCambio }: { e: EstadoReserva; token: string; onCambio: () => Promise<void> }) {
   const rutas = useRutas();
   const [copiado, setCopiado] = useState(false);
+  const [trabajando, setTrabajando] = useState(false);
+  const [aviso, setAviso] = useState("");
+  const [seguro, setSeguro] = useState(false);
+
+  const correr = async (accion: () => Promise<void>) => {
+    setTrabajando(true);
+    setAviso("");
+    try {
+      await accion();
+      await onCambio();
+    } catch (err) {
+      setAviso(textoError(err));
+    }
+    setTrabajando(false);
+    setSeguro(false);
+  };
   const enlace = typeof window !== "undefined" ? window.location.href : "";
   const mensaje = mensajeAvisoAlDueno({
     cliente: e.cliente,
@@ -348,9 +366,36 @@ function Resultado({ e }: { e: EstadoReserva }) {
         </div>
         <Resumen e={e} />
         {e.estado === "confirmada" && (
-          <p className="pb-p pb-peq">
-            Si llegas con más de {e.tolerancia_min} minutos de atraso, la hora se libera. Si no puedes venir, avísanos por WhatsApp.
-          </p>
+          <>
+            {e.confirmada_cliente ? (
+              <p className="pb-p pb-peq">Ya avisaste que vas a ir. ¡Gracias!</p>
+            ) : (
+              <button type="button" className="pb-btn pb-btn-azul" disabled={trabajando} onClick={() => void correr(() => confirmarAsistencia(e.codigo, token))}>
+                Confirmo que voy
+              </button>
+            )}
+            {seguro ? (
+              <div className="pb-vacio">
+                <p className="pb-p">¿Cancelar tu hora? Quedará libre para otra persona.</p>
+                <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
+                  <button type="button" className="pb-btn pb-btn-borde" disabled={trabajando} onClick={() => void correr(() => cancelarCitaCliente(e.codigo, token))}>
+                    Sí, cancelar
+                  </button>
+                  <button type="button" className="pb-btn pb-btn-borde" disabled={trabajando} onClick={() => setSeguro(false)}>
+                    No, la mantengo
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <button type="button" className="pb-btn pb-btn-borde" disabled={trabajando} onClick={() => setSeguro(true)}>
+                No puedo ir, cancelar
+              </button>
+            )}
+            {aviso && <p className="pb-p pb-peq" role="alert">{aviso}</p>}
+            <p className="pb-p pb-peq">
+              Si llegas con más de {e.tolerancia_min} minutos de atraso, la hora se libera. Si pagaste y cancelas, coordina el reembolso por WhatsApp con la barbería.
+            </p>
+          </>
         )}
         {nuevo}
       </>

@@ -109,6 +109,7 @@ export type EstadoReserva = {
   direccion: string;
   whatsapp: string;
   tolerancia_min: number;
+  confirmada_cliente?: boolean;
 };
 
 export async function estadoReserva(codigo: string, token: string): Promise<EstadoReserva | null> {
@@ -133,3 +134,25 @@ export function diasTexto(dias: number[], corto = false): string {
 
 /** Hora desde "2026-11-17T20:00:00Z" hasta ahora, en segundos (nunca negativo). */
 export const segundosHasta = (iso: string) => Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
+
+export async function confirmarAsistencia(codigo: string, token: string): Promise<void> {
+  const { error } = await supabase.rpc("confirmar_asistencia", { p_codigo: codigo, p_token: token });
+  if (error) throw error;
+}
+
+export async function cancelarCitaCliente(codigo: string, token: string): Promise<void> {
+  const { error } = await supabase.rpc("cancelar_cita_cliente", { p_codigo: codigo, p_token: token });
+  if (error) throw error;
+}
+
+export async function anotarListaEspera(p: { slug: string; servicio: string; barbero: string | null; fecha: string; nombre: string; telefono: string }): Promise<void> {
+  const { error } = await supabase.rpc("anotar_lista_espera", {
+    p_slug: p.slug,
+    p_servicio: p.servicio,
+    p_barbero: p.barbero,
+    p_fecha: p.fecha,
+    p_nombre: p.nombre,
+    p_telefono: p.telefono,
+  });
+  if (error) throw error;
+}
