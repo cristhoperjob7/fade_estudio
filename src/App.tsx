@@ -1,4 +1,5 @@
-import { Navigate, Outlet, Route, Routes } from "react-router-dom";
+import { useEffect } from "react";
+import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { useAuth } from "./lib/auth";
 import type { Rol } from "./lib/types";
 import { FadeMark } from "./components/FadeLogo";
@@ -95,8 +96,21 @@ function IrAlInicio() {
   return <Navigate to={perfil?.rol === "dueno" ? "/panel/inicio" : "/panel/agenda"} replace />;
 }
 
+/** Al entrar a otra página pública, se muestra desde arriba (no donde estaba el scroll de la anterior). */
+function SubirAlCambiar() {
+  const { pathname } = useLocation();
+  const tipo = useNavigationType();
+  useEffect(() => {
+    if (tipo === "POP" || /^\/(panel|admin)(\/|$)/.test(pathname)) return;
+    window.scrollTo(0, 0);
+  }, [pathname, tipo]);
+  return null;
+}
+
 export default function App() {
   return (
+    <>
+    <SubirAlCambiar />
     <Routes>
       <Route path="/" element={SLUG_DEFECTO ? <Home /> : <Landing />} />
       <Route path="/fade-studio" element={<Landing />} />
@@ -149,5 +163,6 @@ export default function App() {
 
       <Route path="*" element={<Navigate to="/" replace />} />
     </Routes>
+    </>
   );
 }
