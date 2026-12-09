@@ -178,8 +178,8 @@ export default function PaginaPro() {
                 const foto = urlPagina(b.foto_path);
                 return (
                   <li key={b.id} className="pq-barbero">
-                    <div className="pq-bfoto" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
-                      {!foto && <span>{b.iniciales || iniciales(b.nombre)}</span>}
+                    <div className="pq-bfoto">
+                      {foto ? <img src={foto} alt={`Foto de ${b.nombre}`} className="pq-bimg" decoding="async" /> : <span>{b.iniciales || iniciales(b.nombre)}</span>}
                       {b.especialidad && <em>{b.especialidad}</em>}
                     </div>
                     <div className="pq-binfo">

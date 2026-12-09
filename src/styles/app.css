@@ -266,8 +266,8 @@ a.avatar-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 6p
 }
 .toast.show { opacity: 1; transform: translate(-50%, 0); }
 .toast.error { background: #5a1f24; }
-/* Aviso con botón (Deshacer): sube desde el borde de abajo y queda por encima del botón «+». */
-.toast.con-accion { bottom: calc(164px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 24px); max-width: 480px; padding: 6px 6px 6px 18px; text-align: left; background: #232733; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transform: translate(-50%, 320px); opacity: 0; visibility: hidden; transition: opacity .25s, transform .35s cubic-bezier(.2, .8, .2, 1), visibility 0s .35s; }
+/* Aviso con botón (Deshacer): a la misma altura que los demás avisos; entra y sale deslizando y desvaneciéndose. */
+.toast.con-accion { bottom: calc(92px + env(safe-area-inset-bottom)); display: flex; align-items: center; justify-content: space-between; gap: 12px; width: calc(100% - 24px); max-width: 480px; padding: 6px 6px 6px 18px; text-align: left; background: #232733; border: 1px solid rgba(255, 255, 255, .12); box-shadow: 0 10px 30px rgba(0, 0, 0, .5); transform: translate(-50%, 28px); opacity: 0; visibility: hidden; transition: opacity .32s ease, transform .32s cubic-bezier(.4, 0, .2, 1), visibility 0s .32s; }
 .toast.con-accion.show { transform: translate(-50%, 0); opacity: 1; visibility: visible; pointer-events: auto; transition-delay: 0s; }
 .toast.con-accion.error { background: #4a1d22; }
 .toast-accion { flex: none; appearance: none; border: 0; background: transparent; font: inherit; font-weight: 700; color: #8fb0ff; min-height: 44px; padding: 0 16px; border-radius: 12px; cursor: pointer; -webkit-tap-highlight-color: transparent; }

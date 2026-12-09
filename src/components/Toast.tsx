@@ -20,7 +20,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setMsg({ texto, tipo, accion: opciones?.accion });
     setVisible(true);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setVisible(false), opciones?.ms ?? (opciones?.accion ? 5000 : 3200));
+    timer.current = window.setTimeout(() => setVisible(false), opciones?.ms ?? (opciones?.accion ? 4000 : 3200));
   }, []);
 
   const clases = ["toast", visible ? "show" : "", msg?.tipo === "error" ? "error" : "", msg?.accion ? "con-accion" : ""].filter(Boolean).join(" ");
