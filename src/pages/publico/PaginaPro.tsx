@@ -252,12 +252,6 @@ export default function PaginaPro() {
           )}
         </section>
       </div>
-
-      <div className="pp-fijo">
-        <Link to={rutas.reservar} className="pp-reservar">
-          Reservar hora
-        </Link>
-      </div>
     </div>
   );
 }
