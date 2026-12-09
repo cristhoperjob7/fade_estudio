@@ -626,7 +626,7 @@ a.avatar-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 6p
 
 /* Ajustes → Mi página */
 .mp-prev { height: 120px; border-radius: 14px; background: var(--s2) center / cover no-repeat; position: relative; border: 1px solid var(--line); margin-bottom: 26px; }
-.mp-prev { aspect-ratio: 12 / 5; height: auto; }
+.mp-prev { width: 100%; aspect-ratio: 12 / 5; height: auto; }
 .mp-logo { position: absolute; left: 14px; bottom: -22px; width: 56px; height: 56px; border-radius: 50%; border: 3px solid var(--s1); background: #000; display: grid; place-items: center; overflow: hidden; color: #fff; }
 .mp-logo img { width: 100%; height: 100%; object-fit: cover; }
 .mp-punto { width: 16px; height: 16px; border-radius: 50%; display: inline-block; border: 1px solid var(--line); }
@@ -865,9 +865,11 @@ html, body { overflow-x: clip; }
 .tu-pcab { display: none; }
 .tu-volver { display: inline-flex; align-items: center; gap: 6px; min-height: 36px; color: var(--mut); font-weight: 500; text-decoration: none; }
 .tu-volver:hover { color: var(--tx); }
-.tu-secc { display: grid; gap: 16px; padding-top: 12px; }
+/* La columna nunca pasa del ancho de la pantalla (en iPhone se ensanchaba y se descuadraba). */
+.tu-secc { display: grid; grid-template-columns: minmax(0, 1fr); gap: 16px; padding-top: 12px; }
+.tu-secc > * { min-width: 0; }
 .tu-form { display: grid; gap: 14px; max-width: 480px; padding-top: 12px; }
-.tu-enlace { display: grid; gap: 10px; padding: 16px; border-radius: 18px; background: var(--s1); border: 1px solid var(--line); }
+.tu-enlace { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; padding: 16px; border-radius: 18px; background: var(--s1); border: 1px solid var(--line); }
 .tu-enlace .tu-cap { margin: 0; }
 @media (min-width: 1024px) { .tu-pcab { display: block; margin-bottom: 14px; } .tu-pcab .titulo { margin-top: 4px; } }
 @media (prefers-reduced-motion: reduce) { .tu-interruptor input, .tu-interruptor input::before { transition: none; } }
@@ -1078,3 +1080,24 @@ html, body { overflow-x: clip; }
 .sk-bloque { display: block; border-radius: 14px; background: var(--s1); animation: sk-late 1.2s ease-in-out infinite alternate; }
 @keyframes sk-late { to { background: var(--s2); } }
 @media (prefers-reduced-motion: reduce) { .sk-bloque { animation: none; } }
+
+/* ---------- Equipo: botón «+» flotante (celular y tablet en vertical) ---------- */
+.eq-fab { display: none; }
+@media (max-width: 1023px) {
+  .eq-agregar { display: none; }
+  .eq-fab { position: fixed; z-index: 39; right: 18px; bottom: calc(90px + env(safe-area-inset-bottom)); width: 58px; height: 58px; padding: 0; border: 0; border-radius: 50%; display: grid; place-items: center; background: var(--btn); color: #fff; box-shadow: 0 8px 24px rgba(37, 99, 235, .45), 0 2px 8px rgba(0, 0, 0, .5); cursor: pointer; -webkit-tap-highlight-color: transparent; transition: transform .16s cubic-bezier(.3, 1.4, .5, 1); }
+  .eq-fab:active { transform: scale(.9); }
+  .eq-fab:focus-visible { outline: 2px solid #8fb0ff; outline-offset: 3px; }
+  .eq-lista { padding-bottom: 76px; }
+}
+/* El formulario crece desde el círculo (su centro está a 47px del borde derecho y 119px del inferior). */
+@media (max-width: 639px) {
+  .hoja-fondo.brota .hoja { --x: calc(100% - 47px); --y: calc(100% - 119px - env(safe-area-inset-bottom)); animation: hoja-brota .42s cubic-bezier(.32, .72, 0, 1) both; }
+  .hoja-fondo.brota.saliendo .hoja { animation: hoja-vuelve .24s cubic-bezier(.4, 0, 1, 1) both; }
+  .hoja-fondo.brota .hoja > * { animation: aparece .28s .1s both; }
+}
+.hoja-fondo.saliendo { animation: hoja-fuera .24s ease-in both; pointer-events: none; }
+@keyframes hoja-brota { from { clip-path: circle(29px at var(--x) var(--y)); background: var(--btn); } 35% { background: var(--s1); } to { clip-path: circle(150% at var(--x) var(--y)); } }
+@keyframes hoja-vuelve { from { clip-path: circle(150% at var(--x) var(--y)); } 70% { background: var(--s1); } to { clip-path: circle(29px at var(--x) var(--y)); background: var(--btn); } }
+@keyframes hoja-fuera { to { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .eq-fab { transition: none; } .hoja-fondo.brota .hoja, .hoja-fondo.brota .hoja > * { animation: none; } }

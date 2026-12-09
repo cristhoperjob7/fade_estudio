@@ -91,7 +91,8 @@ export default function AgendaGeneral() {
   const anchoMin = columnas.length > 3 ? columnas.length * 132 + 48 : undefined;
   const ordenadas = [...listaVista].sort((x, z) => x.inicio_min - z.inicio_min);
   // En la lista, la línea «ahora» va antes de la primera cita que todavía no empieza.
-  const iAhora = fecha === hoy ? ordenadas.findIndex((c) => c.inicio_min > ahora) : -1;
+  // Igual que en la grilla, solo se muestra mientras la barbería está abierta.
+  const iAhora = lineaAhora !== null ? ordenadas.findIndex((c) => c.inicio_min > ahora) : -1;
   const diaTexto = fechaLarga(fecha);
   const primerNombre = (id: string) => (nombreDe(id) || "—").split(" ")[0];
 

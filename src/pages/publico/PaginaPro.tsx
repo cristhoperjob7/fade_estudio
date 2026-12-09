@@ -6,8 +6,15 @@ import { urlPagina, useBarberiaPublica, useRutas, useSlug, useTemaPublico } from
 import { clp } from "../../lib/dinero";
 import { hm } from "../../lib/fecha";
 import { iniciales } from "../../components/Avatar";
-import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
+import { enlaceWhatsapp } from "../../lib/whatsapp";
 import type { Barbero } from "../../lib/types";
+
+const IconoWhatsapp = () => (
+  <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+    <path d="M3 21l1.5-4.6A9 9 0 1112 21a9 9 0 01-4.4-1.1z" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinejoin="round" />
+    <path d="M8.8 7.4c.3-.3.9-.3 1.1 0l1 2.2c.1.2 0 .5-.2.7l-.5.6c.8 1.500 2 2.600 3.500 3.300l.6-.7c.2-.2.4-.3.7-.2l2.100 1c.3.1.3.5.2.9-.3 1-1.400 1.600-2.400 1.500-3.800-.4-7.200-3.900-7.400-7 0-.9.5-1.700 1.300-2.300z" fill="currentColor" />
+  </svg>
+);
 
 /** Plantilla Pro «Clásica»: blanco y negro. Portada grande, logo, servicios, fotos de trabajos y mapa. La edita el dueño en Ajustes → Mi página. */
 export default function PaginaPro() {
@@ -24,7 +31,8 @@ export default function PaginaPro() {
   const servicios = datos?.servicios ?? [];
   const lugar = [aj.direccion, datos?.comuna].filter(Boolean).join(", ");
   const mapa = lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(`${lugar}, Chile`)}&z=16&output=embed` : "";
-  const abrirMapa = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(`${lugar || aj.nombre}, Chile`)}`;
+  // A Google Maps se entra tocando el propio mapa; este enlace es para navegar con Waze.
+  const abrirWaze = `https://waze.com/ul?q=${encodeURIComponent(`${lugar || aj.nombre}, Chile`)}&navigate=yes`;
 
   return (
     <div className="pb pp pp-home" style={tema}>
@@ -99,12 +107,13 @@ export default function PaginaPro() {
             <span>Todos los días · {hm(aj.hora_apertura)} a {hm(aj.hora_cierre)}</span>
           </p>
           <div className="pp-links">
-            <a className="pp-pildora" href={abrirMapa} target="_blank" rel="noreferrer">
-              Abrir en Google Maps
+            <a className="pp-pildora pp-waze" href={abrirWaze} target="_blank" rel="noreferrer" aria-label="Abrir con Waze">
+              Abrir con <img src="/img/waze.png" alt="" width="28" height="28" />
             </a>
             {aj.whatsapp && (
-              <a className="pp-pildora" href={enlaceWhatsapp(aj.whatsapp, "Hola, quiero consultar por una hora")} target="_blank" rel="noreferrer">
-                WhatsApp {formatearTelefono(aj.whatsapp)}
+              <a className="pp-wsp" href={enlaceWhatsapp(aj.whatsapp, "Hola, quiero consultar por una hora")} target="_blank" rel="noreferrer">
+                <IconoWhatsapp />
+                <span>¿Alguna duda? Haz clic para escribirnos</span>
               </a>
             )}
           </div>

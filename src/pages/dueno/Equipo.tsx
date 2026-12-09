@@ -38,6 +38,7 @@ export default function Equipo() {
     <>
       <div className="ag-cab">
         <h1 className="titulo">Equipo</h1>
+        {/* En computador va aquí arriba; en celular es el botón «+» de abajo. */}
         <button className="btn btn-primario btn-chico eq-agregar" disabled={lleno} onClick={() => setNuevo(true)}>
           <Icon nombre="mas" size={18} />
           Agregar
@@ -133,6 +134,13 @@ export default function Equipo() {
         </div>
       )}
 
+      {/* Al alcance del pulgar. Si el plan está lleno no aparece: arriba se explica cómo sumar más. */}
+      {gente && !lleno && (
+        <button type="button" className="eq-fab" aria-label="Agregar barbero" onClick={() => setNuevo(true)}>
+          <Icon nombre="mas" size={28} />
+        </button>
+      )}
+
       {nuevo && (
         <NuevoBarbero
           onCerrar={() => setNuevo(false)}
@@ -188,7 +196,7 @@ function NuevoBarbero({ onCerrar, onListo }: { onCerrar: () => void; onListo: ()
 
   if (creado) {
     return (
-      <Hoja titulo="Barbero agregado" onCerrar={onListo}>
+      <Hoja titulo="Barbero agregado" onCerrar={onListo} brota>
         <p className="suave">Pásale estos datos a {nombre.split(" ")[0]}. La clave no se vuelve a mostrar.</p>
         <div className="datos">
           <div>
@@ -208,7 +216,7 @@ function NuevoBarbero({ onCerrar, onListo }: { onCerrar: () => void; onListo: ()
   }
 
   return (
-    <Hoja titulo="Agregar barbero" onCerrar={onCerrar}>
+    <Hoja titulo="Agregar barbero" onCerrar={onCerrar} brota>
       <form className="form-hoja" onSubmit={crear}>
         <label className="campo">
           <span>Nombre completo</span>
