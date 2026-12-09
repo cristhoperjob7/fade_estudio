@@ -20,10 +20,10 @@ const CORS = {
 const json = (data: unknown, status = 200) =>
   new Response(JSON.stringify(data), { status, headers: { ...CORS, "Content-Type": "application/json" } });
 
-const DIAS = ["domingo", "lunes", "martes", "miércoles", "jueves", "viernes", "sábado"];
+const DIAS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const hm = (m: number) => `${String(Math.floor(m / 60)).padStart(2, "0")}:${String(m % 60).padStart(2, "0")}`;
 const clp = (n: number) => "$" + Math.round(n).toLocaleString("es-CL");
-function diaLargo(fecha: string) {
+function diaCorto(fecha: string) {
   const d = new Date(`${fecha}T12:00:00Z`);
   return `${DIAS[d.getUTCDay()]} ${d.getUTCDate()}`;
 }
@@ -60,10 +60,16 @@ Deno.serve(async (req) => {
       .eq("barberia_id", c.barberia_id);
     usuarios = (duenos ?? []).map((d: { id: string }) => d.id);
     aviso = {
-      titulo: "Nuevo comprobante por revisar",
-      cuerpo: `${c.cliente ?? "Un cliente"} · ${c.servicio ?? "Reserva"} · ${c.fecha ? diaLargo(c.fecha) : ""} ${
-        typeof c.inicio_min === "number" ? hm(c.inicio_min) : ""
-      } · ${typeof c.monto === "number" ? clp(c.monto) : ""}`.replace(/\s+·\s*$/, "").trim(),
+      titulo: "RESERVA NUEVA",
+      // Ejemplo: «Ana · Corte · mié 9, 16:00 · $9.990»
+      cuerpo: [
+        c.cliente ?? "Un cliente",
+        c.servicio ?? "Reserva",
+        [c.fecha ? diaCorto(c.fecha) : "", typeof c.inicio_min === "number" ? hm(c.inicio_min) : ""].filter(Boolean).join(", "),
+        typeof c.monto === "number" ? clp(c.monto) : "",
+      ]
+        .filter(Boolean)
+        .join(" · "),
       etiqueta: `comprobante-${c.cita_id ?? Date.now()}`,
     };
   } else if ((cuerpo as { prueba?: boolean }).prueba === true) {
@@ -74,7 +80,7 @@ Deno.serve(async (req) => {
     const { data: perfil } = await admin.from("perfiles").select("rol,activo").eq("id", u.user.id).maybeSingle();
     if (!perfil || perfil.rol !== "dueno" || !perfil.activo) return json({ error: "Solo el dueño puede probar" }, 403);
     usuarios = [u.user.id];
-    aviso = { titulo: "Los avisos funcionan", cuerpo: "Así te va a llegar cada comprobante nuevo.", etiqueta: "prueba" };
+    aviso = { titulo: "Los avisos funcionan", cuerpo: "Así te va a llegar cada reserva nueva.", etiqueta: "prueba" };
   } else {
     return json({ error: "No autorizado" }, 401);
   }

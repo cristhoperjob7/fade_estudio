@@ -1,6 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode, PointerEvent as EventoPuntero } from "react";
-import { vibrar } from "../lib/haptica";
 
 const ANCHO = 96; // lo que se descubre al deslizar
 const CERRAR = "fs-cerrar-deslizables";
@@ -90,7 +89,6 @@ export default function Deslizable({
     const abrir = x < -ANCHO / 2;
     setX(abrir ? -ANCHO : 0);
     if (abrir) {
-      vibrar("suave");
       window.dispatchEvent(new CustomEvent(CERRAR, { detail: raiz.current }));
     }
     window.setTimeout(() => (movio.current = false), 0);

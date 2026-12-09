@@ -11,6 +11,7 @@ import Selector from "../../components/Selector";
 import Ficha from "../../components/Ficha";
 import ServiciosEditor from "../../components/ServiciosEditor";
 import MiPagina from "../../components/MiPagina";
+import MiPaginaExtra from "../../components/MiPaginaExtra";
 import UbicacionBarberia from "../../components/UbicacionBarberia";
 import { useAuth } from "../../lib/auth";
 import { aMinutos, hm } from "../../lib/fecha";
@@ -173,6 +174,7 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
           </div>
         )}
         <MiPagina />
+        <MiPaginaExtra />
       </div>
     );
   }

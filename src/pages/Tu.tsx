@@ -2,7 +2,6 @@ import type { ReactNode } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useMiPerfil } from "../lib/perfil";
-import { hapticaDisponible, useHaptica } from "../lib/haptica";
 import { SECCIONES_TU } from "../lib/tu";
 import type { SeccionTu } from "../lib/tu";
 import { PLAN_LABEL } from "../lib/types";
@@ -20,7 +19,6 @@ const SOPORTE = ((import.meta.env.VITE_SOPORTE_WHATSAPP as string | undefined) ?
 export default function Tu() {
   const { perfil, esAdmin, barberia, cerrarSesion } = useAuth();
   const { datos, foto } = useMiPerfil();
-  const [hapOn, setHap] = useHaptica();
   const avisar = useToast();
   const navegar = useNavigate();
 
@@ -104,16 +102,6 @@ export default function Tu() {
 
       <Grupo titulo="Cuenta">
         {(dueno || rojo) && fila("avisos")}
-        <label className={`tu-fila tu-interruptor${hapticaDisponible() ? "" : " apagado"}`}>
-          <span className="tu-ico">
-            <Icon nombre="vibrar" size={20} />
-          </span>
-          <span className="tu-txt">
-            Vibración suave
-            {!hapticaDisponible() && <small>Este celular no la permite desde el navegador</small>}
-          </span>
-          <input type="checkbox" role="switch" checked={hapOn} disabled={!hapticaDisponible()} onChange={(e) => setHap(e.target.checked)} />
-        </label>
         {fila("clave")}
       </Grupo>
 

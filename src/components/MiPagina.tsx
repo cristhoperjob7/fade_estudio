@@ -15,7 +15,7 @@ const VACIA: PaginaPro = { descripcion: "", logo_path: null, portada_path: null,
 const rutasDe = (p: PaginaPro): string[] => [p.logo_path, p.portada_path, ...p.fotos].filter((x): x is string => !!x);
 
 /** Reduce la foto al tamaño que se necesita (JPG) para que cargue rápido. */
-async function preparar(archivo: File, ancho: number, alto: number): Promise<Blob> {
+export async function preparar(archivo: File, ancho: number, alto: number): Promise<Blob> {
   if (!/^image\/(jpeg|png|webp)$/.test(archivo.type)) throw new Error("Usa una foto JPG, PNG o WEBP");
   const bmp = await createImageBitmap(archivo);
   const k = Math.max(ancho / bmp.width, alto / bmp.height);

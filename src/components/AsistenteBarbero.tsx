@@ -3,7 +3,6 @@ import type { FormEvent } from "react";
 import { claveAleatoria, llamarEquipo } from "../lib/equipo";
 import { enlaceWhatsapp } from "../lib/whatsapp";
 import { clp } from "../lib/dinero";
-import { vibrar } from "../lib/haptica";
 import { useAuth } from "../lib/auth";
 import Icon from "./Icon";
 
@@ -86,7 +85,6 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
     const motivo = await llamarEquipo({ accion: "crear", nombre: nombre.trim(), correo: correo.trim(), telefono, clave, comision_pct: pct });
     setOcupado(false);
     if (motivo) return setError(motivo);
-    vibrar("ok");
     setCreado(true);
   };
 
@@ -98,7 +96,6 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
     if (paso < TOTAL) {
       setDir("adelante");
       setPaso(paso + 1);
-      vibrar("suave");
     } else void crear();
   };
 
@@ -194,7 +191,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                     <h1 className="as-tit">¿Cuánto gana por cada servicio?</h1>
                     <div className="as-chips" role="group" aria-label="Porcentaje de comisión">
                       {COMISIONES.map((v) => (
-                        <button type="button" key={v} className={`as-chip${pct === v && comision !== "" ? " on" : ""}`} aria-pressed={pct === v} onClick={() => { setComision(String(v)); vibrar("suave"); }}>
+                        <button type="button" key={v} className={`as-chip${pct === v && comision !== "" ? " on" : ""}`} aria-pressed={pct === v} onClick={() => setComision(String(v))}>
                           {v}%
                         </button>
                       ))}
@@ -217,7 +214,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                       <button type="button" className="as-sec" onClick={copiar}>
                         {copiado ? "Copiada" : "Copiar"}
                       </button>
-                      <button type="button" className="as-sec" onClick={() => { setClave(claveAleatoria()); vibrar("suave"); }}>
+                      <button type="button" className="as-sec" onClick={() => setClave(claveAleatoria())}>
                         Generar otra
                       </button>
                     </div>

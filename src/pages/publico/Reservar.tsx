@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import PubNav from "../../components/PubNav";
 import { cargarBarberos, cargarHoras, crearReserva, diasTexto, textoError } from "../../lib/reserva";
 import { useBarberiaPublica, useRutas, useSlug, useEsPlantilla, useTemaPublico } from "../../lib/publico";
@@ -45,9 +45,13 @@ export default function Reservar() {
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
+  const [busqueda] = useSearchParams();
+  const barberoPedido = busqueda.get("barbero");
   useEffect(() => {
     if (rBarberos.data?.length === 1) setBarbero(rBarberos.data[0].id);
-  }, [rBarberos.data]);
+    // «Reservar con Carlos» en la página Pro llega con ?barbero=<id>
+    else if (barberoPedido && rBarberos.data?.some((b) => b.id === barberoPedido)) setBarbero(barberoPedido);
+  }, [rBarberos.data, barberoPedido]);
   useEffect(() => {
     if (rBarberos.error) setFalla(textoError(rBarberos.error));
   }, [rBarberos.error]);

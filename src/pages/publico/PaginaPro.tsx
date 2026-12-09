@@ -1,13 +1,11 @@
-import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import PubNav from "../../components/PubNav";
-import { cargarBarberos } from "../../lib/reserva";
 import { urlPagina, useBarberiaPublica, useRutas, useSlug, useTemaPublico } from "../../lib/publico";
 import { clp } from "../../lib/dinero";
 import { hm } from "../../lib/fecha";
 import { iniciales } from "../../components/Avatar";
 import { enlaceWhatsapp } from "../../lib/whatsapp";
-import type { Barbero } from "../../lib/types";
+import { enlaceRed, estaAbierto, useExtraPublico } from "../../lib/paginaExtra";
 
 const IconoWhatsapp = () => (
   <svg width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
@@ -16,13 +14,16 @@ const IconoWhatsapp = () => (
   </svg>
 );
 
-/** Plantilla Pro «Clásica»: blanco y negro. Portada grande, logo, servicios, fotos de trabajos y mapa. La edita el dueño en Ajustes → Mi página. */
+/** Plantilla Pro (blanco y negro): portada grande, barberos en carrusel con «Reservar con…», trabajos, reseña y mapa. La edita el dueño en Ajustes → Mi página. */
 export default function PaginaPro() {
   const slug = useSlug();
   const rutas = useRutas();
   const tema = useTemaPublico();
   const { datos, aj } = useBarberiaPublica();
-  const equipo: Barbero[] = useQuery({ queryKey: ["publico", slug, "barberos"], queryFn: () => cargarBarberos(slug), staleTime: 60_000 }).data ?? [];
+  const eq = useExtraPublico(slug, Boolean(datos));
+  const extra = eq?.extra;
+  const barberos = eq?.barberos ?? [];
+  const oculta = (c: string) => extra?.ocultas.includes(c) ?? false;
   const pag = datos?.pagina;
   const portada = urlPagina(pag?.portada_path);
   const logo = urlPagina(pag?.logo_path);
@@ -33,9 +34,19 @@ export default function PaginaPro() {
   const mapa = lugar ? `https://maps.google.com/maps?q=${encodeURIComponent(`${lugar}, Chile`)}&z=16&output=embed` : "";
   // A Google Maps se entra tocando el propio mapa; este enlace es para navegar con Waze.
   const abrirWaze = `https://waze.com/ul?q=${encodeURIComponent(`${lugar || aj.nombre}, Chile`)}&navigate=yes`;
+  const abierto = datos ? estaAbierto(aj.hora_apertura, aj.hora_cierre) : false;
+  const reservarCon = (id: string) => `${rutas.reservar}?barbero=${id}`;
+
+  const cifras = [
+    extra?.anios ? { n: `+${extra.anios}`, t: extra.anios === 1 ? "año" : "años" } : null,
+    extra?.cortes ? { n: `+${extra.cortes.toLocaleString("es-CL")}`, t: "cortes" } : null,
+  ].filter((x): x is { n: string; t: string } => x !== null);
+  const redes = (["instagram", "tiktok", "facebook"] as const)
+    .map((r) => ({ r, href: enlaceRed(r, extra?.[r] ?? "") }))
+    .filter((x) => x.href);
 
   return (
-    <div className="pb pp pp-home" style={tema}>
+    <div className="pb pp pq-home" style={tema}>
       <PubNav inicio />
       {datos && !datos.activa && (
         <p className="pb-aviso-cerrada" role="status">
@@ -43,39 +54,107 @@ export default function PaginaPro() {
         </p>
       )}
 
-      <div className="pp-portada" role="img" aria-label={`Portada de ${aj.nombre}`} style={portada ? { backgroundImage: `url(${portada})` } : undefined} />
-
-      <div className="pp-cuerpo">
-        <div className="pp-logo" aria-hidden="true">
-          {logo ? <img src={logo} alt="" /> : <span>{iniciales(aj.nombre)}</span>}
+      <header className="pq-hero" style={portada ? { backgroundImage: `url(${portada})` } : undefined} role="img" aria-label={`Portada de ${aj.nombre}`}>
+        <div className="pq-hero-top">
+          <span className="pq-logo" aria-hidden="true">
+            {logo ? <img src={logo} alt="" /> : <span>{iniciales(aj.nombre)}</span>}
+          </span>
+          {datos && (
+            <span className="pq-estado">
+              <i className={abierto ? "on" : ""} />
+              {abierto ? `Abierto · cierra ${hm(aj.hora_cierre)}` : `Cerrado · abre ${hm(aj.hora_apertura)}`}
+            </span>
+          )}
         </div>
-        <h1 className="pp-nombre">{aj.nombre}</h1>
-        {pag?.descripcion && <p className="pp-desc">{pag.descripcion}</p>}
-        <Link to={rutas.reservar} className="pp-reservar-uno">
-          Reservar hora
-        </Link>
+        <div className="pq-hero-txt">
+          {lugar && <small className="pq-kicker">{datos?.comuna ? `Barbería · ${datos.comuna}` : "Barbería"}</small>}
+          <h1 className="pq-nombre">{aj.nombre}</h1>
+          {(extra?.titular || pag?.descripcion) && <p className="pq-desc">{extra?.titular || pag?.descripcion}</p>}
+          <div className="pq-botones">
+            <Link to={rutas.reservar} className="pq-btn pq-btn-lleno">
+              Reservar hora
+            </Link>
+            <a href="#servicios" className="pq-btn pq-btn-borde">
+              Servicios
+            </a>
+          </div>
+        </div>
+      </header>
 
-        <section id="servicios" className="pp-sec">
-          <h2>Servicios</h2>
-          <ul className="pp-servicios">
+      <div className="pq-cuerpo">
+        {!oculta("cifras") && cifras.length > 0 && (
+          <ul className="pq-cifras" style={{ gridTemplateColumns: `repeat(${cifras.length}, 1fr)` }}>
+            {cifras.map((c) => (
+              <li key={c.t}>
+                <b>{c.n}</b>
+                <span>{c.t}</span>
+              </li>
+            ))}
+          </ul>
+        )}
+
+        {extra?.titular && pag?.descripcion && <p className="pq-sobre">{pag.descripcion}</p>}
+
+        <section id="servicios" className="pq-sec">
+          <small className="pq-kicker">Servicios</small>
+          <h2>Elige tu corte</h2>
+          <ul className="pq-servicios">
             {servicios.map((s) => (
               <li key={s.id}>
-                <b>{s.nombre}</b>
-                <i aria-hidden="true" />
-                <small>{s.duracion_min} min</small>
-                <span className="pp-precio">
-                  {s.precio_promo !== null && <s>{clp(s.precio)}</s>}
-                  {clp(s.precio_promo ?? s.precio)}
-                </span>
+                <Link to={rutas.reservar}>
+                  <span className="pq-serv-n">
+                    <b>{s.nombre}</b>
+                    <small>{s.duracion_min} min</small>
+                  </span>
+                  <span className="pq-precio">
+                    {s.precio_promo !== null && <s>{clp(s.precio)}</s>}
+                    {clp(s.precio_promo ?? s.precio)}
+                  </span>
+                  <span className="pq-flecha" aria-hidden="true">
+                    ›
+                  </span>
+                </Link>
               </li>
             ))}
           </ul>
         </section>
 
-        {fotos.length > 0 && (
-          <section id="trabajos" className="pp-sec">
-            <h2>Trabajos</h2>
-            <ul className="pp-galeria">
+        {!oculta("equipo") && barberos.length > 0 && (
+          <section id="equipo" className="pq-sec pq-ancho">
+            <div className="pq-cab">
+              <small className="pq-kicker">Equipo</small>
+              <h2>Conoce a tus barberos</h2>
+            </div>
+            <ul className="pq-carrusel pq-barberos">
+              {barberos.map((b) => {
+                const foto = urlPagina(b.foto_path);
+                return (
+                  <li key={b.id} className="pq-barbero">
+                    <div className="pq-bfoto" style={foto ? { backgroundImage: `url(${foto})` } : undefined}>
+                      {!foto && <span>{b.iniciales || iniciales(b.nombre)}</span>}
+                      {b.especialidad && <em>{b.especialidad}</em>}
+                    </div>
+                    <div className="pq-binfo">
+                      <h3>{b.nombre}</h3>
+                      {b.descripcion && <p>{b.descripcion}</p>}
+                      <Link to={reservarCon(b.id)} className="pq-btn pq-btn-lleno">
+                        Reservar con {b.nombre}
+                      </Link>
+                    </div>
+                  </li>
+                );
+              })}
+            </ul>
+          </section>
+        )}
+
+        {!oculta("trabajos") && fotos.length > 0 && (
+          <section id="trabajos" className="pq-sec pq-ancho">
+            <div className="pq-cab">
+              <small className="pq-kicker">Trabajos</small>
+              <h2>Resultados reales</h2>
+            </div>
+            <ul className="pq-carrusel pq-fotos">
               {fotos.map((f, n) => (
                 <li key={f}>
                   <img src={urlPagina(f) ?? ""} alt={`Trabajo ${n + 1} de ${aj.nombre}`} loading="lazy" />
@@ -85,28 +164,25 @@ export default function PaginaPro() {
           </section>
         )}
 
-        {equipo.length > 1 && (
-          <section id="equipo" className="pp-sec">
-            <h2>Equipo</h2>
-            <ul className="pp-equipo">
-              {equipo.map((b) => (
-                <li key={b.id}>
-                  <span>{b.iniciales || iniciales(b.nombre)}</span>
-                  {b.nombre}
-                </li>
-              ))}
-            </ul>
+        {!oculta("resena") && extra?.resena_texto && (
+          <section className="pq-sec">
+            <figure className="pq-resena">
+              <span aria-label="5 estrellas">★★★★★</span>
+              <blockquote>“{extra.resena_texto}”</blockquote>
+              {extra.resena_autor && <figcaption>{extra.resena_autor}</figcaption>}
+            </figure>
           </section>
         )}
 
-        <section id="llegar" className="pp-sec">
-          <h2>Cómo llegar</h2>
-          {mapa && <iframe className="pp-mapa" title={`Mapa de ${aj.nombre}`} src={mapa} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
-          <p className="pp-dir">
+        <section id="llegar" className="pq-sec">
+          <small className="pq-kicker">Cómo llegar</small>
+          <h2>Te esperamos</h2>
+          {mapa && <iframe className="pq-mapa" title={`Mapa de ${aj.nombre}`} src={mapa} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
+          <p className="pq-dir">
             {lugar && <span>{lugar}</span>}
             <span>Todos los días · {hm(aj.hora_apertura)} a {hm(aj.hora_cierre)}</span>
           </p>
-          <div className="pp-links">
+          <div className="pq-links">
             <a className="pp-pildora pp-waze" href={abrirWaze} target="_blank" rel="noreferrer" aria-label="Abrir con Waze">
               Abrir con <img src="/img/waze.png" alt="" width="28" height="28" />
             </a>
@@ -117,6 +193,15 @@ export default function PaginaPro() {
               </a>
             )}
           </div>
+          {!oculta("redes") && redes.length > 0 && (
+            <p className="pq-redes">
+              {redes.map((x) => (
+                <a key={x.r} href={x.href} target="_blank" rel="noreferrer">
+                  {x.r === "instagram" ? "Instagram" : x.r === "tiktok" ? "TikTok" : "Facebook"}
+                </a>
+              ))}
+            </p>
+          )}
         </section>
       </div>
 
