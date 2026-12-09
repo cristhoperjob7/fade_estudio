@@ -1,4 +1,7 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { consultas, exigir, refrescar } from "../lib/consultas";
+import Silueta from "./Silueta";
 import { Link } from "react-router-dom";
 import { supabase } from "../lib/supabase";
 import { useAuth } from "../lib/auth";
@@ -31,26 +34,34 @@ async function preparar(archivo: File, ancho: number, alto: number): Promise<Blo
 export default function MiPagina({ onGuardado }: { onGuardado?: (resumen: string) => void }) {
   const { barberia } = useAuth();
   const avisar = useToast();
-  const [guardada, setGuardada] = useState<PaginaPro>(VACIA);
-  const [borrador, setBorrador] = useState<PaginaPro>(VACIA);
   const [editando, setEditando] = useState(false);
-  const [cargado, setCargado] = useState(false);
   const [trabajando, setTrabajando] = useState("");
   const entLogo = useRef<HTMLInputElement>(null);
   const entPortada = useRef<HTMLInputElement>(null);
   const entFotos = useRef<HTMLInputElement>(null);
   const plan = barberia?.plan ?? "basico";
 
-  useEffect(() => {
-    if (plan !== "pro") return;
-    void supabase.rpc("mi_pagina").then(({ data }) => {
-      const d = { ...VACIA, ...((data as Partial<PaginaPro> | null) ?? {}) };
+  const { data } = useQuery({
+    queryKey: ["barberia", "pagina"],
+    enabled: plan === "pro",
+    staleTime: 60_000,
+    queryFn: async () => {
+      const r = await exigir<Partial<PaginaPro> | null>(supabase.rpc("mi_pagina"));
+      const d: PaginaPro = { ...VACIA, ...(r ?? {}) };
       d.fotos = d.fotos ?? [];
-      setGuardada(d);
-      setBorrador(d);
-      setCargado(true);
-    });
-  }, [plan]);
+      return d;
+    },
+  });
+  const guardada = data ?? VACIA;
+  const setGuardada = (d: PaginaPro) => {
+    consultas.setQueryData(["barberia", "pagina"], d);
+    void refrescar("publico");
+  };
+  const [borrador, setBorrador] = useState<PaginaPro>(guardada);
+
+  useEffect(() => {
+    if (data) setBorrador(data);
+  }, [data]);
 
   if (plan === "vip") {
     return (
@@ -91,7 +102,7 @@ export default function MiPagina({ onGuardado }: { onGuardado?: (resumen: string
       </>
     );
   }
-  if (!cargado) return <p className="suave">Cargando…</p>;
+  if (!data) return <Silueta filas={2} alto={90} />;
 
   async function subir(archivo: File | undefined, tipo: "logo" | "portada") {
     if (!archivo || !barberia) return;

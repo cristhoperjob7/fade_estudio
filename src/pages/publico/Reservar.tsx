@@ -1,4 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import PubNav from "../../components/PubNav";
@@ -29,7 +30,8 @@ export default function Reservar() {
   const hoy = hoyChile();
 
   const servicios: Servicio[] | null = datos ? datos.servicios : null;
-  const [barberos, setBarberos] = useState<Barbero[] | null>(null);
+  const rBarberos = useQuery({ queryKey: ["publico", slug, "barberos"], queryFn: () => cargarBarberos(slug), enabled: Boolean(datos?.activa), staleTime: 60_000 });
+  const barberos: Barbero[] | null = rBarberos.data ?? null;
   const [falla, setFalla] = useState("");
 
   const [servicio, setServicio] = useState<Servicio | null>(null);
@@ -44,14 +46,11 @@ export default function Reservar() {
   const [error, setError] = useState("");
 
   useEffect(() => {
-    if (!datos?.activa) return;
-    cargarBarberos(slug)
-      .then((b) => {
-        setBarberos(b);
-        if (b.length === 1) setBarbero(b[0].id);
-      })
-      .catch((e) => setFalla(textoError(e)));
-  }, [datos?.activa, slug]);
+    if (rBarberos.data?.length === 1) setBarbero(rBarberos.data[0].id);
+  }, [rBarberos.data]);
+  useEffect(() => {
+    if (rBarberos.error) setFalla(textoError(rBarberos.error));
+  }, [rBarberos.error]);
 
   useEffect(() => {
     if (estadoDatos === "error") setFalla("No pudimos conectar. Revisa tu internet e inténtalo de nuevo.");

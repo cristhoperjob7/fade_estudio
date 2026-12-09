@@ -1,4 +1,8 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAjustes, qMiniaturas, qReservas, refrescar } from "../../lib/consultas";
+import type { FilaReserva as Fila, FilaSinPagar as SinPagar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import type { CSSProperties } from "react";
 import { useColoresBarberos } from "../../lib/colores";
 import { supabase } from "../../lib/supabase";
@@ -8,33 +12,8 @@ import { enlaceWhatsapp, formatearTelefono, mensajeConfirmacion, mensajeRechazo 
 import { useToast } from "../../components/Toast";
 import Hoja from "../../components/Hoja";
 import Icon from "../../components/Icon";
-import type { EstadoCita } from "../../lib/types";
 
-type Fila = {
-  id: string;
-  codigo: string;
-  servicio_nombre: string;
-  precio: number;
-  fecha: string;
-  inicio_min: number;
-  cliente_nombre: string;
-  cliente_telefono: string;
-  estado: EstadoCita;
-  comprobante_path: string | null;
-  comprobante_en: string | null;
-  comprobante_mime: string | null;
-  comprobante_bytes: number | null;
-  barbero_id: string;
-  barbero: { nombre: string } | { nombre: string }[] | null;
-};
-
-const CAMPOS =
-  "id,codigo,servicio_nombre,precio,fecha,inicio_min,cliente_nombre,cliente_telefono,estado,comprobante_path,comprobante_en,comprobante_mime,comprobante_bytes,barbero_id,barbero:perfiles!barbero_id(nombre)";
-const CAMPOS_SP =
-  "id,codigo,servicio_nombre,precio,fecha,inicio_min,cliente_nombre,cliente_telefono,hold_hasta,barbero:perfiles!barbero_id(nombre)";
 const MOTIVOS = ["No llegó la transferencia", "El monto no coincide", "El comprobante no se ve bien"];
-
-type SinPagar = Omit<Fila, "estado" | "comprobante_path" | "comprobante_en" | "comprobante_mime" | "comprobante_bytes"> & { hold_hasta: string | null };
 
 const nombreBarbero = (b: Fila["barbero"]) => (Array.isArray(b) ? b[0]?.nombre : b?.nombre) ?? "—";
 const primerNombre = (n: string) => n.trim().split(/\s+/)[0] ?? n;
@@ -62,49 +41,20 @@ function hace(iso: string | null): string {
 
 export default function Reservas() {
   const avisar = useToast();
-  const [porRevisar, setPorRevisar] = useState<Fila[] | null>(null);
-  const [confirmadas, setConfirmadas] = useState<Fila[]>([]);
-  const [sinPagar, setSinPagar] = useState<SinPagar[]>([]);
+  const consulta = useQuery(qReservas);
+  const porRevisar = consulta.data?.porRevisar ?? null;
+  const confirmadas = consulta.data?.confirmadas ?? [];
+  const sinPagar = consulta.data?.sinPagar ?? [];
+  const error = consulta.isError ? "No pudimos cargar las reservas. Revisa tu conexión." : "";
   const [confirmar, setConfirmar] = useState("");
   const [, setTic] = useState(0);
-  const [error, setError] = useState("");
   const [sel, setSel] = useState<Fila | null>(null);
-  const [aj, setAj] = useState({ direccion: "", tolerancia: 15 });
-  const [miniaturas, setMiniaturas] = useState<Record<string, string>>({});
+  const ajustes = useQuery(qAjustes).data;
+  const aj = { direccion: ajustes?.direccion ?? "", tolerancia: ajustes?.tolerancia_min ?? 15 };
+  // Miniaturas de los comprobantes: llegan aparte para no frenar la lista.
+  const rutas = (porRevisar ?? []).map((c) => c.comprobante_path).filter((x): x is string => Boolean(x) && !x!.toLowerCase().endsWith(".pdf"));
+  const miniaturas: Record<string, string> = useQuery({ ...qMiniaturas(rutas), enabled: rutas.length > 0 }).data ?? {};
   const color = useColoresBarberos();
-
-  const cargar = useCallback(async () => {
-    const hoy = hoyChile();
-    const [a, b, c] = await Promise.all([
-      supabase.from("citas").select(CAMPOS).eq("estado", "por_revisar").order("fecha").order("inicio_min"),
-      supabase
-        .from("citas")
-        .select(CAMPOS)
-        .eq("estado", "confirmada")
-        .gte("fecha", sumarDias(hoy, -1))
-        .order("fecha")
-        .order("inicio_min")
-        .limit(40),
-      supabase.from("citas").select(CAMPOS_SP).eq("estado", "pendiente_pago").gt("hold_hasta", new Date().toISOString()).order("fecha").order("inicio_min"),
-    ]);
-    if (a.error || b.error || c.error) {
-      setError("No pudimos cargar las reservas. Revisa tu conexión.");
-      return;
-    }
-    setError("");
-    const pr = (a.data ?? []) as unknown as Fila[];
-    setPorRevisar(pr);
-    // Miniaturas de los comprobantes (enlaces temporales de 10 minutos, pedidos de una vez).
-    const rutas = pr.map((c) => c.comprobante_path).filter((x): x is string => Boolean(x) && !x!.toLowerCase().endsWith(".pdf"));
-    if (rutas.length) {
-      const { data } = await supabase.storage.from("comprobantes").createSignedUrls(rutas, 600);
-      const m: Record<string, string> = {};
-      for (const d of data ?? []) if (d.path && d.signedUrl) m[d.path] = d.signedUrl;
-      setMiniaturas(m);
-    }
-    setConfirmadas((b.data ?? []) as unknown as Fila[]);
-    setSinPagar((c.data ?? []) as unknown as SinPagar[]);
-  }, []);
 
   // Actualiza el tiempo que les queda a las reservas sin pagar.
   useEffect(() => {
@@ -118,27 +68,8 @@ export default function Reservas() {
     const { error: err } = await supabase.from("citas").update({ estado: "cancelada", hold_hasta: null }).eq("id", c.id).eq("estado", "pendiente_pago");
     if (err) return avisar("No pudimos anular la reserva. Inténtalo de nuevo.", "error");
     avisar("Reserva anulada. La hora quedó libre.");
-    void cargar();
+    void refrescar("citas");
   }
-
-  useEffect(() => {
-    void cargar();
-    supabase
-      .from("ajustes")
-      .select("direccion,tolerancia_min")
-      .maybeSingle()
-      .then(({ data }) => {
-        const d = data as { direccion: string; tolerancia_min: number } | null;
-        if (d) setAj({ direccion: d.direccion, tolerancia: d.tolerancia_min });
-      });
-    const canal = supabase
-      .channel("reservas-dueno")
-      .on("postgres_changes", { event: "*", schema: "public", table: "citas" }, () => void cargar())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(canal);
-    };
-  }, [cargar]);
 
   // Confirmadas agrupadas por día.
   const porDia: [string, Fila[]][] = [];
@@ -163,7 +94,7 @@ export default function Reservas() {
         Por revisar{porRevisar && porRevisar.length > 0 ? ` · ${porRevisar.length}` : ""}
       </h2>
       {porRevisar === null ? (
-        <p className="suave">Cargando…</p>
+        !error && <Silueta filas={3} alto={96} />
       ) : porRevisar.length === 0 ? (
         <p className="rv-nada">
           <Icon nombre="check" size={18} /> No hay comprobantes pendientes.
@@ -266,7 +197,7 @@ export default function Reservas() {
           direccion={aj.direccion}
           tolerancia={aj.tolerancia}
           onCerrar={() => setSel(null)}
-          onCambio={() => void cargar()}
+          onCambio={() => void refrescar("citas")}
           avisar={avisar}
           urlInicial={sel.comprobante_path ? miniaturas[sel.comprobante_path] : undefined}
         />

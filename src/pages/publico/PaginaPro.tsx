@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
 import { Link } from "react-router-dom";
 import PubNav from "../../components/PubNav";
 import { cargarBarberos } from "../../lib/reserva";
@@ -15,17 +15,11 @@ export default function PaginaPro() {
   const rutas = useRutas();
   const tema = useTemaPublico();
   const { datos, aj } = useBarberiaPublica();
-  const [equipo, setEquipo] = useState<Barbero[]>([]);
+  const equipo: Barbero[] = useQuery({ queryKey: ["publico", slug, "barberos"], queryFn: () => cargarBarberos(slug), staleTime: 60_000 }).data ?? [];
   const pag = datos?.pagina;
   const portada = urlPagina(pag?.portada_path);
   const logo = urlPagina(pag?.logo_path);
   const fotos = pag?.fotos ?? [];
-
-  useEffect(() => {
-    cargarBarberos(slug)
-      .then(setEquipo)
-      .catch(() => setEquipo([]));
-  }, [slug]);
 
   const servicios = datos?.servicios ?? [];
   const lugar = [aj.direccion, datos?.comuna].filter(Boolean).join(", ");

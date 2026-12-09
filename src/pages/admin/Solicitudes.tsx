@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAdminSolicitudes, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import { useNavigate } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
@@ -32,7 +35,6 @@ export type Solicitud = {
   region?: string | null;
   comuna?: string | null;
 };
-type Extra = { id: string; apellido: string | null; edad: number | null; sexo: Solicitud["sexo"]; region: string | null; comuna: string | null };
 
 const ETIQUETA: Record<Solicitud["estado"], string> = { nueva: "Nueva", contactada: "En proceso", creada: "Terminada", descartada: "Descartada" };
 const TONO: Record<Solicitud["estado"], string> = { nueva: "aviso", contactada: "ok-suave", creada: "ok", descartada: "gris" };
@@ -60,8 +62,9 @@ export default function Solicitudes() {
   const nav = useNavigate();
   const avisar = useToast();
   const planes = usePlanes();
-  const [lista, setLista] = useState<Solicitud[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qAdminSolicitudes);
+  const lista = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar las solicitudes. Revisa que paso05-planes.sql esté ejecutado." : "";
   const [abierta, setAbierta] = useState<Solicitud | null>(null);
   const [pestana, setPestana] = useState<Pestana>("atender");
   const [cobro, setCobro] = useState(false);
@@ -69,19 +72,7 @@ export default function Solicitudes() {
   const [ocupado, setOcupado] = useState(false);
   const [descartar, setDescartar] = useState(false);
 
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc("admin_solicitudes");
-    if (err) return setError("No pudimos cargar las solicitudes. Revisa que paso05-planes.sql esté ejecutado.");
-    setError("");
-    // Datos del formulario nuevo (sexo, región, comuna). Si el paso25 aún no se ejecutó, simplemente no aparecen.
-    const ex = await supabase.rpc("admin_solicitudes_extra");
-    const extra = new Map(((ex.error ? [] : ex.data ?? []) as Extra[]).map((x) => [x.id, x]));
-    setLista(((data ?? []) as Solicitud[]).map((s) => ({ ...s, ...(extra.get(s.id) ? { apellido: extra.get(s.id)!.apellido, edad: extra.get(s.id)!.edad, sexo: extra.get(s.id)!.sexo, region: extra.get(s.id)!.region, comuna: extra.get(s.id)!.comuna } : {}) })));
-    window.dispatchEvent(new Event("fs-solicitudes")); // actualiza el contador del menú
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const cargar = () => refrescar("admin");
 
   const cuenta = useMemo(
     () => ({ atender: (lista ?? []).filter((s) => enPestana(s, "atender")).length, proceso: (lista ?? []).filter((s) => enPestana(s, "proceso")).length, terminadas: (lista ?? []).filter((s) => enPestana(s, "terminadas")).length }),
@@ -160,6 +151,7 @@ export default function Solicitudes() {
         ))}
       </div>
 
+      {!lista && !error && <Silueta filas={4} alto={64} />}
       <ul className="lista">
         {visibles.map((s) => (
           <li key={s.id}>

@@ -1,4 +1,7 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { consultas, qAjustes, qTransferencia, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
@@ -23,40 +26,34 @@ export type SeccionAjustes = Exclude<SeccionTu, "perfil" | "clave">;
 export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
   const avisar = useToast();
   const { barberia } = useAuth();
-  const [a, setA] = useState<TAjustes | null>(null);
-  const [t, setT] = useState<DatosTransferencia | null>(null);
-  const [cargado, setCargado] = useState(false);
+  const rAj = useQuery(qAjustes);
+  const rTr = useQuery(qTransferencia);
+  const a = rAj.data ?? null;
+  const t = rTr.data ?? null;
+  const cargado = !rAj.isPending && !rTr.isPending;
+  const setA = (v: TAjustes) => consultas.setQueryData(qAjustes.queryKey, v);
+  const setT = (v: DatosTransferencia) => consultas.setQueryData(qTransferencia.queryKey, v);
   const [guardando, setGuardando] = useState("");
 
   // Borradores: lo que se escribe mientras se edita. Los datos guardados se ven en solo lectura.
   const [bar, setBar] = useState({ nombre: "", direccion: "", whatsapp: "" });
-  const [tr, setTr] = useState<DatosTransferencia | null>(null);
+  const [borradorTr, setTr] = useState<DatosTransferencia | null>(t);
+  const tr = borradorTr ?? t;
   const [hor, setHor] = useState({ apertura: "10:00", cierre: "20:00", paso: 30, dias: 15, hold: 20, tol: 15 });
 
   const borradorBarberia = (aj: TAjustes) => setBar({ nombre: aj.nombre, direccion: aj.direccion, whatsapp: aj.whatsapp ? formatearTelefono(aj.whatsapp) : "" });
   const borradorHorario = (aj: TAjustes) =>
     setHor({ apertura: hm(aj.hora_apertura), cierre: hm(aj.hora_cierre), paso: aj.paso_min, dias: aj.dias_agenda, hold: aj.hold_min, tol: aj.tolerancia_min });
 
+  // Los borradores parten con lo guardado (y se ponen al día si cambia).
   useEffect(() => {
-    void (async () => {
-      const [ra, rt] = await Promise.all([
-        supabase.from("ajustes").select("*").maybeSingle(),
-        supabase.from("datos_transferencia").select("*").maybeSingle(),
-      ]);
-      const aj = ra.data as TAjustes | null;
-      const trf = rt.data as DatosTransferencia | null;
-      if (aj) {
-        setA(aj);
-        borradorBarberia(aj);
-        borradorHorario(aj);
-      }
-      if (trf) {
-        setT(trf);
-        setTr(trf);
-      }
-      setCargado(true);
-    })();
-  }, []);
+    if (!a) return;
+    borradorBarberia(a);
+    borradorHorario(a);
+  }, [a]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (t) setTr(t);
+  }, [t]);
 
   // Estas secciones no usan los datos de ajustes: se muestran de inmediato.
   if (seccion === "servicios") return <ServiciosEditor />;
@@ -75,7 +72,7 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
     );
   }
 
-  if (!cargado) return <p className="suave">Cargando…</p>;
+  if (!cargado) return <Silueta filas={3} alto={56} />;
   if (!a || !t || !tr) {
     return (
       <p className="aviso error" role="alert">
@@ -93,6 +90,7 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
       return false;
     }
     avisar("Cambios guardados");
+    void refrescar("publico");
     return true;
   };
 

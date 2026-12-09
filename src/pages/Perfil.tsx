@@ -1,3 +1,4 @@
+import Silueta from "../components/Silueta";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
 import Avatar, { iniciales } from "../components/Avatar";
@@ -29,7 +30,7 @@ export default function Perfil() {
   };
   useEffect(restaurar, [datos]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  if (!datos) return <p className="mut" style={{ marginTop: 20 }}>Cargando…</p>;
+  if (!datos) return <Silueta filas={4} alto={56} />;
   const rojo = datos.rol === "superadmin";
   const nombreCompleto = [datos.nombre, datos.apellidos].filter(Boolean).join(" ");
 

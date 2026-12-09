@@ -1,4 +1,7 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { exigir, qEquipo } from "../lib/consultas";
+import Silueta from "../components/Silueta";
 import type { CSSProperties } from "react";
 import { useColoresBarberos } from "../lib/colores";
 import { supabase } from "../lib/supabase";
@@ -51,46 +54,34 @@ export default function Historial() {
   const [periodo, setPeriodo] = useState<Periodo>("semana");
   const [ancla, setAncla] = useState(hoyChile());
   const [filtro, setFiltro] = useState("");
-  const [filas, setFilas] = useState<Fila[] | null>(null);
-  const [barberos, setBarberos] = useState<{ id: string; nombre: string }[]>([]);
-  const [error, setError] = useState("");
   const [desde, hasta, titulo] = rango(ancla, periodo);
   const color = useColoresBarberos();
   const hoy = hoyChile();
 
-  useEffect(() => {
-    if (!esDueno) return;
-    supabase
-      .from("perfiles")
-      .select("id,nombre")
-      .eq("atiende", true)
-      .order("nombre")
-      .then(({ data }) => setBarberos((data ?? []) as { id: string; nombre: string }[]));
-  }, [esDueno]);
-
-  useEffect(() => {
-    if (!perfil) return;
-    let vigente = true;
-    setFilas(null);
-    let q = supabase
-      .from("citas")
-      .select("id,fecha,barbero_id,servicio_nombre,precio,inicio_min,cliente_nombre")
-      .eq("estado", "atendida")
-      .gte("fecha", desde)
-      .lte("fecha", hasta)
-      .order("fecha", { ascending: false })
-      .order("inicio_min");
-    if (!esDueno) q = q.eq("barbero_id", perfil.id);
-    q.then(({ data, error: err }) => {
-      if (!vigente) return;
-      if (err) return setError("No pudimos cargar el historial. Revisa tu conexión.");
-      setError("");
-      setFilas((data ?? []) as Fila[]);
-    });
-    return () => {
-      vigente = false;
-    };
-  }, [desde, hasta, perfil, esDueno]);
+  const equipo = useQuery({ ...qEquipo, enabled: esDueno }).data;
+  const barberos = useMemo(
+    () => (equipo ?? []).filter((p) => p.atiende).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")),
+    [equipo],
+  );
+  const deQuien = esDueno ? "" : perfil?.id ?? "";
+  const consulta = useQuery({
+    queryKey: ["citas", "historial", desde, hasta, deQuien],
+    enabled: Boolean(perfil),
+    queryFn: async () => {
+      let q = supabase
+        .from("citas")
+        .select("id,fecha,barbero_id,servicio_nombre,precio,inicio_min,cliente_nombre")
+        .eq("estado", "atendida")
+        .gte("fecha", desde)
+        .lte("fecha", hasta)
+        .order("fecha", { ascending: false })
+        .order("inicio_min");
+      if (deQuien) q = q.eq("barbero_id", deQuien);
+      return (await exigir<Fila[] | null>(q)) ?? [];
+    },
+  });
+  const filas = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar el historial. Revisa tu conexión." : "";
 
   const nombreDe = (id: string) => barberos.find((b) => b.id === id)?.nombre.split(" ")[0] ?? "";
   const lista = useMemo(() => (filas ?? []).filter((f) => !filtro || f.barbero_id === filtro), [filas, filtro]);
@@ -189,7 +180,7 @@ export default function Historial() {
       </section>
 
       {filas === null && !error ? (
-        <p className="suave" style={{ marginTop: 16 }}>Cargando…</p>
+        <Silueta filas={4} alto={62} />
       ) : dias.length === 0 ? (
         <div className="vacio" style={{ marginTop: 16 }}>No hay servicios completados en este periodo.</div>
       ) : (

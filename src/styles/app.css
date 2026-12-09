@@ -1072,3 +1072,9 @@ html, body { overflow-x: clip; }
   .hs-nav, .hs-total, .hs-dias, .panel .filtro-barberos:has(+ .hs-total) { max-width: 760px; }
   .mi-plan, .mp-incluye, .mp-sig, .mp-comparar { max-width: 640px; }
 }
+
+/* ---------- Siluetas de la primera carga ---------- */
+.sk-lista { display: grid; gap: 8px; margin-top: 12px; }
+.sk-bloque { display: block; border-radius: 14px; background: var(--s1); animation: sk-late 1.2s ease-in-out infinite alternate; }
+@keyframes sk-late { to { background: var(--s2); } }
+@media (prefers-reduced-motion: reduce) { .sk-bloque { animation: none; } }

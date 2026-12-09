@@ -1,4 +1,6 @@
 import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { consultas, qUbicacion, refrescar } from "../lib/consultas";
 import { supabase } from "../lib/supabase";
 import { useToast } from "./Toast";
 import SelectorComuna from "./SelectorComuna";
@@ -6,20 +8,14 @@ import SelectorComuna from "./SelectorComuna";
 /** Región y comuna de la barbería (la ve el dueño en Ajustes → Barbería). */
 export default function UbicacionBarberia() {
   const avisar = useToast();
-  const [guardada, setGuardada] = useState({ region: "", comuna: "" });
-  const [borrador, setBorrador] = useState({ region: "", comuna: "" });
+  const guardada = useQuery(qUbicacion).data;
+  const [borrador, setBorrador] = useState(guardada ?? { region: "", comuna: "" });
   const [editando, setEditando] = useState(false);
-  const [cargado, setCargado] = useState(false);
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
-    void supabase.rpc("mi_ubicacion").then(({ data }) => {
-      const d = { region: "", comuna: "", ...((data as { region?: string; comuna?: string } | null) ?? {}) };
-      setGuardada(d);
-      setBorrador(d);
-      setCargado(true);
-    });
-  }, []);
+    if (guardada) setBorrador(guardada);
+  }, [guardada]);
 
   async function guardar() {
     if (!borrador.region || !borrador.comuna) return avisar("Elige la región y la comuna", "error");
@@ -27,12 +23,13 @@ export default function UbicacionBarberia() {
     const { error } = await supabase.rpc("guardar_mi_ubicacion", { p_region: borrador.region, p_comuna: borrador.comuna });
     setOcupado(false);
     if (error) return avisar("No se pudo guardar. ¿Ejecutaste paso17-ubicacion-solicitudes.sql?", "error");
-    setGuardada(borrador);
+    consultas.setQueryData(qUbicacion.queryKey, borrador);
+    void refrescar("publico");
     setEditando(false);
     avisar("Ubicación guardada");
   }
 
-  if (!cargado) return null;
+  if (!guardada) return null;
   return (
     <div className="form-hoja" style={{ marginTop: 18 }}>
       <h3 style={{ fontSize: 15 }}>Región y comuna</h3>

@@ -1,4 +1,8 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { exigir, qCupo, refrescar } from "../../lib/consultas";
+import { qPrecios } from "../../lib/planes";
+import Silueta from "../../components/Silueta";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { clp } from "../../lib/dinero";
@@ -31,8 +35,12 @@ const BARBEROS: Record<Plan, string> = { basico: "1 adicional", pro: "Hasta 5", 
 /** Mi plan: plan actual, comparación y pedido de cambio (sin volver a llenar datos). */
 export default function PlanDueno() {
   const { barberia } = useAuth();
-  const [planes, setPlanes] = useState<PlanFila[]>([]);
-  const [pendiente, setPendiente] = useState<Pendiente | undefined>(undefined);
+  const precios = useQuery(qPrecios).data;
+  const planes: PlanFila[] = [...(precios ?? [])].sort((x, y) => ORDEN.indexOf(x.clave) - ORDEN.indexOf(y.clave));
+  const pendiente = useQuery({
+    queryKey: ["plan", "solicitud"],
+    queryFn: async () => (await exigir<Pendiente>(supabase.rpc("mi_solicitud_plan"))) ?? null,
+  }).data;
   const [ciclo, setCiclo] = useState<"mensual" | "anual">("mensual");
   const [elegido, setElegido] = useState<Plan | null>(null);
   const [enviando, setEnviando] = useState(false);
@@ -40,17 +48,7 @@ export default function PlanDueno() {
   const [listo, setListo] = useState(false);
   const [desc, setDesc] = useState<CodigoValido | null>(null);
   const [comparar, setComparar] = useState(false);
-  const [usados, setUsados] = useState<number | null>(null);
-
-  async function cargar() {
-    const [a, b, c] = await Promise.all([supabase.rpc("planes_publicos"), supabase.rpc("mi_solicitud_plan"), supabase.rpc("cupo_equipo")]);
-    setUsados((c.data as { usados: number } | null)?.usados ?? null);
-    setPlanes(((a.data ?? []) as PlanFila[]).sort((x, y) => ORDEN.indexOf(x.clave) - ORDEN.indexOf(y.clave)));
-    setPendiente((b.data as Pendiente) ?? null);
-  }
-  useEffect(() => {
-    void cargar();
-  }, []);
+  const usados = useQuery(qCupo).data?.usados ?? null;
 
   const actual = barberia?.plan ?? "basico";
   const precio = (p: PlanFila) => (ciclo === "mensual" ? `${clp(p.precio_mensual)}/mes` : `${clp(p.precio_anual)}/año`);
@@ -64,7 +62,7 @@ export default function PlanDueno() {
     setEnviando(false);
     if (err) return setError(err.message);
     setListo(true);
-    void cargar();
+    void refrescar("plan");
   }
 
   function cerrar() {
@@ -88,6 +86,7 @@ export default function PlanDueno() {
   return (
     <>
       <h1 className="titulo">Mi plan</h1>
+      {!precios && <Silueta filas={1} alto={40} />}
 
       {pedido && (
         <p className="aviso">

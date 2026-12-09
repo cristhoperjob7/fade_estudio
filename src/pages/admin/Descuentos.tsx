@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAdminDescuentos, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import { supabase } from "../../lib/supabase";
 import { hoyChile } from "../../lib/fecha";
 import { useToast } from "../../components/Toast";
@@ -43,20 +46,12 @@ function estadoDe(d: Descuento, hoy: string): { texto: string; tono: "ok" | "avi
 
 /** Códigos de descuento: el superadmin los crea y los edita aquí. */
 export default function Descuentos() {
-  const [lista, setLista] = useState<Descuento[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qAdminDescuentos);
+  const lista = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar los descuentos. Revisa que paso12-descuentos.sql esté ejecutado." : "";
   const [editar, setEditar] = useState<Descuento | "nuevo" | null>(null);
   const hoy = hoyChile();
-
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc("admin_descuentos");
-    if (err) return setError("No pudimos cargar los descuentos. Revisa que paso12-descuentos.sql esté ejecutado.");
-    setError("");
-    setLista((data ?? []) as Descuento[]);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const cargar = () => refrescar("admin");
 
   return (
     <>
@@ -69,6 +64,7 @@ export default function Descuentos() {
         </p>
       )}
 
+      {!lista && !error && <Silueta filas={3} alto={60} />}
       <ul className="lista">
         {(lista ?? []).map((d) => {
           const e = estadoDe(d, hoy);

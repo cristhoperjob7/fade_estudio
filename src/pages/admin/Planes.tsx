@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
-import { mesesGratis, PLANES_BASE } from "../../lib/planes";
+import { mesesGratis, qPrecios } from "../../lib/planes";
 import type { PlanPrecio } from "../../lib/planes";
 import { useToast } from "../../components/Toast";
 import Seccion from "../../components/Seccion";
@@ -87,23 +90,11 @@ function Fila({ plan, onGuardado, abierta, onToggle }: { plan: PlanPrecio; onGua
 }
 
 export default function Planes() {
-  const [planes, setPlanes] = useState<PlanPrecio[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qPrecios);
+  const planes = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar los planes. Revisa que paso05-planes.sql esté ejecutado." : "";
   const [abierta, setAbierta] = useState<string>("");
-
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc("planes_publicos");
-    if (err || !Array.isArray(data)) {
-      setError("No pudimos cargar los planes. Revisa que paso05-planes.sql esté ejecutado.");
-      setPlanes(PLANES_BASE);
-      return;
-    }
-    setError("");
-    setPlanes(data as PlanPrecio[]);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const cargar = () => refrescar("plan");
 
   return (
     <>
@@ -114,6 +105,7 @@ export default function Planes() {
           {error}
         </p>
       )}
+      {!planes && !error && <Silueta filas={3} alto={72} />}
       {!error && (planes ?? []).map((p) => <Fila key={p.clave} plan={p} abierta={abierta === p.clave} onToggle={() => setAbierta(abierta === p.clave ? "" : p.clave)} onGuardado={() => void cargar()} />)}
     </>
   );

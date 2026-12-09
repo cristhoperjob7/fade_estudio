@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { supabase } from "./supabase";
+import { useCallback, useMemo } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qEquipo } from "./consultas";
 
 /**
  * Color fijo de cada barbero, el mismo en Inicio, Agenda y donde se muestren citas.
@@ -18,21 +19,8 @@ function hash(id: string): number {
  * cada una tenga un color distinto y siempre el mismo (no cambia al agregar a alguien con otro nombre).
  */
 export function useColoresBarberos(): (id: string) => string {
-  const [ids, setIds] = useState<string[]>([]);
-
-  useEffect(() => {
-    let vivo = true;
-    supabase
-      .from("perfiles")
-      .select("id")
-      .order("id")
-      .then(({ data }) => {
-        if (vivo) setIds(((data ?? []) as { id: string }[]).map((p) => p.id));
-      });
-    return () => {
-      vivo = false;
-    };
-  }, []);
+  const equipo = useQuery(qEquipo).data;
+  const ids = useMemo(() => (equipo ?? []).map((p) => p.id).sort(), [equipo]);
 
   return useCallback(
     (id: string) => {

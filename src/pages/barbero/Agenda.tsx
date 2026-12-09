@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAjustes, qMiAgenda, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
@@ -12,63 +15,19 @@ import Hoja from "../../components/Hoja";
 import Icon from "../../components/Icon";
 
 const PX_HORA = 84; // alto en pantalla de una hora
-const CAMPOS = "id,codigo,barbero_id,servicio_nombre,precio,fecha,inicio_min,dur_min,cliente_nombre,cliente_telefono,estado";
-const VISIBLES: EstadoCita[] = ["confirmada", "atendida", "no_llego"];
 
 export default function Agenda() {
   const { perfil } = useAuth();
   const avisar = useToast();
   const hoy = hoyChile();
   const [fecha, setFecha] = useState(hoy);
-  const [citas, setCitas] = useState<Cita[] | null>(null);
-  const [horario, setHorario] = useState({ nombre: "", apertura: 600, cierre: 1200 });
+  const consulta = useQuery({ ...qMiAgenda(perfil?.id ?? "", fecha), enabled: Boolean(perfil) });
+  const citas = consulta.data ?? null;
+  const aj = useQuery(qAjustes).data;
+  const horario = { nombre: aj?.nombre ?? "", apertura: aj?.hora_apertura ?? 600, cierre: aj?.hora_cierre ?? 1200 };
   const [sel, setSel] = useState<Cita | null>(null);
   const [ahora, setAhora] = useState(minutosChile());
-  const [error, setError] = useState("");
-
-  useEffect(() => {
-    supabase
-      .from("ajustes")
-      .select("nombre,hora_apertura,hora_cierre")
-      .maybeSingle()
-      .then(({ data }) => {
-        const d = data as { nombre: string; hora_apertura: number; hora_cierre: number } | null;
-        if (d) setHorario({ nombre: d.nombre, apertura: d.hora_apertura, cierre: d.hora_cierre });
-      });
-  }, []);
-
-  const cargar = useCallback(async () => {
-    if (!perfil) return;
-    const { data, error: err } = await supabase
-      .from("citas")
-      .select(CAMPOS)
-      .eq("fecha", fecha)
-      .eq("barbero_id", perfil.id)
-      .in("estado", VISIBLES)
-      .order("inicio_min");
-    if (err) {
-      setError("No pudimos cargar tu agenda. Revisa tu conexión.");
-      return;
-    }
-    setError("");
-    setCitas((data ?? []) as Cita[]);
-  }, [fecha, perfil]);
-
-  useEffect(() => {
-    setCitas(null);
-    void cargar();
-  }, [cargar]);
-
-  // En vivo: cuando el dueño aprueba una hora, aparece sola.
-  useEffect(() => {
-    const canal = supabase
-      .channel("agenda-barbero")
-      .on("postgres_changes", { event: "*", schema: "public", table: "citas" }, () => void cargar())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(canal);
-    };
-  }, [cargar]);
+  const error = consulta.isError ? "No pudimos cargar tu agenda. Revisa tu conexión." : "";
 
   // La línea roja de "ahora" se mueve cada minuto.
   useEffect(() => {
@@ -84,7 +43,7 @@ export default function Agenda() {
     }
     setSel(null);
     avisar(mensaje);
-    void cargar();
+    void refrescar("citas");
   };
 
   const desde = Math.floor(horario.apertura / 60) * 60;
@@ -112,6 +71,7 @@ export default function Agenda() {
         </p>
       )}
 
+      {!citas && !error && <Silueta filas={1} alto={40} />}
       <div className="grilla" style={{ height: (hasta - desde) / 60 * PX_HORA }}>
         {horas.map((m) => (
           <div key={m} className="grilla-hora" style={{ top: y(m) }}>

@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { exigir, refrescar } from "./consultas";
 import { supabase } from "./supabase";
 
 export type MiPerfil = {
@@ -16,39 +17,28 @@ export type MiPerfil = {
   completo?: boolean;
 };
 
-const EVENTO = "fs-perfil-cambio";
-
 /** Dirección pública de una foto guardada en el bucket «avatares». */
-export function urlFoto(path: string | null | undefined, version?: number): string | null {
+export function urlFoto(path: string | null | undefined): string | null {
   if (!path) return null;
-  const base = supabase.storage.from("avatares").getPublicUrl(path).data.publicUrl;
-  return version ? `${base}?v=${version}` : base;
+  // Cada foto nueva se guarda con otro nombre, así que la dirección no necesita nada más y el navegador la recuerda.
+  return supabase.storage.from("avatares").getPublicUrl(path).data.publicUrl;
 }
+
+export const qMiPerfil = {
+  queryKey: ["perfil"],
+  queryFn: async () => (await exigir<MiPerfil | null>(supabase.rpc("mi_perfil_datos"))) ?? null,
+  staleTime: 60_000,
+};
 
 /** Mis datos personales (dueño, barbero o superadmin). Se actualiza solo al guardar. */
 export function useMiPerfil(activo = true) {
-  const [datos, setDatos] = useState<MiPerfil | null>(null);
-  const [version, setVersion] = useState(0);
-
-  const cargar = useCallback(async () => {
-    const { data } = await supabase.rpc("mi_perfil_datos");
-    setDatos((data as MiPerfil | null) ?? null);
-    setVersion(Date.now());
-  }, []);
-
-  useEffect(() => {
-    if (!activo) return;
-    void cargar();
-    const alCambiar = () => void cargar();
-    window.addEventListener(EVENTO, alCambiar);
-    return () => window.removeEventListener(EVENTO, alCambiar);
-  }, [activo, cargar]);
-
-  return { datos, version, foto: urlFoto(datos?.avatar_path, version) };
+  const datos = useQuery({ ...qMiPerfil, enabled: activo }).data ?? null;
+  return { datos, foto: urlFoto(datos?.avatar_path) };
 }
 
+/** Mi nombre y mi foto también salen en la lista del equipo. */
 export function avisarCambioPerfil() {
-  window.dispatchEvent(new Event(EVENTO));
+  void refrescar("perfil", "equipo");
 }
 
 export async function guardarDatos(d: { nombre: string; apellidos: string; telefono: string; edad: number | null }) {
@@ -77,16 +67,16 @@ export async function guardarDatosCompletos(d: { nombre: string; apellidos: stri
   avisarCambioPerfil();
 }
 
-/** Achica la foto a un cuadrado de 512 px (JPG) para que pese poco. */
+/** Achica la foto a un cuadrado de 320 px (JPG): la más grande se ve a 96 px, así que sobra y pesa poco. */
 async function achicar(archivo: File): Promise<Blob> {
   const bmp = await createImageBitmap(archivo);
   const lado = Math.min(bmp.width, bmp.height);
   const lienzo = document.createElement("canvas");
-  lienzo.width = lienzo.height = 512;
+  lienzo.width = lienzo.height = 320;
   const ctx = lienzo.getContext("2d");
   if (!ctx) throw new Error("No se pudo preparar la foto");
-  ctx.drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 512, 512);
-  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error("No se pudo leer la foto"))), "image/jpeg", 0.85));
+  ctx.drawImage(bmp, (bmp.width - lado) / 2, (bmp.height - lado) / 2, lado, lado, 0, 0, 320, 320);
+  return new Promise((ok, mal) => lienzo.toBlob((b) => (b ? ok(b) : mal(new Error("No se pudo leer la foto"))), "image/jpeg", 0.82));
 }
 
 export async function subirFoto(archivo: File, anterior: string | null) {

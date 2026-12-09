@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { exigir } from "./consultas";
 import type { CSSProperties } from "react";
 import { useParams } from "react-router-dom";
 import { configurado, supabase } from "./supabase";
@@ -84,40 +85,27 @@ export function useRutas() {
 
 export type EstadoPublico = "cargando" | "ok" | "no_existe" | "error";
 
-const cache = new Map<string, DatosPublicos>();
-
 /** Datos públicos de la barbería (nombre, horario, servicios y si está recibiendo reservas). */
 export function useBarberiaPublica(): { datos: DatosPublicos | null; estado: EstadoPublico; aj: AjustesPublicos } {
   const slug = useSlug();
-  const [datos, setDatos] = useState<DatosPublicos | null>(cache.get(slug) ?? null);
-  const [estado, setEstado] = useState<EstadoPublico>(cache.has(slug) ? "ok" : "cargando");
-
-  useEffect(() => {
-    const previo = cache.get(slug) ?? null;
-    setDatos(previo);
-    setEstado(previo ? "ok" : "cargando");
-    if (!slug) {
-      setEstado("no_existe");
-      return;
-    }
-    if (!configurado) {
-      setEstado("error");
-      return;
-    }
-    let vivo = true;
-    supabase.rpc("datos_publicos", { p_slug: slug }).then(({ data, error }) => {
-      if (!vivo) return;
-      if (error) return setEstado((e) => (e === "ok" ? e : "error"));
-      if (!data) return setEstado("no_existe");
-      const d = data as DatosPublicos;
-      cache.set(slug, d);
-      setDatos(d);
-      setEstado("ok");
-    });
-    return () => {
-      vivo = false;
-    };
-  }, [slug]);
+  const consulta = useQuery({
+    queryKey: ["publico", slug, "datos"],
+    enabled: Boolean(slug) && configurado,
+    staleTime: 30_000,
+    queryFn: async () => (await exigir<DatosPublicos | null>(supabase.rpc("datos_publicos", { p_slug: slug }))) ?? null,
+  });
+  const datos = consulta.data ?? null;
+  const estado: EstadoPublico = !slug
+    ? "no_existe"
+    : !configurado
+      ? "error"
+      : datos
+        ? "ok"
+        : consulta.data === null
+          ? "no_existe"
+          : consulta.isError
+            ? "error"
+            : "cargando";
 
   return { datos, estado, aj: datos ?? AJUSTES_BASE };
 }

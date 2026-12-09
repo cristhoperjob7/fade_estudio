@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qServicios, refrescar } from "../lib/consultas";
+import Silueta from "./Silueta";
 import type { FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { clp } from "../lib/dinero";
@@ -21,19 +24,10 @@ const DIAS = [
 
 /** Tarjeta de Ajustes: servicios, precios y ofertas por día. */
 export default function ServiciosEditor() {
-  const [lista, setLista] = useState<Servicio[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qServicios);
+  const lista = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar los servicios." : "";
   const [editando, setEditando] = useState<Servicio | "nuevo" | null>(null);
-
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.from("servicios").select("*").order("orden").order("precio");
-    if (err) return setError("No pudimos cargar los servicios.");
-    setError("");
-    setLista((data ?? []) as Servicio[]);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
 
   return (
     <div className="tarjeta">
@@ -43,6 +37,7 @@ export default function ServiciosEditor() {
           {error}
         </p>
       )}
+      {!lista && !error && <Silueta filas={3} alto={56} />}
       <ul className="lista">
         {(lista ?? []).map((s) => (
           <li key={s.id}>
@@ -71,7 +66,7 @@ export default function ServiciosEditor() {
           onCerrar={() => setEditando(null)}
           onListo={() => {
             setEditando(null);
-            void cargar();
+            void refrescar("barberia", "publico");
           }}
         />
       )}

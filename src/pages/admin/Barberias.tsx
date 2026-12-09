@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { consultas, exigir, qAdminBarberias, qAdminPagos, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import type { FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
@@ -7,7 +10,7 @@ import { aSlug, diasHasta, estadoSuscripcion, fechaMes } from "../../lib/admin";
 import { claveAleatoria, llamarFuncion } from "../../lib/equipo";
 import { hoyChile } from "../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
-import type { BarberiaAdmin, PagoSuscripcion, Plan } from "../../lib/types";
+import type { BarberiaAdmin, Plan } from "../../lib/types";
 import { PLAN_LABEL } from "../../lib/types";
 import { DIAS_PRUEBA, usePlanes } from "../../lib/planes";
 import type { Solicitud } from "./Solicitudes";
@@ -23,8 +26,9 @@ type Filtro = "todas" | "recientes" | "vencer";
 
 export default function Barberias() {
   const [q, setQ] = useSearchParams();
-  const [lista, setLista] = useState<BarberiaAdmin[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qAdminBarberias);
+  const lista = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar las barberías. Revisa que paso17-ubicacion-solicitudes.sql esté ejecutado." : "";
   const [nueva, setNueva] = useState(false);
   const [desdeSolicitud, setDesdeSolicitud] = useState<Solicitud | null>(null);
   const [buscar, setBuscar] = useState("");
@@ -41,15 +45,7 @@ export default function Barberias() {
     nav(ubicacion.pathname, { replace: true, state: null }); // limpia el estado para no reabrir al volver
   }, [ubicacion.state, ubicacion.pathname, nav]);
 
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.rpc("admin_barberias");
-    if (err) return setError("No pudimos cargar las barberías. Revisa que paso17-ubicacion-solicitudes.sql esté ejecutado.");
-    setError("");
-    setLista((data ?? []) as BarberiaAdmin[]);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const cargar = () => refrescar("admin", "publico");
 
   const abierta = lista?.find((b) => b.id === q.get("id")) ?? null;
   const cerrar = () => setQ({}, { replace: true });
@@ -123,6 +119,7 @@ export default function Barberias() {
         />
       </div>
 
+      {!lista && !error && <Silueta filas={5} alto={60} />}
       {grupos.map(([comuna, items]) => (
         <section key={comuna || "sin"} className="barb-grupo">
           <h2 className="barb-comuna">
@@ -389,9 +386,18 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
   const e = estadoSuscripcion(b);
   const enlace = `${window.location.origin}/b/${b.slug}`;
   const [sec, setSec] = useState<Sec>("resumen");
-  const [pagos, setPagos] = useState<PagoSuscripcion[] | null>(null);
+  const pagos = useQuery(qAdminPagos(b.id)).data ?? null;
   const [plan, setPlan] = useState<Plan>(b.plan);
-  const [planSig, setPlanSig] = useState<Plan | null>(null);
+  const claveSig = ["admin", "barberia", b.id, "siguiente"];
+  const planSig =
+    useQuery({
+      queryKey: claveSig,
+      queryFn: async () => {
+        const { data, error: err } = await supabase.from("barberias").select("plan_siguiente").eq("id", b.id).maybeSingle();
+        return err ? null : ((data as { plan_siguiente: Plan | null } | null)?.plan_siguiente ?? null);
+      },
+    }).data ?? null;
+  const setPlanSig = (p: Plan | null) => consultas.setQueryData(claveSig, p);
   const [modo, setModo] = useState<ModoCambio | "">("");
   const [region, setRegion] = useState(b.region);
   const [comuna, setComuna] = useState(b.comuna);
@@ -427,24 +433,7 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
   const puedeProximo = diasQuedan > 0;
   const modoEf: ModoCambio = modo === "cobrar" && puedeCobrar ? "cobrar" : modo === "proximo" && puedeProximo ? "proximo" : modo === "gratis" ? "gratis" : puedeCobrar ? "cobrar" : "gratis";
 
-  const cargarPagos = useCallback(async () => {
-    const { data } = await supabase
-      .from("pagos_suscripcion")
-      .select("*")
-      .eq("barberia_id", b.id)
-      .order("fecha", { ascending: false })
-      .order("creado_en", { ascending: false })
-      .limit(12);
-    setPagos((data ?? []) as PagoSuscripcion[]);
-  }, [b.id]);
-  const cargarSiguiente = useCallback(async () => {
-    const { data, error: err } = await supabase.from("barberias").select("plan_siguiente").eq("id", b.id).maybeSingle();
-    setPlanSig(err ? null : ((data as { plan_siguiente: Plan | null } | null)?.plan_siguiente ?? null));
-  }, [b.id]);
-  useEffect(() => {
-    void cargarPagos();
-    void cargarSiguiente();
-  }, [cargarPagos, cargarSiguiente]);
+  const cargarPagos = () => consultas.invalidateQueries({ queryKey: qAdminPagos(b.id).queryKey });
 
   async function cobrar(meses: number, monto: number) {
     setOcupado(true);
@@ -913,18 +902,20 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
 
 function DescuentoBarberia({ b, onListo }: { b: BarberiaAdmin; onListo: () => void }) {
   const avisar = useToast();
-  const [d, setD] = useState<{ descuento_codigo: string | null; descuento_pct: number; descuento_meses: number } | null>(null);
   const [codigo, setCodigo] = useState("");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
 
-  const cargar = useCallback(async () => {
-    const { data } = await supabase.from("barberias").select("descuento_codigo,descuento_pct,descuento_meses").eq("id", b.id).maybeSingle();
-    setD(data as typeof d);
-  }, [b.id]);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const claveDesc = ["admin", "barberia", b.id, "descuento"];
+  const d =
+    useQuery({
+      queryKey: claveDesc,
+      queryFn: () =>
+        exigir<{ descuento_codigo: string | null; descuento_pct: number; descuento_meses: number } | null>(
+          supabase.from("barberias").select("descuento_codigo,descuento_pct,descuento_meses").eq("id", b.id).maybeSingle(),
+        ),
+    }).data ?? null;
+  const cargar = () => consultas.invalidateQueries({ queryKey: claveDesc });
 
   async function aplicar(c: string) {
     setOcupado(true);

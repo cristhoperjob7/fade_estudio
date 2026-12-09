@@ -20,7 +20,7 @@ export default function Avatar({
       {!sencillo && (rojo || plan !== "basico") && <svg className="corona" viewBox="0 0 18 12" aria-hidden="true">
         <path d="M1 11L0 2l5 4 4-6 4 6 5-4-1 9z" />
       </svg>}
-      {foto ? <img src={foto} alt="" draggable={false} /> : <span>{iniciales.slice(0, 2).toUpperCase()}</span>}
+      {foto ? <img src={foto} alt="" draggable={false} decoding="sync" /> : <span>{iniciales.slice(0, 2).toUpperCase()}</span>}
     </div>
   );
 }

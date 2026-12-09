@@ -1,29 +1,19 @@
-import { useCallback, useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAdminBarberias, qAdminIngresos } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import { Link } from "react-router-dom";
-import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { estadoSuscripcion, fechaMes } from "../../lib/admin";
-import type { BarberiaAdmin } from "../../lib/types";
 import { PLAN_LABEL } from "../../lib/types";
 
-type Mes = { mes: string; total: number; pagos: number };
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
 export default function Resumen() {
-  const [barberias, setBarberias] = useState<BarberiaAdmin[] | null>(null);
-  const [meses, setMeses] = useState<Mes[]>([]);
-  const [error, setError] = useState("");
-
-  const cargar = useCallback(async () => {
-    const [b, m] = await Promise.all([supabase.rpc("admin_barberias"), supabase.rpc("admin_ingresos_mensuales")]);
-    if (b.error || m.error) return setError("No pudimos cargar el resumen. Revisa tu conexión y que paso02-superadmin.sql esté ejecutado.");
-    setError("");
-    setBarberias((b.data ?? []) as BarberiaAdmin[]);
-    setMeses((m.data ?? []) as Mes[]);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const rB = useQuery(qAdminBarberias);
+  const rM = useQuery(qAdminIngresos);
+  const barberias = rB.data ?? null;
+  const meses = rM.data ?? [];
+  const error = rB.isError || rM.isError ? "No pudimos cargar el resumen. Revisa tu conexión y que paso02-superadmin.sql esté ejecutado." : "";
 
   const lista = barberias ?? [];
   const activas = lista.filter((b) => b.vigente);
@@ -46,6 +36,8 @@ export default function Resumen() {
           {error}
         </p>
       )}
+
+      {!barberias && !error && <Silueta filas={1} alto={90} />}
 
       <div className="kpis">
         <div className="kpi">

@@ -1,4 +1,7 @@
-import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAgenda, qAjustes, qEquipo, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
@@ -14,8 +17,6 @@ import Icon from "../../components/Icon";
 import SelectorDia from "../../components/SelectorDia";
 
 const PX_HORA = 84;
-const CAMPOS = "id,codigo,barbero_id,servicio_nombre,precio,fecha,inicio_min,dur_min,cliente_nombre,cliente_telefono,estado";
-const VISIBLES: EstadoCita[] = ["por_revisar", "confirmada", "atendida", "no_llego"];
 
 type Col = { id: string; nombre: string };
 type Vista = "lista" | "grilla";
@@ -34,13 +35,19 @@ export default function AgendaGeneral() {
   const avisar = useToast();
   const hoy = hoyChile();
   const [fecha, setFecha] = useState(hoy);
-  const [citas, setCitas] = useState<Cita[] | null>(null);
-  const [cols, setCols] = useState<Col[]>([]);
-  const [horario, setHorario] = useState({ nombre: "", apertura: 600, cierre: 1200 });
+  const consulta = useQuery(qAgenda(fecha));
+  const citas = consulta.data ?? null;
+  const equipo = useQuery(qEquipo).data;
+  const cols = useMemo<Col[]>(
+    () => (equipo ?? []).filter((p) => p.activo && p.atiende).sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((p) => ({ id: p.id, nombre: p.nombre })),
+    [equipo],
+  );
+  const aj = useQuery(qAjustes).data;
+  const horario = { nombre: aj?.nombre ?? "", apertura: aj?.hora_apertura ?? 600, cierre: aj?.hora_cierre ?? 1200 };
   const [sel, setSel] = useState<Cita | null>(null);
   const [filtro, setFiltro] = useState("");
   const [ahora, setAhora] = useState(minutosChile());
-  const [error, setError] = useState("");
+  const error = consulta.isError ? "No pudimos cargar la agenda. Revisa tu conexión." : "";
   const [vista, setVista] = useState<Vista>(vistaInicial);
   const color = useColoresBarberos();
 
@@ -48,46 +55,6 @@ export default function AgendaGeneral() {
     setVista(v);
     localStorage.setItem(CLAVE_VISTA, v);
   };
-
-  useEffect(() => {
-    supabase
-      .from("ajustes")
-      .select("nombre,hora_apertura,hora_cierre")
-      .maybeSingle()
-      .then(({ data }) => {
-        const d = data as { nombre: string; hora_apertura: number; hora_cierre: number } | null;
-        if (d) setHorario({ nombre: d.nombre, apertura: d.hora_apertura, cierre: d.hora_cierre });
-      });
-    supabase
-      .from("perfiles")
-      .select("id,nombre,rol,atiende,activo")
-      .eq("activo", true)
-      .eq("atiende", true)
-      .order("nombre")
-      .then(({ data }) => setCols(((data ?? []) as Col[]).map((p) => ({ id: p.id, nombre: p.nombre }))));
-  }, []);
-
-  const cargar = useCallback(async () => {
-    const { data, error: err } = await supabase.from("citas").select(CAMPOS).eq("fecha", fecha).in("estado", VISIBLES).order("inicio_min");
-    if (err) return setError("No pudimos cargar la agenda. Revisa tu conexión.");
-    setError("");
-    setCitas((data ?? []) as Cita[]);
-  }, [fecha]);
-
-  useEffect(() => {
-    setCitas(null);
-    void cargar();
-  }, [cargar]);
-
-  useEffect(() => {
-    const canal = supabase
-      .channel("agenda-general")
-      .on("postgres_changes", { event: "*", schema: "public", table: "citas" }, () => void cargar())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(canal);
-    };
-  }, [cargar]);
 
   useEffect(() => {
     const id = window.setInterval(() => setAhora(minutosChile()), 60_000);
@@ -99,7 +66,7 @@ export default function AgendaGeneral() {
     if (err || !data || data.length === 0) return avisar("No se pudo guardar el cambio.", "error");
     setSel(null);
     avisar(mensaje);
-    void cargar();
+    void refrescar("citas");
   };
 
   const lista = citas ?? [];
@@ -246,6 +213,7 @@ export default function AgendaGeneral() {
         </div>
       )}
 
+      {!citas && !error && vista === "lista" && <Silueta filas={4} />}
       {citas && listaVista.length === 0 && <div className="vacio">No hay citas para este día.</div>}
 
       {sel && (

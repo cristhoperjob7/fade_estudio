@@ -1,4 +1,6 @@
 import { useEffect, useRef, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { exigir } from "./consultas";
 import { configurado, supabase } from "./supabase";
 
 export type PlanClave = "basico" | "pro" | "vip";
@@ -14,21 +16,20 @@ export const PLANES_BASE: PlanPrecio[] = [
   { clave: "vip", nombre: "VIP", precio_mensual: 39990, precio_anual: 399900 },
 ];
 
+export const qPrecios = {
+  queryKey: ["plan", "precios"],
+  queryFn: async () => {
+    const data = await exigir<PlanPrecio[] | null>(supabase.rpc("planes_publicos"));
+    if (!Array.isArray(data)) throw new Error("Sin planes");
+    return data;
+  },
+  staleTime: 60_000,
+};
+
 /** Precios actuales de los planes (públicos). */
 export function usePlanes(): PlanPrecio[] {
-  const [planes, setPlanes] = useState<PlanPrecio[]>(PLANES_BASE);
-  useEffect(() => {
-    if (!configurado) return;
-    let vivo = true;
-    void supabase.rpc("planes_publicos").then(({ data, error }) => {
-      if (!vivo || error || !Array.isArray(data) || data.length === 0) return;
-      setPlanes(data as PlanPrecio[]);
-    });
-    return () => {
-      vivo = false;
-    };
-  }, []);
-  return planes;
+  const { data } = useQuery({ ...qPrecios, enabled: configurado });
+  return data?.length ? data : PLANES_BASE;
 }
 
 /** Cuántos meses se ahorra pagando el año completo (0 si no hay ahorro). */

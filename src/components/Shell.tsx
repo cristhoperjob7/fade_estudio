@@ -1,8 +1,9 @@
-import { useEffect, useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qAdminSolicitudes, qAjustes, qPendientes } from "../lib/consultas";
+import { useCitasEnVivo, usePrecarga } from "../lib/precarga";
 import type { CSSProperties } from "react";
 import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { supabase } from "../lib/supabase";
 import { ROL_LABEL } from "../lib/types";
 import Avatar, { iniciales } from "./Avatar";
 import { useMiPerfil } from "../lib/perfil";
@@ -25,59 +26,18 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const { perfil, esAdmin, barberia: infoBarberia, cerrarSesion } = useAuth();
   const navegar = useNavigate();
   const { pathname } = useLocation();
-  const [barberia, setBarberia] = useState("");
-  const [pendientes, setPendientes] = useState(0);
-  const [nuevas, setNuevas] = useState(0);
   const { datos: mio, foto } = useMiPerfil(Boolean(perfil || esAdmin));
 
-  useEffect(() => {
-    if (perfil?.rol !== "dueno") return;
-    supabase
-      .from("ajustes")
-      .select("nombre")
-      .maybeSingle()
-      .then(({ data }) => setBarberia((data as { nombre: string } | null)?.nombre ?? ""));
-  }, [perfil?.rol]);
-
-  // Contador de comprobantes por revisar (solo el dueño), en vivo.
-  useEffect(() => {
-    if (perfil?.rol !== "dueno") return;
-    const contar = () =>
-      supabase
-        .from("citas")
-        .select("id", { count: "exact", head: true })
-        .eq("estado", "por_revisar")
-        .then(({ count }) => setPendientes(count ?? 0));
-    void contar();
-    const canal = supabase
-      .channel("pendientes-dueno")
-      .on("postgres_changes", { event: "*", schema: "public", table: "citas" }, () => void contar())
-      .subscribe();
-    return () => {
-      void supabase.removeChannel(canal);
-    };
-  }, [perfil?.rol]);
-
+  const dueno = perfil?.rol === "dueno";
+  const barberia = useQuery({ ...qAjustes, enabled: dueno }).data?.nombre ?? "";
+  // Contador de comprobantes por revisar (solo el dueño).
+  const pendientes = useQuery({ ...qPendientes, enabled: dueno }).data ?? 0;
   // Superadmin: solicitudes nuevas (planes y cambios de plan). Se revisa cada 30 s y al volver a la pestaña.
-  useEffect(() => {
-    if (!esAdmin || perfil) return;
-    let vivo = true;
-    const contar = () =>
-      supabase.rpc("admin_solicitudes").then(({ data }) => {
-        if (vivo) setNuevas(((data ?? []) as { estado: string }[]).filter((x) => x.estado === "nueva").length);
-      });
-    void contar();
-    const id = window.setInterval(() => void contar(), 30_000);
-    const alVolver = () => document.visibilityState === "visible" && void contar();
-    document.addEventListener("visibilitychange", alVolver);
-    window.addEventListener("fs-solicitudes", alVolver);
-    return () => {
-      vivo = false;
-      window.clearInterval(id);
-      document.removeEventListener("visibilitychange", alVolver);
-      window.removeEventListener("fs-solicitudes", alVolver);
-    };
-  }, [esAdmin, perfil]);
+  const solicitudes = useQuery({ ...qAdminSolicitudes, enabled: esAdmin && !perfil, refetchInterval: 30_000 }).data;
+  const nuevas = (solicitudes ?? []).filter((x) => x.estado === "nueva").length;
+
+  useCitasEnVivo(Boolean(perfil));
+  usePrecarga(perfil, esAdmin);
 
   if (!perfil && !esAdmin) return null;
   const nombreMostrar = mio ? [mio.nombre, mio.apellidos].filter(Boolean).join(" ") : "";
@@ -188,7 +148,7 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
           {botones.map((p, i) => (
             <Link key={p.ruta} to={p.ruta} className={`bn-item${i === marcado ? " on" : ""}`} aria-current={i === marcado ? "page" : undefined}>
               {p.tu ? (
-                <span className="bn-yo">{foto ? <img src={foto} alt="" /> : ini.slice(0, 2).toUpperCase()}</span>
+                <span className="bn-yo">{foto ? <img src={foto} alt="" decoding="sync" /> : ini.slice(0, 2).toUpperCase()}</span>
               ) : (
                 <Icon nombre={p.icono} size={22} />
               )}

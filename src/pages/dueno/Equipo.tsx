@@ -1,4 +1,7 @@
-import { useCallback, useEffect, useState } from "react";
+import { useState } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
+import Silueta from "../../components/Silueta";
 import type { CSSProperties, FormEvent } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
@@ -16,47 +19,20 @@ import { useColoresBarberos } from "../../lib/colores";
 import { clp } from "../../lib/dinero";
 import { hoyChile } from "../../lib/fecha";
 
-type Cuentas = Record<string, { hoy: number; mes: number }>;
 
-const CAMPOS = "id,rol,nombre,apellidos,avatar_path,iniciales,correo,telefono,comision_pct,activo,atiende";
 
 export default function Equipo() {
   const { perfil: yo } = useAuth();
-  const [gente, setGente] = useState<Perfil[] | null>(null);
-  const [error, setError] = useState("");
+  const consulta = useQuery(qEquipo);
+  const gente = consulta.data ?? null;
+  const error = consulta.isError ? "No pudimos cargar el equipo. Revisa tu conexión." : "";
   const [nuevo, setNuevo] = useState(false);
   const [editar, setEditar] = useState<Perfil | null>(null);
-  const [cupo, setCupo] = useState<{ plan: string; limite: number | null; usados: number } | null>(null);
+  const cupo = useQuery(qCupo).data ?? null;
   const lleno = cupo?.limite != null && cupo.usados >= cupo.limite;
-  const [cuentas, setCuentas] = useState<Cuentas>({});
+  const cuentas = useQuery(qCuentas(hoyChile())).data;
   const color = useColoresBarberos();
-
-  const cargar = useCallback(async () => {
-    const rc = await supabase.rpc("cupo_equipo");
-    setCupo((rc.data as typeof cupo) ?? null);
-    const { data, error: err } = await supabase.from("perfiles").select(CAMPOS).order("rol").order("nombre");
-    if (err) return setError("No pudimos cargar el equipo. Revisa tu conexión.");
-    setError("");
-    setGente((data ?? []) as Perfil[]);
-    // Citas de hoy y ventas atendidas del mes, por barbero.
-    const hoy = hoyChile();
-    const { data: cs } = await supabase
-      .from("citas")
-      .select("barbero_id,fecha,estado,precio")
-      .gte("fecha", `${hoy.slice(0, 8)}01`)
-      .lte("fecha", hoy)
-      .in("estado", ["confirmada", "por_revisar", "atendida"]);
-    const c: Cuentas = {};
-    for (const x of (cs ?? []) as { barbero_id: string; fecha: string; estado: string; precio: number }[]) {
-      const k = (c[x.barbero_id] ??= { hoy: 0, mes: 0 });
-      if (x.fecha === hoy) k.hoy += 1;
-      if (x.estado === "atendida") k.mes += x.precio;
-    }
-    setCuentas(c);
-  }, []);
-  useEffect(() => {
-    void cargar();
-  }, [cargar]);
+  const cargar = () => void refrescar("equipo", "citas", "publico", "perfil");
 
   return (
     <>
@@ -75,7 +51,7 @@ export default function Equipo() {
         </p>
       )}
 
-      {cupo?.limite != null && !lleno && (
+      {gente && cupo?.limite != null && !lleno && (
         <div className="eq-cupo">
           <span>
             Barberos del plan <b className="num">{cupo.usados} de {cupo.limite}</b>
@@ -86,10 +62,12 @@ export default function Equipo() {
         </div>
       )}
 
+      {!gente && !error && <Silueta filas={3} alto={130} />}
+
       <ul className="eq-lista">
         {(gente ?? []).map((p) => {
           const atiende = p.rol === "barbero" || p.atiende;
-          const k = cuentas[p.id] ?? { hoy: 0, mes: 0 };
+          const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
             <li key={p.id}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
@@ -116,12 +94,12 @@ export default function Equipo() {
                     <span>
                       <small>Hoy</small>
                       <b className="num">
-                        {k.hoy} {k.hoy === 1 ? "cita" : "citas"}
+                        {cuentas ? `${k.hoy} ${k.hoy === 1 ? "cita" : "citas"}` : "—"}
                       </b>
                     </span>
                     <span>
                       <small>Ventas del mes</small>
-                      <b className="num">{clp(k.mes)}</b>
+                      <b className="num">{cuentas ? clp(k.mes) : "—"}</b>
                     </span>
                   </span>
                 )}
@@ -160,7 +138,7 @@ export default function Equipo() {
           onCerrar={() => setNuevo(false)}
           onListo={() => {
             setNuevo(false);
-            void cargar();
+            cargar();
           }}
         />
       )}
@@ -171,7 +149,7 @@ export default function Equipo() {
           onCerrar={() => setEditar(null)}
           onListo={() => {
             setEditar(null);
-            void cargar();
+            cargar();
           }}
         />
       )}
