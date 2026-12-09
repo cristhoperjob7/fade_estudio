@@ -3,13 +3,16 @@ import { useQuery } from "@tanstack/react-query";
 import type { FormEvent } from "react";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import PubNav from "../../components/PubNav";
-import { anotarListaEspera, cargarBarberos, cargarHoras, crearReserva, diasTexto, textoError } from "../../lib/reserva";
+import { anotarListaEspera, cargarBarberos, cargarHoras, crearReserva, diasTexto, textoError, ultimaCitaCliente } from "../../lib/reserva";
 import { useBarberiaPublica, useRutas, useSlug, useEsPlantilla, useTemaPublico } from "../../lib/publico";
 import NoEncontrada from "./NoEncontrada";
+import CampoWhatsapp from "../../components/CampoWhatsapp";
+import { urlFoto } from "../../lib/perfil";
 import { precioPara, esDiaPromo } from "../../lib/precios";
 import { clp } from "../../lib/dinero";
 import { fechaCorta, fechaLarga, hm, hoyChile, sumarDias } from "../../lib/fecha";
-import { enlaceWhatsapp, formatearTelefono, normalizarTelefono } from "../../lib/whatsapp";
+import { enlaceWhatsapp, normalizarTelefono } from "../../lib/whatsapp";
+import type { UltimaCita } from "../../lib/reserva";
 import type { Barbero, Servicio } from "../../lib/types";
 
 type Paso = "servicio" | "barbero" | "hora" | "datos";
@@ -53,6 +56,12 @@ export default function Reservar() {
   const [busqueda] = useSearchParams();
   const barberoPedido = busqueda.get("barbero");
   const servicioPedido = busqueda.get("servicio");
+  // «¿Eres cliente frecuente?»: solo si no llegó con un servicio o barbero ya elegido.
+  const [modo, setModo] = useState<"pregunta" | "telefono" | "resultado" | "listo">(servicioPedido || barberoPedido ? "listo" : "pregunta");
+  const [frecTel, setFrecTel] = useState("");
+  const [frecError, setFrecError] = useState("");
+  const [frecBuscando, setFrecBuscando] = useState(false);
+  const [ultima, setUltima] = useState<UltimaCita | null>(null);
   useEffect(() => {
     if (rBarberos.data?.length === 1) setBarbero(rBarberos.data[0].id);
     // «Reservar con Carlos» en la página Pro llega con ?barbero=<id>
@@ -100,6 +109,39 @@ export default function Reservar() {
     };
   }, [paso, fecha, servicio, barbero, recarga, barberos]);
 
+  const buscarFrecuente = async (ev: FormEvent) => {
+    ev.preventDefault();
+    if (!normalizarTelefono(frecTel)) return setFrecError("Escribe los 8 números de tu WhatsApp.");
+    setFrecBuscando(true);
+    setFrecError("");
+    try {
+      setUltima(await ultimaCitaCliente(slug, frecTel));
+      setModo("resultado");
+    } catch (err) {
+      setFrecError(textoError(err));
+    }
+    setFrecBuscando(false);
+  };
+  const ultimaServicio = ultima?.servicio_id ? servicios?.find((x) => x.id === ultima.servicio_id) ?? null : null;
+  const repetirUltima = () => {
+    const s = ultima?.servicio_id ? servicios?.find((x) => x.id === ultima.servicio_id) : null;
+    setTelefono(frecTel);
+    if (ultima?.nombre) setNombre(ultima.nombre);
+    if (s) {
+      setServicio(s);
+      if (ultima?.barbero_id && barberos?.some((b) => b.id === ultima.barbero_id)) setBarbero(ultima.barbero_id);
+      setPaso("hora");
+    }
+    setModo("listo");
+    window.scrollTo({ top: 0 });
+  };
+  const elegirOtra = () => {
+    setTelefono(frecTel);
+    if (ultima?.nombre) setNombre(ultima.nombre);
+    setModo("listo");
+    window.scrollTo({ top: 0 });
+  };
+
   const ir = (p: Paso) => {
     setError("");
     setPaso(p);
@@ -116,7 +158,7 @@ export default function Reservar() {
     if (!servicio || hora === null) return;
     setError("");
     if (nombre.trim().length < 2) return setError("Escribe tu nombre.");
-    if (!normalizarTelefono(telefono)) return setError("Escribe un WhatsApp válido, por ejemplo +56 9 1234 5678.");
+    if (!normalizarTelefono(telefono)) return setError("Escribe los 8 números de tu WhatsApp, por ejemplo 1234 5678.");
     setEnviando(true);
     try {
       const r = await crearReserva({ slug, servicio: servicio.id, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono });
@@ -169,6 +211,86 @@ export default function Reservar() {
             </a>
           </div>
         ) : (
+          modo !== "listo" ? (
+            <>
+              {modo === "pregunta" && (
+                <>
+                  <h1 className="pb-t1">¿Eres cliente frecuente?</h1>
+                  <p className="pb-p">Si ya te atendimos antes, te ahorramos pasos y repites tu último servicio.</p>
+                  <div className="pb-opciones">
+                    <button type="button" className="pb-btn pb-btn-azul pb-ancho" onClick={() => setModo("telefono")}>
+                      Sí, ya vine antes
+                    </button>
+                    <button type="button" className="pb-btn pb-btn-borde pb-ancho" onClick={() => setModo("listo")}>
+                      No, es mi primera vez
+                    </button>
+                  </div>
+                </>
+              )}
+              {modo === "telefono" && (
+                <form className="pb-form" onSubmit={buscarFrecuente} noValidate>
+                  <h1 className="pb-t1">¿Con qué WhatsApp reservaste?</h1>
+                  <label className="pb-campo">
+                    Tu WhatsApp
+                    <CampoWhatsapp valor={frecTel} onCambio={setFrecTel} />
+                  </label>
+                  {frecError && (
+                    <p className="pb-error" role="alert">
+                      {frecError}
+                    </p>
+                  )}
+                  <button className="pb-btn pb-btn-azul pb-ancho" disabled={frecBuscando}>
+                    {frecBuscando ? "Buscando…" : "Buscar mi última cita"}
+                  </button>
+                  <button type="button" className="pb-btn pb-btn-borde pb-ancho" onClick={() => setModo("pregunta")}>
+                    Atrás
+                  </button>
+                </form>
+              )}
+              {modo === "resultado" && (
+                <>
+                  {ultima ? (
+                    <>
+                      <h1 className="pb-t1">Hola de nuevo, {ultima.nombre}</h1>
+                      <div className="pm-card">
+                        <span className="pm-foto">
+                          {urlFoto(ultima.barbero_foto) ? <img src={urlFoto(ultima.barbero_foto) ?? ""} alt="" /> : <b>{(ultima.barbero_nombre ?? "?").trim().charAt(0).toUpperCase()}</b>}
+                        </span>
+                        <span className="pm-datos">
+                          <small>Tu última vez</small>
+                          <b>{ultima.servicio_nombre}</b>
+                          <small>
+                            {ultima.barbero_nombre ? `con ${ultima.barbero_nombre}` : ""}
+                            {ultimaServicio ? `${ultima.barbero_nombre ? " · " : ""}${ultimaServicio.duracion_min} min` : ""}
+                          </small>
+                        </span>
+                        {ultimaServicio && <span className="pm-precio">{clp(precioPara(ultimaServicio, hoy))}</span>}
+                      </div>
+                      {ultima.servicio_id ? (
+                        <button type="button" className="pm-principal" onClick={repetirUltima}>
+                          <span>Repetir esta cita</span>
+                          <span aria-hidden="true">→</span>
+                        </button>
+                      ) : (
+                        <p className="pb-p">Ese servicio ya no está disponible, pero tus datos quedan listos.</p>
+                      )}
+                      <button type="button" className="pm-enlace" onClick={elegirOtra}>
+                        Elegir otra cosa
+                      </button>
+                    </>
+                  ) : (
+                    <>
+                      <h1 className="pb-t1">No encontramos citas con ese número</h1>
+                      <p className="pb-p">Puede que hayas reservado con otro WhatsApp. Reserva normalmente y quedarás registrado.</p>
+                      <button type="button" className="pb-btn pb-btn-azul pb-ancho" onClick={elegirOtra}>
+                        Reservar como cliente nuevo
+                      </button>
+                    </>
+                  )}
+                </>
+              )}
+            </>
+          ) : (
           <>
             <div className="pb-prog" aria-label={`Paso ${idx + 1} de ${pasos.length}`}>
               <span className="pb-prog-t">
@@ -178,7 +300,7 @@ export default function Reservar() {
                 <i style={{ width: `${((idx + 1) / pasos.length) * 100}%` }} />
               </div>
             </div>
-            <h1 className="pb-t1">{TITULO[paso]}</h1>
+            <h1 key={paso} className="pb-t1">{TITULO[paso]}</h1>
 
             {paso === "servicio" && (
               <ul className="pb-opciones">
@@ -277,7 +399,7 @@ export default function Reservar() {
                         </label>
                         <label className="pb-campo">
                           Tu celular
-                          <input type="tel" inputMode="tel" value={esperaTel} onChange={(ev) => setEsperaTel(ev.target.value)} autoComplete="tel" placeholder="9 1234 5678" />
+                          <CampoWhatsapp valor={esperaTel} onCambio={setEsperaTel} />
                         </label>
                         {esperaError && <span role="alert">{esperaError}</span>}
                         <button className="pb-btn pb-btn-azul" disabled={esperaOcupado}>
@@ -332,14 +454,7 @@ export default function Reservar() {
                 </label>
                 <label className="pb-campo">
                   Tu WhatsApp
-                  <input
-                    value={telefono}
-                    onChange={(e) => setTelefono(e.target.value)}
-                    inputMode="tel"
-                    autoComplete="tel"
-                    placeholder="+56 9 1234 5678"
-                    onBlur={() => normalizarTelefono(telefono) && setTelefono(formatearTelefono(telefono))}
-                  />
+                  <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
                   <small>Te avisamos por aquí cuando confirmemos tu hora.</small>
                 </label>
                 {error && (
@@ -388,6 +503,7 @@ export default function Reservar() {
               </div>
             )}
           </>
+          )
         )}
       </main>
       {datos?.plan === "basico" && <p className="pb-marca-fs">Hecho con Fade Studio</p>}

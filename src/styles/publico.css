@@ -386,3 +386,60 @@
 @keyframes pq-empuja { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
 @media (min-width: 720px) { .pq-fl-izq { left: -6px; } .pq-fl-der { right: -6px; } }
 @media (prefers-reduced-motion: reduce) { .pq-fl-der { animation: none; } .pq-fl { transition: none; } }
+
+/* Campo de WhatsApp con bandera y +56 9 fijos (pw-) */
+.pw-campo { display: flex; align-items: stretch; background: var(--s1); border: 1px solid var(--line); border-radius: 14px; min-height: 52px; overflow: hidden; }
+.pw-campo:focus-within { border-color: var(--gold); }
+.pw-prefijo { display: flex; align-items: center; gap: 8px; padding: 0 12px 0 14px; border-right: 1px solid var(--line); color: var(--tx); font-size: 17px; white-space: nowrap; }
+.pw-prefijo b { font-weight: 500; }
+.pw-bandera { border-radius: 3px; flex: none; box-shadow: 0 0 0 1px rgba(255, 255, 255, .15); }
+.pb-campo .pw-num { flex: 1; min-width: 0; border: 0; background: transparent; border-radius: 0; min-height: 0; padding: 14px; }
+.pb-campo .pw-num:focus { outline: none; }
+
+/* Cliente frecuente: tarjeta de su última cita (pm-) */
+.pm-card { display: flex; align-items: center; gap: 14px; padding: 16px; background: var(--s1); border: 1px solid var(--line); border-radius: 18px; }
+.pm-foto { flex: none; width: 64px; height: 64px; border-radius: 50%; border: 2px solid var(--gold); overflow: hidden; display: grid; place-items: center; background: #1c1f2b; animation: pm-pop .6s .12s cubic-bezier(.3, 1.5, .5, 1) both; }
+.pm-foto img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.pm-foto b { font-size: 24px; font-weight: 700; }
+.pm-datos { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.pm-datos small { color: var(--mut); font-size: 13px; }
+.pm-datos b { font-size: 19px; font-weight: 700; overflow-wrap: anywhere; }
+.pm-precio { color: var(--gold); font-size: 22px; font-weight: 700; white-space: nowrap; }
+.pm-principal { appearance: none; display: flex; align-items: center; justify-content: space-between; width: 100%; height: 64px; padding: 0 22px; border: 0; border-radius: 18px; background: var(--gold); color: var(--on-acento, #1a1405); font: inherit; font-size: 18px; font-weight: 700; cursor: pointer; transition: transform .12s, filter .15s; }
+.pm-principal span:last-child { font-size: 22px; transition: transform .2s; }
+.pm-principal:hover { filter: brightness(1.08); }
+.pm-principal:hover span:last-child { transform: translateX(4px); }
+.pm-principal:active { transform: scale(.97); }
+.pm-enlace { appearance: none; justify-self: center; background: none; border: 0; color: #7da2ff; font: inherit; font-size: 15px; text-decoration: underline; text-underline-offset: 4px; padding: 10px 14px; cursor: pointer; transition: opacity .15s, transform .12s; }
+.pm-enlace:active { transform: scale(.96); opacity: .8; }
+
+/* Microinteracciones de toda la reserva */
+.pb-flujo > * { animation: pm-entra .5s cubic-bezier(.22, 1, .36, 1) both; }
+.pb-flujo > *:nth-child(2) { animation-delay: .05s; }
+.pb-flujo > *:nth-child(3) { animation-delay: .1s; }
+.pb-flujo > *:nth-child(4) { animation-delay: .15s; }
+.pb-flujo > *:nth-child(n + 5) { animation-delay: .2s; }
+.pb-opciones > li { animation: pm-entra .45s cubic-bezier(.22, 1, .36, 1) both; }
+.pb-opciones > li:nth-child(2) { animation-delay: .06s; }
+.pb-opciones > li:nth-child(3) { animation-delay: .12s; }
+.pb-opciones > li:nth-child(4) { animation-delay: .18s; }
+.pb-opciones > li:nth-child(n + 5) { animation-delay: .24s; }
+.pb-prog-b i { transition: width .5s cubic-bezier(.22, 1, .36, 1); }
+.pb-btn, .pb-op, .pb-horas button, .pb-dias button { transition: transform .12s, border-color .2s, background-color .2s, filter .15s, box-shadow .2s; }
+.pb-btn:active:not(:disabled), .pb-op:active, .pb-horas button:active, .pb-dias button:active { transform: scale(.97); }
+.pb-op.on, .pb-horas button.on, .pb-dias button.on { animation: pm-pop .3s cubic-bezier(.3, 1.4, .5, 1); }
+.pb-campo input { transition: border-color .2s, box-shadow .2s; }
+.pb-campo input:focus, .pw-campo:focus-within { box-shadow: 0 0 0 4px rgba(224, 178, 74, .16); }
+.pw-campo { transition: border-color .2s, box-shadow .2s; }
+.pb-sello.ok { animation: pm-pop .6s cubic-bezier(.3, 1.5, .5, 1) both; }
+@keyframes pm-entra { from { opacity: 0; transform: translateY(14px); } }
+@keyframes pm-pop { from { transform: scale(.6); opacity: .4; } }
+@media (prefers-reduced-motion: reduce) {
+  .pb-flujo > *, .pb-opciones > li, .pm-foto, .pb-op.on, .pb-horas button.on, .pb-dias button.on, .pb-sello.ok { animation: none; }
+  .pb-btn, .pb-op, .pb-horas button, .pb-dias button, .pm-principal, .pm-enlace, .pb-prog-b i { transition: none; }
+}
+
+/* El color de los botones de «cliente frecuente» debe ganarle a «.pb button { color: inherit }»:
+   letras oscuras sobre el dorado y azul claro en el enlace. */
+.pb .pm-principal { color: #1a1405; }
+.pb .pm-enlace { color: #7da2ff; }

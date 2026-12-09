@@ -470,7 +470,10 @@ a.avatar-link:focus-visible { outline: 2px solid var(--blue); outline-offset: 6p
 .selector-semana button.on b { color: #fff; }
 .selector-semana button:focus-visible { outline: 2px solid var(--blue); outline-offset: 1px; }
 .selector-semana button i { display: none; }
-.selector-fecha { position: absolute; left: 0; bottom: 0; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.selector-mes-caja { position: relative; display: inline-flex; margin: 0 auto 0 -4px; }
+.selector-mes-caja .selector-mes { margin: 0; }
+.selector-fecha { position: absolute; inset: 0; width: 100%; height: 100%; margin: 0; padding: 0; opacity: 0; font-size: 16px; cursor: pointer; -webkit-appearance: none; appearance: none; }
+.selector-mes-caja:focus-within .selector-mes { outline: 2px solid var(--blue); outline-offset: 2px; }
 
 /* Filtro por barbero */
 .filtro-barberos { display: flex; gap: 6px; overflow-x: auto; margin: 4px -16px 10px; padding: 0 16px 4px; scrollbar-width: none; }

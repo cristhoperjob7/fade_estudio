@@ -1,4 +1,3 @@
-import { useRef } from "react";
 import { diaSemana, fechaLarga, hoyChile, sumarDias } from "../lib/fecha";
 import Icon from "./Icon";
 
@@ -16,42 +15,37 @@ export default function SelectorDia({ fecha, onCambiar }: { fecha: string; onCam
   const hoy = hoyChile();
   const lunes = lunesDe(fecha);
   const dias = Array.from({ length: 7 }, (_, i) => sumarDias(lunes, i));
-  const cal = useRef<HTMLInputElement>(null);
   const anio = fecha.slice(0, 4);
   const mes = `${MESES[Number(fecha.slice(5, 7)) - 1]}${anio !== hoy.slice(0, 4) ? ` ${anio}` : ""}`;
   const esMes = (f: string) => f.slice(0, 7);
 
-  const abrirCalendario = () => {
-    const el = cal.current;
-    if (!el) return;
-    if (typeof el.showPicker === "function") {
-      try {
-        el.showPicker();
-        return;
-      } catch {
-        /* sigue abajo */
-      }
+  // El campo de fecha va transparente ENCIMA del mes: en iPhone hay que tocar el campo de verdad para que
+  // se abra el calendario (abrirlo desde otro botón no funciona). En computador se abre con showPicker.
+  const abrirEnComputador = (el: HTMLInputElement) => {
+    try {
+      el.showPicker?.();
+    } catch {
+      /* en iPhone el toque ya abre el calendario */
     }
-    el.focus();
-    el.click();
   };
 
   return (
     <div className="selector-dia">
       <div className="selector-barra">
-        <button type="button" className="selector-mes" onClick={abrirCalendario} aria-label={`${fechaLarga(fecha)}. Elegir otra fecha`}>
-          <span>{mes}</span>
-          <Icon nombre="cal" size={17} />
-        </button>
-        <input
-          ref={cal}
-          type="date"
-          className="selector-fecha"
-          value={fecha}
-          tabIndex={-1}
-          aria-hidden="true"
-          onChange={(e) => e.target.value && onCambiar(e.target.value)}
-        />
+        <span className="selector-mes-caja">
+          <span className="selector-mes" aria-hidden="true">
+            <span>{mes}</span>
+            <Icon nombre="cal" size={17} />
+          </span>
+          <input
+            type="date"
+            className="selector-fecha"
+            value={fecha}
+            aria-label={`${fechaLarga(fecha)}. Elegir otra fecha`}
+            onClick={(e) => abrirEnComputador(e.currentTarget)}
+            onChange={(e) => e.target.value && onCambiar(e.target.value)}
+          />
+        </span>
         {fecha !== hoy && (
           <button type="button" className="selector-hoy" onClick={() => onCambiar(hoy)}>
             Hoy

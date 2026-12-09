@@ -44,9 +44,21 @@ export default function Espera() {
   });
 
   const refrescar = () => consultas.invalidateQueries({ queryKey: ["citas", "espera"] });
+  const enlaceReserva = (f: Fila) => `${window.location.origin}/b/${slug}/reservar${f.servicio_id ? `?servicio=${f.servicio_id}` : ""}`;
+  const mensajeDe = (f: Fila) =>
+    `Hola ${f.cliente_nombre.trim().split(" ")[0]}, se liberó una hora en ${barberia?.nombre ?? "la barbería"} para ${f.servicio_nombre} el ${fechaLarga(f.fecha)}. Puedes reservarla aquí antes de que se ocupe:
+${enlaceReserva(f)}`;
+  const pendientes = (filas ?? []).filter((f) => f.estado === "esperando");
   const avisada = async (f: Fila) => {
     await supabase.from("lista_espera").update({ estado: "avisada" }).eq("id", f.id);
     void refrescar();
+  };
+  // WhatsApp solo abre un chat por vez: cada toque avisa a la siguiente persona de la lista.
+  const avisarSiguiente = () => {
+    const f = pendientes[0];
+    if (!f) return;
+    window.open(enlaceWhatsapp(f.cliente_telefono, mensajeDe(f)), "_blank", "noopener");
+    void avisada(f);
   };
   const quitar = async (f: Fila) => {
     await supabase.from("lista_espera").update({ estado: "cerrada" }).eq("id", f.id);
@@ -56,7 +68,13 @@ export default function Espera() {
   return (
     <>
       <h1 className="titulo">Lista de espera</h1>
-      <p className="suave">Personas que quieren una hora en un día lleno. Cuando se libera una, aparece «Hay horas» y les avisas por WhatsApp.</p>
+      <p className="suave">Personas que quieren una hora en un día lleno. Cuando se libere una, avísales por WhatsApp con el mensaje ya escrito y el enlace para reservar.</p>
+      {pendientes.length > 0 && (
+        <button type="button" className="btn btn-primario btn-ancho" onClick={avisarSiguiente}>
+          <Icon nombre="whatsapp" size={18} /> {pendientes.length === 1 ? "Avisar que se liberó una hora" : `Avisar a todos (${pendientes.length}), uno por uno`}
+        </button>
+      )}
+      {pendientes.length > 1 && <p className="suave">WhatsApp abre un chat por vez: toca el botón de nuevo para avisar a la siguiente persona.</p>}
       {!filas && !lista.isError && <Silueta filas={3} alto={72} />}
       {lista.isError && <p className="aviso error">No pudimos cargar la lista. Revisa que paso33-confirmar-espera-reportes.sql esté ejecutado.</p>}
       {filas && filas.length === 0 && <div className="vacio">Nadie en espera por ahora.</div>}
@@ -65,7 +83,7 @@ export default function Espera() {
           {filas.map((f, i) => {
             const horas = libres[i]?.data ?? [];
             const hay = horas.length > 0;
-            const texto = `Hola ${f.cliente_nombre.trim().split(" ")[0]}, se liberó una hora en ${barberia?.nombre ?? "la barbería"} para ${f.servicio_nombre} el ${fechaLarga(f.fecha)} (${horas.slice(0, 4).map(hm).join(", ")}). Resérvala antes de que se ocupe:\n${window.location.origin}/b/${slug}/reservar${f.servicio_id ? `?servicio=${f.servicio_id}` : ""}`;
+            const texto = mensajeDe(f);
             return (
               <li key={f.id} className="fila">
                 <span className="fila-cuerpo">
@@ -76,9 +94,10 @@ export default function Espera() {
                   {hay && <small style={{ color: "#34d399" }}>Hay horas: {horas.slice(0, 4).map(hm).join(", ")}</small>}
                 </span>
                 <span style={{ display: "flex", gap: 8 }}>
-                  {hay && (
-                    <a className="btn btn-primario btn-chico" href={enlaceWhatsapp(f.cliente_telefono, texto)} target="_blank" rel="noreferrer" onClick={() => void avisada(f)}>
-                      <Icon nombre="whatsapp" size={16} /> {f.estado === "avisada" ? "Avisar otra vez" : "Avisar"}
+                  {f.estado === "avisada" && <span className="chip sus-ok">Avisada</span>}
+                  {(
+                    <a className={`btn ${hay || f.estado === "esperando" ? "btn-primario" : "btn-borde"} btn-chico`} href={enlaceWhatsapp(f.cliente_telefono, texto)} target="_blank" rel="noreferrer" onClick={() => void avisada(f)}>
+                      <Icon nombre="whatsapp" size={16} /> {f.estado === "avisada" ? "Otra vez" : "Avisar"}
                     </a>
                   )}
                   <button type="button" className="btn btn-borde btn-chico" aria-label="Quitar de la lista" onClick={() => void quitar(f)}>

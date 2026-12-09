@@ -135,6 +135,15 @@ export function diasTexto(dias: number[], corto = false): string {
 /** Hora desde "2026-11-17T20:00:00Z" hasta ahora, en segundos (nunca negativo). */
 export const segundosHasta = (iso: string) => Math.max(0, Math.floor((new Date(iso).getTime() - Date.now()) / 1000));
 
+export type UltimaCita = { nombre: string; servicio_nombre: string; servicio_id: string | null; barbero_id: string | null; barbero_nombre: string | null; barbero_foto?: string | null };
+
+/** Última cita atendida de un cliente (por WhatsApp), para ofrecerle repetirla. */
+export async function ultimaCitaCliente(slug: string, telefono: string): Promise<UltimaCita | null> {
+  const { data, error } = await supabase.rpc("ultima_cita_cliente", { p_slug: slug, p_telefono: telefono });
+  if (error) throw error;
+  return (data as UltimaCita | null) ?? null;
+}
+
 export async function confirmarAsistencia(codigo: string, token: string): Promise<void> {
   const { error } = await supabase.rpc("confirmar_asistencia", { p_codigo: codigo, p_token: token });
   if (error) throw error;
