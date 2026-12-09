@@ -34,14 +34,14 @@ export default function Reservar() {
   const barberos: Barbero[] | null = rBarberos.data ?? null;
   const [falla, setFalla] = useState("");
 
-  const [servicio, setServicio] = useState<Servicio | null>(null);
+  const [servicioElegido, setServicio] = useState<Servicio | null>(null);
   const [barbero, setBarbero] = useState<string | null>(null); // null = cualquiera
   const [fecha, setFecha] = useState(hoy);
   const [horas, setHoras] = useState<number[] | null>(null);
   const [hora, setHora] = useState<number | null>(null);
   const [nombre, setNombre] = useState("");
   const [telefono, setTelefono] = useState("");
-  const [paso, setPaso] = useState<Paso>("servicio");
+  const [pasoElegido, setPaso] = useState<Paso | null>(null);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
 
@@ -69,12 +69,9 @@ export default function Reservar() {
     () => [...(servicioFijo ? [] : ["servicio" as const]), ...(hayVariosBarberos && !barberoFijo ? ["barbero" as const] : []), "hora", "datos"],
     [servicioFijo, hayVariosBarberos, barberoFijo],
   );
-  useEffect(() => {
-    if (servicioFijo && !servicio) setServicio(servicioFijo);
-  }, [servicioFijo, servicio]);
-  useEffect(() => {
-    if (!pasos.includes(paso)) setPaso(pasos[0]);
-  }, [pasos, paso]);
+  // Todo se calcula al dibujar (sin efectos): así no se alcanza a ver un paso que se salta.
+  const servicio = servicioElegido ?? servicioFijo;
+  const paso: Paso = pasoElegido && pasos.includes(pasoElegido) ? pasoElegido : pasos[0];
   const idx = Math.max(0, pasos.indexOf(paso));
 
   const dias = useMemo(() => Array.from({ length: aj.dias_agenda + 1 }, (_, i) => sumarDias(hoy, i)), [aj.dias_agenda, hoy]);
@@ -82,7 +79,7 @@ export default function Reservar() {
   const [recarga, setRecarga] = useState(0);
 
   useEffect(() => {
-    if (paso !== "hora" || !servicio) return;
+    if (paso !== "hora" || !servicio || barberos === null) return;
     let vivo = true;
     setHoras(null);
     setHora(null);
@@ -96,7 +93,7 @@ export default function Reservar() {
     return () => {
       vivo = false;
     };
-  }, [paso, fecha, servicio, barbero, recarga]);
+  }, [paso, fecha, servicio, barbero, recarga, barberos]);
 
   const ir = (p: Paso) => {
     setError("");
