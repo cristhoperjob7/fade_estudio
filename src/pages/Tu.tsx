@@ -28,7 +28,8 @@ export default function Tu() {
   const plan = barberia?.plan ?? "basico";
   const nombre = datos ? [datos.nombre, datos.apellidos].filter(Boolean).join(" ") : perfil?.nombre ?? "";
   const titulo = dueno ? barberia?.nombre || nombre : nombre || "Fade Studio";
-  const rol = rojo ? "Superadmin" : dueno ? "Dueño" : "Barbero";
+  const ella = datos?.sexo === "femenino";
+  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : "Dueño") : ella ? "Barbera" : "Barbero";
   const enlace = barberia ? `${window.location.origin}/b/${barberia.slug}` : "";
 
   const fila = (s: SeccionTu, detalle?: ReactNode) => (
@@ -62,7 +63,7 @@ export default function Tu() {
         <h1 className="tu-nombre">{titulo}</h1>
         <p className="tu-rol">
           {dueno && nombre && nombre !== titulo ? `${nombre} · ` : ""}
-          {rol}
+          <span className={rojo ? "rol-rojo" : `rol-${plan}`}>{rol}</span>
           {dueno && <b className={`tu-plan tu-plan-${plan}`}>{PLAN_LABEL[plan]}</b>}
         </p>
         <div className="tu-acciones">

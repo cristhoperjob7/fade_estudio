@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { consultas, exigir, qAdminBarberias, qAdminPagos, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
-import type { FormEvent } from "react";
+import type { CSSProperties, FormEvent } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router-dom";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
@@ -30,6 +30,7 @@ export default function Barberias() {
   const lista = consulta.data ?? null;
   const error = consulta.isError ? "No pudimos cargar las barberías. Revisa que paso17-ubicacion-solicitudes.sql esté ejecutado." : "";
   const [nueva, setNueva] = useState(false);
+  const [origen, setOrigen] = useState({ x: window.innerWidth / 2, y: window.innerHeight - 60 });
   const [desdeSolicitud, setDesdeSolicitud] = useState<Solicitud | null>(null);
   const [buscar, setBuscar] = useState("");
   const [filtro, setFiltro] = useState<Filtro>("todas");
@@ -151,7 +152,12 @@ export default function Barberias() {
       ))}
       {lista && grupos.length === 0 && <div className="vacio">{total === 0 ? "Aún no tienes barberías. Crea la primera." : "Ninguna barbería coincide con la búsqueda."}</div>}
 
-      <button className="btn btn-primario btn-ancho" style={{ marginTop: 18 }} onClick={() => setNueva(true)}>
+      <button className="btn btn-primario btn-ancho" style={{ marginTop: 18 }} onClick={(e) => {
+          const r = e.currentTarget.getBoundingClientRect();
+          setOrigen({ x: r.left + r.width / 2, y: r.top + r.height / 2 });
+          setNueva(true);
+        }}
+      >
         <Icon nombre="shop" size={20} />
         Nueva barbería
       </button>
@@ -159,6 +165,7 @@ export default function Barberias() {
       {nueva && (
         <Nueva
           inicial={desdeSolicitud}
+          origen={origen}
           onCerrar={() => {
             setNueva(false);
             setDesdeSolicitud(null);
@@ -176,11 +183,18 @@ export default function Barberias() {
 
 /* ---------------------------------------------------------------- nueva */
 
-function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: () => void; inicial: Solicitud | null }) {
+const TOTAL_NUEVA = 5;
+const sinAnimar = () => window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+/** Nueva barbería paso a paso, a pantalla completa en azul. Se abre creciendo desde el botón. */
+function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; onListo: () => void; inicial: Solicitud | null; origen: { x: number; y: number } }) {
   const avisar = useToast();
   const planes = usePlanes();
   const precioDe = (p: Plan) => planes.find((x) => x.clave === p)?.precio_mensual ?? 0;
   const hoy = hoyChile();
+  const [paso, setPaso] = useState(1);
+  const [dir, setDir] = useState<"adelante" | "atras">("adelante");
+  const [saliendo, setSaliendo] = useState(false);
   const [nombre, setNombre] = useState(inicial?.nombre_barberia ?? "");
   const [slug, setSlug] = useState(inicial ? aSlug(inicial.nombre_barberia) : "");
   const [slugEditado, setSlugEditado] = useState(false);
@@ -194,6 +208,9 @@ function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: 
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [creada, setCreada] = useState<string | null>(null);
+  const [copiado, setCopiado] = useState(false);
+  const raiz = useRef<HTMLDivElement>(null);
+  const foco = useRef<HTMLInputElement>(null);
 
   const vence = (() => {
     const n = Math.max(0, Math.round(Number(prueba) || 0));
@@ -202,8 +219,51 @@ function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: 
     return d.toISOString().slice(0, 10);
   })();
 
-  const crear = async (e: FormEvent) => {
-    e.preventDefault();
+  const salir = () => {
+    const fin = creada ? onListo : onCerrar;
+    if (sinAnimar()) return fin();
+    setSaliendo(true);
+    window.setTimeout(fin, 330);
+  };
+  const salirRef = useRef(salir);
+  salirRef.current = salir;
+
+  useEffect(() => {
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && salirRef.current();
+    window.addEventListener("keydown", tecla);
+    return () => window.removeEventListener("keydown", tecla);
+  }, []);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    const el = raiz.current;
+    if (!vv || !el) return;
+    const ajustar = () => {
+      el.style.height = `${vv.height}px`;
+      el.style.top = `${vv.offsetTop}px`;
+    };
+    vv.addEventListener("resize", ajustar);
+    vv.addEventListener("scroll", ajustar);
+    return () => {
+      vv.removeEventListener("resize", ajustar);
+      vv.removeEventListener("scroll", ajustar);
+    };
+  }, []);
+
+  useEffect(() => {
+    const t = window.setTimeout(() => foco.current?.focus({ preventScroll: true }), paso === 1 ? 520 : 300);
+    return () => window.clearTimeout(t);
+  }, [paso]);
+
+  const validar = (): string => {
+    if (paso === 1 && (nombre.trim().length < 2 || slug.length < 3)) return "Escribe el nombre (la dirección web necesita al menos 3 letras).";
+    if (paso === 2 && !(Number(prueba) >= 0 && prueba !== "")) return "Escribe los días de prueba (0 si no hay).";
+    if (paso === 4 && (dueno.trim().length < 2 || !/^\S+@\S+\.\S+$/.test(correo.trim()))) return "Escribe el nombre y un correo válido del dueño.";
+    if (paso === 5 && clave.length < 8) return "La clave debe tener al menos 8 caracteres.";
+    return "";
+  };
+
+  const crear = async () => {
     setOcupado(true);
     setError("");
     const motivo = await llamarFuncion("superadmin", {
@@ -214,7 +274,7 @@ function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: 
       precio_mensual: precioDe(plan),
       vence_el: vence,
       dueno_nombre: dueno,
-      dueno_correo: correo,
+      dueno_correo: correo.trim(),
       clave,
     });
     setOcupado(false);
@@ -241,122 +301,215 @@ function Nueva({ onCerrar, onListo, inicial }: { onCerrar: () => void; onListo: 
     setCreada(slug);
   };
 
-  if (creada) {
-    const enlace = `${window.location.origin}/b/${creada}`;
-    return (
-      <Hoja titulo="Barbería creada" onCerrar={onListo}>
-        <p className="suave">Entrégale estos datos al dueño. La clave no se vuelve a mostrar.</p>
-        <div className="datos">
-          <div>
-            <span>Entra en</span>
-            <b>{window.location.origin}/login</b>
-          </div>
-          <div>
-            <span>Correo</span>
-            <b>{correo.toLowerCase()}</b>
-          </div>
-          <div>
-            <span>Clave</span>
-            <b className="num">{clave}</b>
-          </div>
-          <div>
-            <span>Página de reservas</span>
-            <b>{enlace}</b>
-          </div>
-          <div>
-            <span>Prueba hasta</span>
-            <b>{fechaMes(vence)}</b>
-          </div>
-        </div>
-        <p className="suave">Pídele que entre a Ajustes y complete WhatsApp, datos de transferencia, servicios y su equipo.</p>
-        <button className="btn btn-primario" style={{ marginTop: 14 }} onClick={onListo}>
-          Listo
-        </button>
-      </Hoja>
-    );
-  }
+  const siguiente = (e: FormEvent) => {
+    e.preventDefault();
+    const motivo = validar();
+    if (motivo) return setError(motivo);
+    setError("");
+    if (paso < TOTAL_NUEVA) {
+      setDir("adelante");
+      setPaso(paso + 1);
+    } else void crear();
+  };
+
+  const atras = () => {
+    setError("");
+    setDir("atras");
+    setPaso((p) => Math.max(1, p - 1));
+  };
+
+  const copiar = () => {
+    void navigator.clipboard?.writeText(clave).then(() => {
+      setCopiado(true);
+      window.setTimeout(() => setCopiado(false), 1600);
+    });
+  };
+
+  const enlace = `${window.location.origin}/b/${creada ?? slug}`;
+  const primero = dueno.trim().split(" ")[0] || "";
+  const mensaje = `Hola ${primero}, ya está lista ${nombre}.\nEntra en ${window.location.origin}/login\nCorreo: ${correo.trim().toLowerCase()}\nClave: ${clave}\nTu página de reservas: ${enlace}`;
 
   return (
-    <Hoja titulo="Nueva barbería" onCerrar={onCerrar}>
-      <form className="form-hoja" onSubmit={crear}>
-        <label className="campo">
-          <span>Nombre de la barbería</span>
-          <input
-            value={nombre}
-            required
-            maxLength={80}
-            onChange={(e) => {
-              setNombre(e.target.value);
-              if (!slugEditado) setSlug(aSlug(e.target.value));
-            }}
-          />
-        </label>
-        <label className="campo">
-          <span>Dirección web</span>
-          <input
-            value={slug}
-            required
-            minLength={3}
-            maxLength={40}
-            onChange={(e) => {
-              setSlugEditado(true);
-              setSlug(aSlug(e.target.value));
-            }}
-          />
-          <small>{window.location.origin}/b/{slug || "..."}</small>
-        </label>
-        <div className="fila-dos">
-          <div className="campo">
-            <span>Plan</span>
-            <Selector
-              etiqueta="Plan"
-              valor={plan}
-              onCambio={(v) => setPlan(v as Plan)}
-              opciones={[
-                { valor: "basico", etiqueta: "Básico" },
-                { valor: "pro", etiqueta: "Pro" },
-                { valor: "vip", etiqueta: "VIP" },
-              ]}
-            />
-          </div>
-          <div className="campo">
-            <span>Precio al mes</span>
-            <b style={{ minHeight: 48, display: "flex", alignItems: "center" }}>{clp(precioDe(plan))}</b>
-            <small>Es el precio del plan, igual para todos.</small>
-          </div>
-        </div>
-        <label className="campo">
-          <span>Días de prueba gratis</span>
-          <input type="number" inputMode="numeric" min={0} max={365} value={prueba} onChange={(e) => setPrueba(e.target.value)} />
-          <small>Vence el {fechaMes(vence)}. Después se bloquea hasta que registres un pago.</small>
-        </label>
-        <SelectorComuna region={region} comuna={comuna} onCambio={(r, c) => { setRegion(r); setComuna(c); }} />
-        <div className="sep" />
-        <label className="campo">
-          <span>Nombre del dueño</span>
-          <input value={dueno} onChange={(e) => setDueno(e.target.value)} required maxLength={60} autoComplete="off" />
-        </label>
-        <label className="campo">
-          <span>Correo del dueño (con este entra)</span>
-          <input type="email" value={correo} onChange={(e) => setCorreo(e.target.value)} required autoComplete="off" />
-        </label>
-        <label className="campo">
-          <span>Clave inicial</span>
-          <input value={clave} onChange={(e) => setClave(e.target.value)} required minLength={8} autoComplete="off" />
-        </label>
-        <button type="button" className="btn btn-borde btn-chico" onClick={() => setClave(claveAleatoria())}>
-          Generar otra clave
-        </button>
-        {error && (
-          <p className="aviso error" role="alert">
-            {error}
-          </p>
+    <div
+      className={`as${saliendo ? " saliendo" : ""}`}
+      ref={raiz}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Nueva barbería"
+      style={{ "--x": `${origen.x}px`, "--y": `${origen.y}px` } as CSSProperties}
+    >
+      <div className="as-in">
+        <header className="as-cab">
+          <button type="button" className="as-ic" aria-label="Atrás" onClick={atras} style={{ visibility: paso > 1 && !creada ? "visible" : "hidden" }}>
+            <Icon nombre="back" size={22} />
+          </button>
+          {!creada && (
+            <span className="as-cuenta">
+              Paso {paso} de {TOTAL_NUEVA}
+            </span>
+          )}
+          <button type="button" className="as-ic" aria-label="Cerrar" onClick={salir}>
+            <Icon nombre="close" size={22} />
+          </button>
+        </header>
+
+        {creada ? (
+          <>
+            <div className="as-cuerpo">
+              <div className="as-paso adelante as-fin">
+                <div className="as-ok">
+                  <Icon nombre="check" size={46} />
+                </div>
+                <h1 className="as-tit">{nombre} está lista</h1>
+                <p className="as-pista">Entrégale estos datos al dueño. La clave no se vuelve a mostrar.</p>
+                <div className="as-datos">
+                  <small>Entra en</small>
+                  <b>{window.location.origin}/login</b>
+                  <small>Correo</small>
+                  <b>{correo.trim().toLowerCase()}</b>
+                  <small>Clave inicial</small>
+                  <b className="num as-clave-fin">{clave}</b>
+                  <small>Página de reservas</small>
+                  <b>{enlace}</b>
+                  <small>Prueba hasta</small>
+                  <b>{fechaMes(vence)}</b>
+                </div>
+              </div>
+            </div>
+            <div className="as-pie">
+              {inicial?.telefono && (
+                <a className="as-sig" href={enlaceWhatsapp(inicial.telefono, mensaje)} target="_blank" rel="noreferrer">
+                  Enviar por WhatsApp
+                </a>
+              )}
+              <button type="button" className={inicial?.telefono ? "as-lis" : "as-sig"} onClick={salir}>
+                Listo
+              </button>
+            </div>
+          </>
+        ) : (
+          <form onSubmit={siguiente} noValidate className="as-form">
+            <div className="as-barra" aria-hidden="true">
+              {Array.from({ length: TOTAL_NUEVA }, (_, i) => (
+                <i key={i} className={i < paso ? "on" : ""} />
+              ))}
+            </div>
+            <div className="as-cuerpo">
+              <div key={paso} className={`as-paso ${dir}`}>
+                {paso === 1 && (
+                  <>
+                    <div className="as-eti">La barbería</div>
+                    <h1 className="as-tit">¿Cómo se llama la barbería?</h1>
+                    <input
+                      ref={foco}
+                      className="as-input"
+                      value={nombre}
+                      maxLength={80}
+                      autoComplete="off"
+                      autoCapitalize="words"
+                      placeholder="Nombre de la barbería"
+                      aria-label="Nombre de la barbería"
+                      enterKeyHint="next"
+                      onChange={(e) => {
+                        setNombre(e.target.value);
+                        if (!slugEditado) setSlug(aSlug(e.target.value));
+                      }}
+                    />
+                    <label className="as-mini" htmlFor="as-slug">
+                      Dirección web
+                    </label>
+                    <input
+                      id="as-slug"
+                      className="as-input chico"
+                      value={slug}
+                      maxLength={40}
+                      autoComplete="off"
+                      autoCapitalize="none"
+                      onChange={(e) => {
+                        setSlugEditado(true);
+                        setSlug(aSlug(e.target.value));
+                      }}
+                      enterKeyHint="next"
+                    />
+                    <p className="as-pista">
+                      {window.location.origin}/b/{slug || "..."}
+                    </p>
+                  </>
+                )}
+                {paso === 2 && (
+                  <>
+                    <div className="as-eti">La barbería</div>
+                    <h1 className="as-tit">¿Qué plan tiene?</h1>
+                    <div className="as-chips" role="group" aria-label="Plan">
+                      {(["basico", "pro", "vip"] as Plan[]).map((v) => (
+                        <button type="button" key={v} className={`as-chip${plan === v ? " on" : ""}`} aria-pressed={plan === v} onClick={() => setPlan(v)}>
+                          {PLAN_LABEL[v]}
+                        </button>
+                      ))}
+                    </div>
+                    <p className="as-pista">
+                      Precio al mes: <b>{clp(precioDe(plan))}</b>. Es el precio del plan, igual para todos.
+                    </p>
+                    <label className="as-mini" htmlFor="as-prueba">
+                      Días de prueba gratis
+                    </label>
+                    <input id="as-prueba" ref={foco} className="as-input chico" type="number" inputMode="numeric" min={0} max={365} value={prueba} onChange={(e) => setPrueba(e.target.value)} enterKeyHint="next" />
+                    <p className="as-pista">Vence el {fechaMes(vence)}. Después se bloquea hasta que registres un pago.</p>
+                  </>
+                )}
+                {paso === 3 && (
+                  <>
+                    <div className="as-eti">La barbería</div>
+                    <h1 className="as-tit">¿Dónde queda la barbería?</h1>
+                    <div className="as-tarjeta">
+                      <SelectorComuna region={region} comuna={comuna} onCambio={(r, c) => { setRegion(r); setComuna(c); }} />
+                    </div>
+                    <p className="as-pista">Es opcional: el dueño puede completarla después.</p>
+                  </>
+                )}
+                {paso === 4 && (
+                  <>
+                    <div className="as-eti">El dueño</div>
+                    <h1 className="as-tit">¿Quién es el dueño?</h1>
+                    <input ref={foco} className="as-input" value={dueno} onChange={(e) => setDueno(e.target.value)} maxLength={60} autoComplete="off" autoCapitalize="words" placeholder="Nombre del dueño" aria-label="Nombre del dueño" enterKeyHint="next" />
+                    <label className="as-mini" htmlFor="as-correo">
+                      Correo (con este entra)
+                    </label>
+                    <input id="as-correo" className="as-input chico" type="email" inputMode="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="off" autoCapitalize="none" placeholder="correo@ejemplo.cl" enterKeyHint="next" />
+                  </>
+                )}
+                {paso === 5 && (
+                  <>
+                    <div className="as-eti">El dueño</div>
+                    <h1 className="as-tit">Clave del dueño para entrar</h1>
+                    <input ref={foco} className="as-clave" value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" autoCapitalize="none" spellCheck={false} aria-label="Clave inicial" enterKeyHint="done" />
+                    <div className="as-fila">
+                      <button type="button" className="as-sec" onClick={copiar}>
+                        {copiado ? "Copiada" : "Copiar"}
+                      </button>
+                      <button type="button" className="as-sec" onClick={() => setClave(claveAleatoria())}>
+                        Generar otra
+                      </button>
+                    </div>
+                    <p className="as-pista">Ya viene una lista. El dueño puede cambiarla después en «Tú».</p>
+                  </>
+                )}
+              </div>
+            </div>
+            <div className="as-pie">
+              {error && (
+                <p className="as-error" role="alert">
+                  {error}
+                </p>
+              )}
+              <button className="as-sig" disabled={ocupado}>
+                {paso < TOTAL_NUEVA ? "Continuar" : ocupado ? "Creando…" : "Crear barbería"}
+              </button>
+            </div>
+          </form>
         )}
-        <button className="btn btn-primario" disabled={ocupado}>
-          {ocupado ? "Creando…" : "Crear barbería"}
-        </button>
-      </form>
-    </Hoja>
+      </div>
+    </div>
   );
 }
 
