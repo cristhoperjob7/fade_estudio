@@ -1,11 +1,11 @@
-// Borra los comprobantes de transferencia con más de 6 meses (archivo y referencia en la cita).
+// Borra los comprobantes de transferencia con más de 1 mes (archivo y referencia en la cita).
 // La llama una vez al día la base de datos, con el mismo secreto que usan los avisos push.
 import { createClient } from "https://esm.sh/@supabase/supabase-js@2";
 
 const URL_SUPABASE = Deno.env.get("SUPABASE_URL") ?? "";
 const CLAVE_SERVICIO = Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "";
 const SECRETO = Deno.env.get("PUSH_WEBHOOK_SECRET") ?? "";
-const MESES = 6;
+const MESES = 1;
 
 const responder = (cuerpo: unknown, status = 200) =>
   new Response(JSON.stringify(cuerpo), { status, headers: { "Content-Type": "application/json" } });

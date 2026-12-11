@@ -71,13 +71,36 @@ export async function datosPago(codigo: string, token: string): Promise<DatosPag
 export const TIPOS_COMPROBANTE = ["image/jpeg", "image/png", "image/webp", "application/pdf"];
 export const MAX_COMPROBANTE = 5 * 1024 * 1024;
 
+/** Achica la foto en el celular antes de subirla (lado mayor 1600 px, JPG). Los PDF van tal cual; si algo falla, se sube la original. */
+export async function comprimirComprobante(archivo: File): Promise<File> {
+  if (!archivo.type.startsWith("image/")) return archivo;
+  try {
+    const bmp = await createImageBitmap(archivo);
+    const escala = Math.min(1, 1600 / Math.max(bmp.width, bmp.height));
+    const lienzo = document.createElement("canvas");
+    lienzo.width = Math.round(bmp.width * escala);
+    lienzo.height = Math.round(bmp.height * escala);
+    const ctx = lienzo.getContext("2d");
+    if (!ctx || Math.min(lienzo.width, lienzo.height) < 200) return archivo; // el servidor exige al menos 200 px por lado
+    ctx.fillStyle = "#fff";
+    ctx.fillRect(0, 0, lienzo.width, lienzo.height);
+    ctx.drawImage(bmp, 0, 0, lienzo.width, lienzo.height);
+    bmp.close();
+    const blob = await new Promise<Blob | null>((ok) => lienzo.toBlob(ok, "image/jpeg", 0.72));
+    if (!blob || blob.size >= archivo.size || blob.size < 4 * 1024) return archivo;
+    return new File([blob], "comprobante.jpg", { type: "image/jpeg" });
+  } catch {
+    return archivo;
+  }
+}
+
 /** Envía el comprobante a la función del servidor, que lo revisa, lo guarda y pasa la reserva a revisión. */
 export async function enviarComprobante(codigo: string, token: string, archivo: File): Promise<void> {
   if (archivo.size > MAX_COMPROBANTE) throw new Error("El archivo pesa más de 5 MB.");
   const form = new FormData();
   form.append("codigo", codigo);
   form.append("token", token);
-  form.append("archivo", archivo);
+  form.append("archivo", await comprimirComprobante(archivo));
   const llave = import.meta.env.VITE_SUPABASE_ANON_KEY as string;
   let resp: Response;
   try {

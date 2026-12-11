@@ -1,0 +1,22 @@
+.cx-abrir { background: none; border: 0; cursor: pointer; width: 100%; min-height: 44px; color: var(--s); font: 500 15px var(--font-base); }
+
+.cx { position: fixed; inset: auto 0 0 0; margin: 0 auto; padding: 0; border: 0; width: 100%; max-width: 440px; max-height: 92dvh; background: transparent; color: #fff; font-family: var(--font-base); }
+.cx::backdrop { background: rgba(0, 0, 0, .8); animation: cx-velo .3s; }
+.cx-hoja { position: relative; background: #2563eb; border-radius: 20px 20px 0 0; padding: 30px 24px max(14px, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; animation: cx-sube .45s cubic-bezier(.32, .72, 0, 1); }
+.cx-hoja p, .cx-hoja dl, .cx-hoja dd { margin: 0; }
+.cx button { font-family: inherit; cursor: pointer; }
+.cx button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
+.cx-x { position: absolute; right: 10px; top: 10px; width: 40px; height: 40px; border: 0; background: none; color: #fff; font-size: 24px; font-weight: 300; }
+.cx-k { font-size: 15px; padding-right: 34px; }
+.cx-monto { display: block; margin: 10px 0 14px; font-size: clamp(54px, 19vw, 76px); font-weight: 800; letter-spacing: -.055em; line-height: 1; }
+.cx-frase { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
+.cx-sola { padding-right: 34px; }
+.cx-det { display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, .35); margin-top: 22px !important; padding-top: 12px; }
+.cx-det div + div { text-align: right; }
+.cx-det dt { font-size: 14px; }
+.cx-det dd { font-size: 18px; font-weight: 700; }
+.cx-si { display: block; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 10px; background: #fff; color: #0a0b0f; font-weight: 600; font-size: 16px; }
+.cx-no { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: #fff; font-weight: 500; font-size: 14.5px; }
+@keyframes cx-sube { from { transform: translateY(100%); } }
+@keyframes cx-velo { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .cx-hoja, .cx::backdrop { animation: none; } }

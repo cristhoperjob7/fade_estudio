@@ -11,9 +11,9 @@ export const DIAS_PRUEBA = 14;
 
 /** Precios de respaldo: se usan mientras cargan los reales (los edita el superadmin). */
 export const PLANES_BASE: PlanPrecio[] = [
-  { clave: "basico", nombre: "Básico", precio_mensual: 12990, precio_anual: 129900 },
-  { clave: "pro", nombre: "Pro", precio_mensual: 24990, precio_anual: 249900 },
-  { clave: "vip", nombre: "VIP", precio_mensual: 39990, precio_anual: 399900 },
+  { clave: "basico", nombre: "Básico", precio_mensual: 7990, precio_anual: 79900 },
+  { clave: "pro", nombre: "Pro", precio_mensual: 14990, precio_anual: 149900 },
+  { clave: "vip", nombre: "VIP", precio_mensual: 29990, precio_anual: 299900 },
 ];
 
 export const qPrecios = {

@@ -104,7 +104,6 @@ export const PLANES_DEF: PlanDef[] = [
     hab: [
       { i: "users", t: "Barberos sin límite" },
       { i: "crown", t: "Página a medida" },
-      { i: "link", t: "Dominio propio (tubarberia.cl)" },
     ],
   },
 ];

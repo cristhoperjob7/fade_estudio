@@ -1,6 +1,7 @@
 import { GENEROS, validarGenero } from "../components/SelectorGenero";
 import type { ValorGenero } from "../components/SelectorGenero";
 import CasillaPrivacidad from "../components/CasillaPrivacidad";
+import CartelCancelar from "../components/CartelCancelar";
 import { VERSION_POLITICA, idAnonimo } from "../lib/privacidad";
 import CodigoDescuento from "../components/CodigoDescuento";
 import type { CodigoValido } from "../components/CodigoDescuento";
@@ -54,6 +55,7 @@ export default function Contratar() {
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
+  const [cancelando, setCancelando] = useState(false);
   const [desc, setDesc] = useState<CodigoValido | null>(null);
   const [vista, setVista] = useState<{ paso: number; sale: number | null; atras: boolean }>({ paso: 0, sale: null, atras: false });
   const [aviso1, setAviso1] = useState(""); // por qué no se puede avanzar todavía
@@ -448,7 +450,23 @@ export default function Contratar() {
       <button className="fs-btn fs-btn-oro" type="button" disabled={enviando || !configurado || !acepta} onClick={() => void enviar()}>
         {enviando ? "Enviando…" : `Contratar plan ${p.nombre}`}
       </button>
+      <button className="cx-abrir" type="button" onClick={() => setCancelando(true)}>
+        Cancelar
+      </button>
       <p className="rg-pie">Tienes {DIAS_PRUEBA} días de prueba gratis. Después empiezas a pagar {clp(final)}/{unidad}.</p>
+      {cancelando && (
+        <CartelCancelar
+          plan={p}
+          anual={ciclo === "anual"}
+          descuento={desc}
+          onSeguir={() => setCancelando(false)}
+          onAnual={() => {
+            setCiclo("anual");
+            setCancelando(false);
+          }}
+          onCancelar={() => navegar("/fade-studio#planes")}
+        />
+      )}
     </>
   );
 

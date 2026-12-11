@@ -157,7 +157,7 @@ export default function Privacidad() {
           <Tabla
             cabecera={["Dato", "Plazo"]}
             filas={[
-              ["Comprobantes de transferencia", "6 meses."],
+              ["Comprobantes de transferencia", "1 mes."],
               ["Datos personales de clientes sin visitas", "2 años. Después se eliminan o se desvinculan de la persona, conservando el registro de la venta."],
               ["Lista de espera", "30 días después de la fecha solicitada."],
               ["Código de la dirección IP", "30 días en las reservas y 7 días en los registros de control de abusos."],
