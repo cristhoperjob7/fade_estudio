@@ -12,11 +12,10 @@
 .cx-k { font-size: 15px; padding-right: 34px; }
 .cx-monto { display: block; margin: 10px 0 14px; font-size: clamp(54px, 19vw, 76px); font-weight: 800; letter-spacing: -.055em; line-height: 1; }
 .cx-frase { font-size: 22px; font-weight: 600; letter-spacing: -.02em; line-height: 1.25; }
-.cx-sola { padding-right: 34px; }
-.cx-det { display: flex; justify-content: space-between; border-top: 1px solid rgba(255, 255, 255, .35); margin-top: 22px !important; padding-top: 12px; }
-.cx-det div + div { text-align: right; }
-.cx-det dt { font-size: 14px; }
-.cx-det dd { font-size: 18px; font-weight: 700; }
+.cx-det { margin-top: 18px !important; border-top: 1px solid rgba(255, 255, 255, .35); }
+.cx-det div { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; padding: 11px 0; border-bottom: 1px solid rgba(255, 255, 255, .25); }
+.cx-det dt { font-size: 15px; }
+.cx-det dd { font-size: 18px; font-weight: 700; white-space: nowrap; }
 .cx-si { display: block; width: 100%; min-height: 52px; margin-top: 22px; border: 0; border-radius: 10px; background: #fff; color: #0a0b0f; font-weight: 600; font-size: 16px; }
 .cx-no { display: block; width: 100%; min-height: 44px; margin-top: 4px; border: 0; background: none; color: #fff; font-weight: 500; font-size: 14.5px; }
 @keyframes cx-sube { from { transform: translateY(100%); } }

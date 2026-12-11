@@ -1,21 +1,28 @@
 import { useEffect, useRef } from "react";
-import { ahorroAnual } from "../lib/planes";
+import { DIAS_PRUEBA } from "../lib/planes";
 import type { PlanPrecio } from "../lib/planes";
 import { clp } from "../lib/dinero";
+import type { CodigoValido } from "./CodigoDescuento";
 import "../styles/cancelar.css";
 
-/** Aviso antes de abandonar la contratación: muestra cuánto se ahorra de verdad con el plan anual. */
+/** Aviso antes de abandonar la contratación: hoy no se paga, y el plan mensual puede partir con descuento. */
 export default function CartelCancelar({
   plan,
   anual,
+  descuento,
+  oferta,
   onSeguir,
-  onAnual,
+  onMensual,
   onCancelar,
 }: {
   plan: PlanPrecio;
   anual: boolean;
+  /** El código que la persona ya aplicó. */
+  descuento: CodigoValido | null;
+  /** El código fundador, solo si el servidor dice que sigue disponible. */
+  oferta: CodigoValido | null;
   onSeguir: () => void;
-  onAnual: () => void;
+  onMensual: (codigo: CodigoValido | null) => void;
   onCancelar: () => void;
 }) {
   const ref = useRef<HTMLDialogElement>(null);
@@ -29,9 +36,23 @@ export default function CartelCancelar({
     return () => d?.close();
   }, []);
 
-  // Siempre contra el precio normal: los códigos son solo del mensual y no cambian lo que cuesta el año.
-  const mesAMes = plan.precio_mensual * 12;
-  const ahorro = ahorroAnual(plan);
+  const codigo = descuento ?? oferta;
+  const rebajado = codigo ? plan.precio_mensual - Math.round((plan.precio_mensual * codigo.porcentaje) / 100) : 0;
+  const meses = codigo ? (codigo.meses === 1 ? "Primer mes" : `${codigo.meses} primeros meses`) : "";
+
+  const titulo = anual ? "También puedes partir mes a mes" : descuento ? "Tu descuento ya está puesto" : "Antes de irte";
+  const boton = anual
+    ? codigo
+      ? `Pasar al mensual con ${codigo.porcentaje}%`
+      : "Pasar al mensual"
+    : !descuento && oferta
+      ? `Usar el código ${oferta.codigo}`
+      : "Seguir y probar gratis";
+
+  const aceptar = () => {
+    if (anual || (!descuento && oferta)) onMensual(codigo);
+    else onSeguir();
+  };
 
   return (
     <dialog
@@ -52,32 +73,30 @@ export default function CartelCancelar({
           ×
         </button>
         <div id="cx-tit">
-          {ahorro > 0 ? (
-            <>
-              <p className="cx-k">{anual ? "Con tu plan anual" : "Si pagas el año completo"}</p>
-              <b className="cx-monto">{clp(ahorro)}</b>
-              <p className="cx-frase">{anual ? "ya son tuyos. No los dejes ir." : "se quedan en tu barbería."}</p>
-            </>
-          ) : (
-            <p className="cx-frase cx-sola">¿Seguro que quieres cancelar?</p>
-          )}
+          <p className="cx-k">{titulo}</p>
+          <b className="cx-monto">$0</b>
+          <p className="cx-frase">hoy. Pruébalo {DIAS_PRUEBA} días en tu barbería.</p>
         </div>
-        {ahorro > 0 && (
-          <dl className="cx-det">
+        <dl className="cx-det">
+          <div>
+            <dt>Días 1 al {DIAS_PRUEBA}</dt>
+            <dd>$0</dd>
+          </div>
+          {codigo && (
             <div>
-              <dt>Mes a mes, precio normal</dt>
-              <dd>
-                <s>{clp(mesAMes)}</s>
-              </dd>
+              <dt>
+                {meses} {descuento ? "con tu código" : `con ${codigo.codigo}`}
+              </dt>
+              <dd>{clp(rebajado)}</dd>
             </div>
-            <div>
-              <dt>Anual</dt>
-              <dd>{clp(plan.precio_anual)}</dd>
-            </div>
-          </dl>
-        )}
-        <button type="button" className="cx-si" onClick={anual || ahorro <= 0 ? onSeguir : onAnual}>
-          {anual || ahorro <= 0 ? "Seguir con mi plan" : "Pasar al plan anual"}
+          )}
+          <div>
+            <dt>Después, cada mes</dt>
+            <dd>{clp(plan.precio_mensual)}</dd>
+          </div>
+        </dl>
+        <button type="button" className="cx-si" onClick={aceptar}>
+          {boton}
         </button>
         <button type="button" className="cx-no" onClick={onCancelar}>
           Cancelar contratación

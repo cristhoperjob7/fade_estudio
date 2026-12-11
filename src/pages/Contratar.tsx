@@ -3,6 +3,7 @@ import type { ValorGenero } from "../components/SelectorGenero";
 import CasillaPrivacidad from "../components/CasillaPrivacidad";
 import CartelCancelar from "../components/CartelCancelar";
 import Plegable from "../components/Plegable";
+import { useCodigoFundador } from "../lib/fundador";
 import { VERSION_POLITICA, idAnonimo } from "../lib/privacidad";
 import CodigoDescuento from "../components/CodigoDescuento";
 import type { CodigoValido } from "../components/CodigoDescuento";
@@ -57,6 +58,7 @@ export default function Contratar() {
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [cancelando, setCancelando] = useState(false);
+  const fundador = useCodigoFundador();
   const [desc, setDesc] = useState<CodigoValido | null>(null);
   const [vista, setVista] = useState<{ paso: number; sale: number | null; atras: boolean }>({ paso: 0, sale: null, atras: false });
   const [aviso1, setAviso1] = useState(""); // por qué no se puede avanzar todavía
@@ -465,9 +467,12 @@ export default function Contratar() {
         <CartelCancelar
           plan={p}
           anual={ciclo === "anual"}
+          descuento={desc}
+          oferta={fundador}
           onSeguir={() => setCancelando(false)}
-          onAnual={() => {
-            setCiclo("anual");
+          onMensual={(codigo) => {
+            setDesc(codigo);
+            setCiclo("mensual");
             setCancelando(false);
           }}
           onCancelar={() => navegar("/fade-studio#planes")}
