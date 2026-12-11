@@ -7,6 +7,7 @@ import "@fontsource-variable/inter";
 import "./styles/app.css";
 import "./styles/publico.css";
 import App from "./App";
+import Actualizar from "./components/Actualizar";
 import { AuthProvider } from "./lib/auth";
 import { ToastProvider } from "./components/Toast";
 import "./lib/instalar";
@@ -15,6 +16,7 @@ createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>
     <QueryClientProvider client={consultas}>
       <BrowserRouter>
+        <Actualizar />
         <AuthProvider>
           <ToastProvider>
             <App />

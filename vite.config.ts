@@ -6,7 +6,8 @@ export default defineConfig({
   plugins: [
     react(),
     VitePWA({
-      registerType: "autoUpdate",
+      // "prompt": la versión nueva espera y src/components/Actualizar.tsx la aplica cuando no molesta.
+      registerType: "prompt",
       includeAssets: ["logo.png", "favicon.svg", "favicon-32.png", "icons/apple-touch-icon.png", "icons/badge-96.png"],
       // Agrega al service worker la parte que recibe los avisos push (public/push-sw.js).
       // Precarga también la fuente Inter (solo latín y latín extendido) para que funcione sin conexión.
