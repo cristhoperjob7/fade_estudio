@@ -106,9 +106,10 @@
 .fa-sw button small { font-size: 11.5px; font-weight: 700; color: #8fe0bd; }
 .fa-entra { display: inline-flex; align-items: baseline; gap: 8px; flex-wrap: wrap; animation: fa-entra .35s cubic-bezier(.32, .72, 0, 1); }
 @keyframes fa-entra { from { opacity: 0; transform: translateY(8px); } }
-.fa-ahorro { display: grid; grid-template-rows: 0fr; opacity: 0; margin-top: -10px; transition: grid-template-rows .38s cubic-bezier(.32, .72, 0, 1), opacity .3s, margin .38s; }
-.fa-ahorro > div { overflow: hidden; min-height: 0; }
-.fa-ahorro.abierto { grid-template-rows: 1fr; opacity: 1; margin-top: 0; }
+.fa-p { display: grid; grid-template-rows: 0fr; opacity: 0; visibility: hidden; margin-top: calc(-1 * var(--hueco, 10px)); transition: grid-template-rows .38s cubic-bezier(.32, .72, 0, 1), margin-top .38s cubic-bezier(.32, .72, 0, 1), opacity .3s, visibility .38s; }
+.fa-p > div { overflow: hidden; min-height: 0; display: flex; flex-direction: column; gap: 10px; }
+.fa-p.abierto { grid-template-rows: 1fr; opacity: 1; visibility: visible; margin-top: 0; }
+.fa-cambio { --hueco: 0px; }
 .fa-ahorro b { display: block; color: #8fe0bd; font-size: 19px; letter-spacing: -.01em; }
 .fa-ahorro p { margin: 2px 0 0; font-size: 13.5px; color: var(--s); }
-@media (prefers-reduced-motion: reduce) { .fa-sw .fa-pill, .fa-ahorro { transition: none; } .fa-entra { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .fa-sw .fa-pill, .fa-p { transition: none; } .fa-entra { animation: none; } }

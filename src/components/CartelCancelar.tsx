@@ -1,21 +1,19 @@
 import { useEffect, useRef } from "react";
+import { ahorroAnual } from "../lib/planes";
 import type { PlanPrecio } from "../lib/planes";
 import { clp } from "../lib/dinero";
-import type { CodigoValido } from "./CodigoDescuento";
 import "../styles/cancelar.css";
 
 /** Aviso antes de abandonar la contratación: muestra cuánto se ahorra de verdad con el plan anual. */
 export default function CartelCancelar({
   plan,
   anual,
-  descuento,
   onSeguir,
   onAnual,
   onCancelar,
 }: {
   plan: PlanPrecio;
   anual: boolean;
-  descuento: CodigoValido | null;
   onSeguir: () => void;
   onAnual: () => void;
   onCancelar: () => void;
@@ -23,19 +21,23 @@ export default function CartelCancelar({
   const ref = useRef<HTMLDialogElement>(null);
   useEffect(() => {
     const d = ref.current;
-    if (d && !d.open) d.showModal();
+    if (d && !d.open) {
+      d.showModal();
+      d.focus({ preventScroll: true });
+      d.scrollTop = 0;
+    }
     return () => d?.close();
   }, []);
 
-  // Un año pagando mes a mes, contando el código si lo aplicó: así el ahorro no promete de más.
-  const rebaja = descuento ? Math.round((plan.precio_mensual * descuento.porcentaje) / 100) * Math.min(descuento.meses, 12) : 0;
-  const mesAMes = plan.precio_mensual * 12 - rebaja;
-  const ahorro = mesAMes - plan.precio_anual;
+  // Siempre contra el precio normal: los códigos son solo del mensual y no cambian lo que cuesta el año.
+  const mesAMes = plan.precio_mensual * 12;
+  const ahorro = ahorroAnual(plan);
 
   return (
     <dialog
       ref={ref}
       className="cx"
+      tabIndex={-1}
       aria-labelledby="cx-tit"
       onCancel={(e) => {
         e.preventDefault();
@@ -63,7 +65,7 @@ export default function CartelCancelar({
         {ahorro > 0 && (
           <dl className="cx-det">
             <div>
-              <dt>Mes a mes</dt>
+              <dt>Mes a mes, precio normal</dt>
               <dd>
                 <s>{clp(mesAMes)}</s>
               </dd>

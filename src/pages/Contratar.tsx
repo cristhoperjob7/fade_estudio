@@ -2,6 +2,7 @@ import { GENEROS, validarGenero } from "../components/SelectorGenero";
 import type { ValorGenero } from "../components/SelectorGenero";
 import CasillaPrivacidad from "../components/CasillaPrivacidad";
 import CartelCancelar from "../components/CartelCancelar";
+import Plegable from "../components/Plegable";
 import { VERSION_POLITICA, idAnonimo } from "../lib/privacidad";
 import CodigoDescuento from "../components/CodigoDescuento";
 import type { CodigoValido } from "../components/CodigoDescuento";
@@ -260,7 +261,7 @@ export default function Contratar() {
           </button>
         ))}
       </div>
-      {codigo && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{codigo.porcentaje}%</span>}
+      <Plegable abierto={!!codigo}>{desc && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{desc.porcentaje}%</span>}</Plegable>
       <div className="fs-mini-precio" aria-live="polite">
         {ciclo === "prueba" ? (
           <>
@@ -278,28 +279,28 @@ export default function Contratar() {
         )}
       </div>
       {ahorro > 0 && (
-        <div className={`fa-ahorro${ciclo === "anual" ? " abierto" : ""}`} aria-hidden={ciclo !== "anual"}>
-          <div>
+        <Plegable abierto={ciclo === "anual"}>
+          <div className="fa-ahorro">
             <b>Ahorras {clp(ahorro)} al año</b>
             <p>
               Antes <s>{clp(p.precio_mensual * 12)}</s> · te sale a {clp(Math.round(p.precio_anual / 12))} al mes
             </p>
           </div>
-        </div>
+        </Plegable>
       )}
-      {codigo && (
-        <>
-          <p className="fs-mini-ahorro">
-            Ahorras {clp(original - final)} cada {unidad}
-          </p>
-          <p className="fs-lock">
-            <Ic n="shield" s={16} />
-            <span>
-              Código <b>{codigo.codigo}</b>: precio especial por {codigo.meses} {codigo.meses === 1 ? "mes" : "meses"}.
-            </span>
-          </p>
-        </>
-      )}
+      <Plegable abierto={!!codigo}>
+        {desc && (
+          <>
+            <p className="fs-mini-ahorro">Ahorras {clp(Math.round((p.precio_mensual * desc.porcentaje) / 100))} cada mes</p>
+            <p className="fs-lock">
+              <Ic n="shield" s={16} />
+              <span>
+                Código <b>{desc.codigo}</b>: precio especial por {desc.meses} {desc.meses === 1 ? "mes" : "meses"}.
+              </span>
+            </p>
+          </>
+        )}
+      </Plegable>
     </div>
   );
 
@@ -428,8 +429,14 @@ export default function Contratar() {
         </section>
       ))}
       {miniPlan}
-      {ciclo === "mensual" && <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />}
-      {ciclo === "anual" && <p className="rg-pie">Los códigos de descuento son solo para el plan mensual: el anual ya trae meses gratis.</p>}
+      <div className="fa-cambio">
+        <Plegable abierto={ciclo === "mensual"}>
+          <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />
+        </Plegable>
+        <Plegable abierto={ciclo === "anual"}>
+          <p className="rg-pie">Los códigos de descuento son solo para el plan mensual: el anual ya trae meses gratis.</p>
+        </Plegable>
+      </div>
       {!configurado && (
         <p className="fs-error" role="alert">
           Falta conectar Supabase en este sitio.
@@ -458,7 +465,6 @@ export default function Contratar() {
         <CartelCancelar
           plan={p}
           anual={ciclo === "anual"}
-          descuento={desc}
           onSeguir={() => setCancelando(false)}
           onAnual={() => {
             setCiclo("anual");
