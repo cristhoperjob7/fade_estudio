@@ -9,8 +9,28 @@
     <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32.png" />
     <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <title>Fade Studio</title>
+    <script src="/carga.js"></script>
+    <style>
+      /* Animación de carga de la portada (prefijo fc-). Se quita sola, solo con CSS. */
+      .fc { display: none; }
+      .con-carga body { background: #0a0b0f; margin: 0; }
+      .con-carga .fc { position: fixed; inset: 0; z-index: 9999; display: grid; place-content: center; justify-items: center; gap: 18px; background: #0a0b0f; font-family: system-ui, -apple-system, "Segoe UI", sans-serif; animation: fc-fuera 0.45s 1.35s ease forwards; }
+      .fc-nombre { position: relative; margin: 0; font-size: 27px; font-weight: 800; letter-spacing: 0.16em; padding-left: 0.16em; color: #ffffff1c; white-space: nowrap; }
+      .fc-nombre::after { content: "FADE STUDIO"; position: absolute; inset: 0; padding-left: 0.16em; background: linear-gradient(90deg, #fff 40%, #6f9bff 70%, #e0b24a); -webkit-background-clip: text; background-clip: text; color: transparent; clip-path: inset(0 100% 0 0); animation: fc-enciende 1.15s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+      .fc-raya { width: 210px; height: 1px; background: #ffffff14; }
+      .fc-raya::after { content: ""; display: block; height: 100%; background: linear-gradient(90deg, #2563eb, #e0b24a); transform-origin: left; transform: scaleX(0); animation: fc-avanza 1.15s 0.1s cubic-bezier(0.65, 0, 0.35, 1) forwards; }
+      .fc small { font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: #8a91a3; }
+      @keyframes fc-enciende { to { clip-path: inset(0 0 0 0); } }
+      @keyframes fc-avanza { to { transform: scaleX(1); } }
+      @keyframes fc-fuera { to { opacity: 0; visibility: hidden; } }
+    </style>
   </head>
   <body>
+    <div class="fc" aria-hidden="true">
+      <p class="fc-nombre">FADE STUDIO</p>
+      <div class="fc-raya"></div>
+      <small>Para barberías</small>
+    </div>
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
   </body>

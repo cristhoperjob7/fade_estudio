@@ -104,6 +104,8 @@
 .la-plan li { display: flex; gap: 10px; }
 .la-plan li::before { content: "✓"; flex: none; width: 18px; height: 18px; margin-top: 2px; border-radius: 50%; display: grid; place-items: center; background: #2563eb33; color: var(--azul-c); font-size: 11px; font-weight: 700; }
 .la-plan .la-btn { width: 100%; margin-top: 6px; }
+.la-cargando { display: inline-block; width: 150px; height: .85em; border-radius: 10px; background: #ffffff14; animation: la-espera 1.1s ease-in-out infinite alternate; }
+@keyframes la-espera { to { opacity: .35; } }
 .la-plan-pro { border-color: var(--oro); background: linear-gradient(180deg, #1c170b, var(--s1) 60%); box-shadow: 0 24px 60px -30px #00000099; }
 .la-plan-pro h3, .la-plan-pro .la-precio { color: var(--oro); }
 .la-plan-pro li::before { background: #e0b24a2a; color: var(--oro); }

@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enlaceWhatsapp } from "../lib/whatsapp";
-import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes } from "../lib/planes";
+import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes, usePreciosListos } from "../lib/planes";
 import { clp } from "../lib/dinero";
 import { useQuery } from "@tanstack/react-query";
 import CintaLogos from "../components/CintaLogos";
@@ -125,7 +125,8 @@ export default function Landing() {
   const [copiado, setCopiado] = useState(false);
   const riel = useRef<HTMLDivElement>(null);
   const precios = usePlanes();
-  const gratis = Math.max(0, ...precios.map(mesesGratis));
+  const listos = usePreciosListos();
+  const gratis = listos ? Math.max(0, ...precios.map(mesesGratis)) : 0;
   const pro = precios.find((p) => p.clave === "pro");
   const proFundador = pro ? Math.round(pro.precio_mensual * (1 - FUNDADOR.pct / 100)) : 0;
 
@@ -373,11 +374,11 @@ export default function Landing() {
                   <h3>{p.nombre}</h3>
                   <p className="la-para la-det">{d.lema}</p>
                   <div className="la-precio">
-                    <Monto valor={anual ? p.precio_anual : p.precio_mensual} />
+                    {listos ? <Monto valor={anual ? p.precio_anual : p.precio_mensual} /> : <span className="la-cargando" aria-label="Cargando precio" />}
                     <small>{anual ? "/año" : "/mes"}</small>
                   </div>
                   <p className="la-ahorro" aria-live="polite">
-                    {anual && ahorro > 0 ? <>Ahorras {clp(ahorro)} al año</> : " "}
+                    {listos && anual && ahorro > 0 ? <>Ahorras {clp(ahorro)} al año</> : " "}
                   </p>
                   <ul>
                     {[...(d.incluye ? [d.incluye] : []), ...d.hab.map((h) => h.t)].map((t, k) => (
@@ -428,7 +429,7 @@ export default function Landing() {
                 {copiado ? "¡Copiado!" : "Copiar código"}
               </button>
             </div>
-            {pro && (
+            {listos && pro && (
               <div className="la-ej">
                 <small>Ejemplo con el plan Pro</small>
                 <s>{clp(pro.precio_mensual)}/mes</s>

@@ -32,6 +32,12 @@ export function usePlanes(): PlanPrecio[] {
   return data?.length ? data : PLANES_BASE;
 }
 
+/** ¿Ya llegaron los precios reales? Mientras no, no se muestran los de respaldo (pueden estar viejos). */
+export function usePreciosListos(): boolean {
+  const { data } = useQuery({ ...qPrecios, enabled: configurado });
+  return !!data?.length || !configurado;
+}
+
 /** Cuántos meses se ahorra pagando el año completo (0 si no hay ahorro). */
 export function mesesGratis(p: PlanPrecio): number {
   if (p.precio_mensual <= 0) return 0;
