@@ -303,7 +303,7 @@ em.fs-rev { font-style: normal; font-size: 12.5px; font-weight: 700; padding: 5p
 /* Código de descuento (portada) */
 .codigo-caja.en-portada label > span { display: block; margin-bottom: 6px; }
 .en-portada .codigo-fila { display: flex; gap: 8px; }
-.en-portada .codigo-fila input { flex: 1; min-width: 0; }
+.en-portada .codigo-fila input { flex: 1; min-width: 0; padding: 0 16px; }
 .en-portada .codigo-fila button, .codigo-ok.en-portada button { flex: none; min-height: 48px; padding: 0 16px; border-radius: 12px; border: 1px solid rgba(255, 255, 255, .25); background: none; color: inherit; font: inherit; font-weight: 600; cursor: pointer; }
 .en-portada .codigo-fila button:disabled { opacity: .5; cursor: not-allowed; }
 .en-portada .codigo-error { display: block; margin-top: 6px; color: #ff8a8a; }

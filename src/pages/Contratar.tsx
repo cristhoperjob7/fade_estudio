@@ -10,7 +10,7 @@ import { flushSync } from "react-dom";
 import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { configurado, supabase } from "../lib/supabase";
 import { enlaceWhatsapp } from "../lib/whatsapp";
-import { DIAS_PRUEBA, usePlanes } from "../lib/planes";
+import { DIAS_PRUEBA, ahorroAnual, mesesGratis, usePlanes } from "../lib/planes";
 import type { PlanClave } from "../lib/planes";
 import { NOMBRES_REGION, REGIONES } from "../lib/chile";
 import { DOMINIOS_CORREO, limpiar, soloOchoDigitos, validarBarberia, validarCelular, validarCorreo, validarNombre, validarObligatorio } from "../lib/validacion";
@@ -235,6 +235,9 @@ export default function Contratar() {
       )
     : "";
 
+  const gratis = mesesGratis(p);
+  const ahorro = ahorroAnual(p);
+
   const miniPlan = (
     <div className={`fs-mini${codigo ? " oferta" : ""}`}>
       <div className="fs-mini-top">
@@ -242,10 +245,16 @@ export default function Contratar() {
         <Link to="/fade-studio#planes">Cambiar plan</Link>
       </div>
       <b className="fs-mini-plan">{p.nombre}</b>
-      <div className="fs-ciclos" role="radiogroup" aria-label="Forma de pago" style={{ gridTemplateColumns: `repeat(${ciclos.length}, 1fr)` }}>
+      <div className={`fs-ciclos fa-sw${ciclo === "anual" ? " fa-anual" : ""}`} role="radiogroup" aria-label="Forma de pago" style={{ gridTemplateColumns: `repeat(${ciclos.length}, 1fr)` }}>
+        {ciclo !== "prueba" && <i className="fa-pill" aria-hidden="true" />}
         {ciclos.map((c) => (
           <button key={c.v} type="button" role="radio" aria-checked={ciclo === c.v} className={ciclo === c.v ? "on" : ""} onClick={() => setCiclo(c.v)}>
             {c.t}
+            {c.v === "anual" && gratis > 0 && (
+              <small>
+                {gratis} {gratis === 1 ? "mes" : "meses"} gratis
+              </small>
+            )}
           </button>
         ))}
       </div>
@@ -258,12 +267,24 @@ export default function Contratar() {
           </>
         ) : (
           <>
-            {codigo && <s>{clp(original)}</s>}
-            <b>{clp(final)}</b>
-            <small>/{unidad}</small>
+            <span key={ciclo} className="fa-entra">
+              {codigo && <s>{clp(original)}</s>}
+              <b>{clp(final)}</b>
+              <small>/{unidad}</small>
+            </span>
           </>
         )}
       </div>
+      {ahorro > 0 && (
+        <div className={`fa-ahorro${ciclo === "anual" ? " abierto" : ""}`} aria-hidden={ciclo !== "anual"}>
+          <div>
+            <b>Ahorras {clp(ahorro)} al año</b>
+            <p>
+              Antes <s>{clp(p.precio_mensual * 12)}</s> · te sale a {clp(Math.round(p.precio_anual / 12))} al mes
+            </p>
+          </div>
+        </div>
+      )}
       {codigo && (
         <>
           <p className="fs-mini-ahorro">
