@@ -3,5 +3,11 @@
 (function () {
   var ruta = location.pathname.replace(/\/+$/, "");
   var quieto = window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if ((ruta === "" || ruta === "/fade-studio") && !quieto) document.documentElement.className += " con-carga";
+  if ((ruta !== "" && ruta !== "/fade-studio") || quieto) return;
+  var raiz = document.documentElement;
+  raiz.classList.add("con-carga");
+  // Cuando el logo llega a su lugar, se quita la carga y aparece el logo real.
+  setTimeout(function () {
+    raiz.classList.remove("con-carga");
+  }, 1850);
 })();
