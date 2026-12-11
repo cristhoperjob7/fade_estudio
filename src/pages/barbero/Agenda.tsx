@@ -6,6 +6,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { hm, hoyChile, minutosChile } from "../../lib/fecha";
+import Devoluciones from "../../components/Devoluciones";
 import { enlaceWhatsapp, formatearTelefono, mensajeClienteNoLlega } from "../../lib/whatsapp";
 import { ESTADO_LABEL } from "../../lib/types";
 import type { Cita, EstadoCita } from "../../lib/types";
@@ -62,6 +63,8 @@ export default function Agenda() {
         {lista.length} {lista.length === 1 ? "cita" : "citas"}
         {siguiente ? ` · siguiente ${hm(siguiente.inicio_min)}` : ""}
       </p>
+
+      <Devoluciones />
 
       <SelectorDia fecha={fecha} onCambiar={setFecha} />
 

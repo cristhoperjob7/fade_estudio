@@ -424,7 +424,7 @@ export default function Landing() {
               <h2 id="la-fd-t" className="la-codigo">
                 {FUNDADOR.codigo}
               </h2>
-              <p>Usa este código al contratar y paga un {FUNDADOR.pct}% menos.</p>
+              <p>Usa este código al contratar el plan mensual y paga un {FUNDADOR.pct}% menos.</p>
               <button type="button" className="la-copiar" onClick={() => void copiar()}>
                 {copiado ? "¡Copiado!" : "Copiar código"}
               </button>

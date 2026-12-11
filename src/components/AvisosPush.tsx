@@ -14,7 +14,7 @@ const TEXTO: Record<EstadoPush, string> = {
 };
 
 /** Tarjeta de Ajustes para activar los avisos push en el celular que se está usando. */
-export default function AvisosPush({ para = "dueno" }: { para?: "dueno" | "admin" }) {
+export default function AvisosPush({ para = "dueno" }: { para?: "dueno" | "admin" | "barbero" }) {
   const avisar = useToast();
   const [estado, setEstado] = useState<EstadoPush | null>(null);
   const [trabajando, setTrabajando] = useState("");
@@ -50,7 +50,11 @@ export default function AvisosPush({ para = "dueno" }: { para?: "dueno" | "admin
             ? estado === "activo"
               ? "Avisos activados en este celular. Te llegará una notificación con cada solicitud de plan nueva."
               : "Recibe un aviso en este celular cada vez que alguien pide un plan o un cambio de plan."
-            : TEXTO[estado]
+            : para === "barbero" && (estado === "inactivo" || estado === "activo")
+              ? estado === "activo"
+                ? "Avisos activados en este celular. Te avisaremos si un cliente cancela una de tus horas."
+                : "Recibe un aviso en este celular cuando un cliente cancele una de tus horas."
+              : TEXTO[estado]
           : "Revisando…"}
       </p>
       {estado === "inactivo" && (

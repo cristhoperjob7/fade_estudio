@@ -58,7 +58,7 @@ export default function PlanDueno() {
     if (!elegido) return;
     setEnviando(true);
     setError("");
-    const { error: err } = await supabase.rpc("solicitar_cambio_plan", { p_plan: elegido, p_ciclo: ciclo, p_codigo: desc?.codigo ?? null });
+    const { error: err } = await supabase.rpc("solicitar_cambio_plan", { p_plan: elegido, p_ciclo: ciclo, p_codigo: ciclo === "mensual" ? desc?.codigo ?? null : null });
     setEnviando(false);
     if (err) return setError(err.message);
     setListo(true);
@@ -247,7 +247,11 @@ export default function PlanDueno() {
                   {precio(elegidoFila)}
                 </p>
               </div>
-              <CodigoDescuento valor={desc} onCambio={setDesc} />
+              {ciclo === "mensual" ? (
+                <CodigoDescuento valor={desc} onCambio={setDesc} />
+              ) : (
+                <p className="suave chico">Los códigos de descuento son solo para el plan mensual: el anual ya trae meses gratis.</p>
+              )}
               {error && (
                 <p className="aviso error" role="alert">
                   {error}

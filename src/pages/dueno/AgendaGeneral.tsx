@@ -8,6 +8,7 @@ import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { fechaLarga, hm, hoyChile, minutosChile } from "../../lib/fecha";
 import { useColoresBarberos } from "../../lib/colores";
+import Devoluciones from "../../components/Devoluciones";
 import { enlaceWhatsapp, formatearTelefono, mensajeClienteNoLlega } from "../../lib/whatsapp";
 import { ESTADO_LABEL } from "../../lib/types";
 import type { Cita, EstadoCita } from "../../lib/types";
@@ -109,6 +110,8 @@ export default function AgendaGeneral() {
           </button>
         </div>
       </header>
+
+      <Devoluciones />
 
       <SelectorDia fecha={fecha} onCambiar={setFecha} />
 

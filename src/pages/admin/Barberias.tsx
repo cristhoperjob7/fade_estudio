@@ -203,8 +203,11 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
   const [prueba, setPrueba] = useState(String(DIAS_PRUEBA)); // todos los planes parten con la prueba gratis
   const [dueno, setDueno] = useState(inicial?.contacto ?? "");
   const [correo, setCorreo] = useState(inicial?.correo ?? "");
-  const [region, setRegion] = useState("");
-  const [comuna, setComuna] = useState("");
+  // Si viene de una solicitud, la región y la comuna ya las escribió quien contrató: ese paso se salta.
+  const [region, setRegion] = useState(inicial?.region ?? "");
+  const [comuna, setComuna] = useState(inicial?.comuna ?? "");
+  const saltaLugar = !!(inicial?.region && inicial.comuna);
+  const totalPasos = saltaLugar ? TOTAL_NUEVA - 1 : TOTAL_NUEVA;
   const [clave, setClave] = useState(claveAleatoria());
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
@@ -323,14 +326,14 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
     setError("");
     if (paso < TOTAL_NUEVA) {
       setDir("adelante");
-      setPaso(paso + 1);
+      setPaso(saltaLugar && paso === 2 ? 4 : paso + 1);
     } else void crear();
   };
 
   const atras = () => {
     setError("");
     setDir("atras");
-    setPaso((p) => Math.max(1, p - 1));
+    setPaso((p) => (saltaLugar && p === 4 ? 2 : Math.max(1, p - 1)));
   };
 
   const copiar = () => {
@@ -360,7 +363,7 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
           </button>
           {!creada && (
             <span className="as-cuenta">
-              Paso {paso} de {TOTAL_NUEVA}
+              Paso {saltaLugar && paso > 3 ? paso - 1 : paso} de {totalPasos}
             </span>
           )}
           <button type="button" className="as-ic" aria-label="Cerrar" onClick={salir}>
@@ -590,7 +593,7 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
   // El próximo pago se cobra con el plan al que va a pasar (si hay un cambio programado).
   const planCobro = planSig ?? b.plan;
   const montoMes = Math.round((precio(planCobro)?.precio_mensual ?? b.precio_mensual) * (1 - pct));
-  const montoAnio = Math.round((precio(planCobro)?.precio_anual ?? b.precio_mensual * 12) * (1 - pct));
+  const montoAnio = precio(planCobro)?.precio_anual ?? b.precio_mensual * 12; // los códigos son solo para el pago mensual
 
   // Cambio de plan: cuánto cobrar por la diferencia mientras le quedan días.
   const precioNuevo = Math.round((precio(plan)?.precio_mensual ?? 0) * (1 - pct));

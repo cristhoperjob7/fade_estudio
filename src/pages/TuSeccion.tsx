@@ -18,7 +18,6 @@ export default function TuSeccion() {
   if (!esSeccionTu(seccion)) return <Navigate to={base} replace />;
   const soloDueno = SECCIONES_DUENO.includes(seccion);
   if (soloDueno && perfil?.rol !== "dueno") return <Navigate to={base} replace />;
-  if (seccion === "avisos" && perfil?.rol === "barbero") return <Navigate to={base} replace />;
 
   return (
     <div className="tu-pantalla">
@@ -34,8 +33,8 @@ export default function TuSeccion() {
         <div className="tu-form">
           <FormularioClave conTitulo={false} onListo={() => navegar(base)} />
         </div>
-      ) : seccion === "avisos" && rojo ? (
-        <AvisosPush para="admin" />
+      ) : seccion === "avisos" && (rojo || perfil?.rol === "barbero") ? (
+        <AvisosPush para={rojo ? "admin" : "barbero"} />
       ) : (
         <Ajustes seccion={seccion} />
       )}

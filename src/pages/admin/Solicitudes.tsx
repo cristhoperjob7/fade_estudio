@@ -99,7 +99,8 @@ export default function Solicitudes() {
     const f = planes.find((x) => x.clave === s.plan);
     if (!f) return 0;
     const base = s.ciclo === "anual" ? f.precio_anual : f.precio_mensual;
-    return Math.round((base * (100 - (s.descuento_pct ?? 0))) / 100);
+    const pct = s.ciclo === "anual" ? 0 : (s.descuento_pct ?? 0); // los códigos son solo para el pago mensual
+    return Math.round((base * (100 - pct)) / 100);
   };
 
   // Cambio de plan: cambia el plan, aplica el código, registra el pago y deja la solicitud terminada.
@@ -113,7 +114,7 @@ export default function Solicitudes() {
       setOcupado(false);
       return avisar("No se pudo cambiar el plan", "error");
     }
-    if (s.descuento_codigo) await supabase.rpc("admin_aplicar_descuento", { p_barberia: s.barberia_id, p_codigo: s.descuento_codigo });
+    if (s.descuento_codigo && s.ciclo !== "anual") await supabase.rpc("admin_aplicar_descuento", { p_barberia: s.barberia_id, p_codigo: s.descuento_codigo });
     const r2 = await supabase.rpc("admin_registrar_pago", {
       p_barberia: s.barberia_id,
       p_monto: m,

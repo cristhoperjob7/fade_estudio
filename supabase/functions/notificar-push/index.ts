@@ -1,6 +1,6 @@
 // Edge Function: notificar-push
-// Manda un aviso push a los celulares del dueño.
-//  - Lo llama la base de datos (con el secreto x-webhook-secret) cuando llega un comprobante.
+// Manda un aviso push a los celulares del dueño (y del barbero cuando un cliente cancela).
+//  - Lo llama la base de datos (con el secreto x-webhook-secret) cuando llega un comprobante o se cancela una hora.
 //  - Lo llama el dueño desde Ajustes (con su sesión) para probar que funciona: { "prueba": true }.
 // Subir con:  npx supabase functions deploy notificar-push --no-verify-jwt
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -45,12 +45,13 @@ Deno.serve(async (req) => {
   const cuerpo = await req.json().catch(() => ({}));
 
   let usuarios: string[];
+  let barbero = ""; // en una cancelación, el barbero de la hora (abre su propia agenda)
   let aviso: { titulo: string; cuerpo: string; etiqueta: string };
 
   const secretoRecibido = req.headers.get("x-webhook-secret") ?? "";
   if (SECRETO && secretoRecibido && iguales(secretoRecibido, SECRETO)) {
     // Llamada de la base de datos: avisar solo a los dueños activos de ESA barbería.
-    const c = cuerpo as { cita_id?: string; barberia_id?: string; cliente?: string; servicio?: string; fecha?: string; inicio_min?: number; monto?: number };
+    const c = cuerpo as { tipo?: string; barbero_id?: string; devolver?: boolean; cita_id?: string; barberia_id?: string; cliente?: string; servicio?: string; fecha?: string; inicio_min?: number; monto?: number };
     if (!c.barberia_id) return json({ error: "Falta la barbería" }, 400);
     const { data: duenos } = await admin
       .from("perfiles")
@@ -59,13 +60,25 @@ Deno.serve(async (req) => {
       .eq("activo", true)
       .eq("barberia_id", c.barberia_id);
     usuarios = (duenos ?? []).map((d: { id: string }) => d.id);
-    aviso = {
+    const cuando = [c.fecha ? diaCorto(c.fecha) : "", typeof c.inicio_min === "number" ? hm(c.inicio_min) : ""].filter(Boolean).join(", ");
+    if (c.tipo === "cancelacion" && c.barbero_id) {
+      const { data: b } = await admin.from("perfiles").select("id").eq("id", c.barbero_id).eq("activo", true).eq("barberia_id", c.barberia_id).maybeSingle();
+      if (b && !usuarios.includes(b.id)) {
+        barbero = b.id;
+        usuarios.push(b.id);
+      }
+    }
+    aviso = c.tipo === "cancelacion" ? {
+      titulo: c.devolver && typeof c.monto === "number" ? `HORA CANCELADA · DEVOLVER ${clp(c.monto)}` : "HORA CANCELADA",
+      cuerpo: [c.cliente ?? "Un cliente", c.servicio ?? "Reserva", cuando].filter(Boolean).join(" · "),
+      etiqueta: `cancelada-${c.cita_id ?? Date.now()}`,
+    } : {
       titulo: "RESERVA NUEVA",
       // Ejemplo: «Ana · Corte · mié 9, 16:00 · $9.990»
       cuerpo: [
         c.cliente ?? "Un cliente",
         c.servicio ?? "Reserva",
-        [c.fecha ? diaCorto(c.fecha) : "", typeof c.inicio_min === "number" ? hm(c.inicio_min) : ""].filter(Boolean).join(", "),
+        cuando,
         typeof c.monto === "number" ? clp(c.monto) : "",
       ]
         .filter(Boolean)
@@ -78,9 +91,9 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ error: "Sesión no válida" }, 401);
     const { data: perfil } = await admin.from("perfiles").select("rol,activo").eq("id", u.user.id).maybeSingle();
-    if (!perfil || perfil.rol !== "dueno" || !perfil.activo) return json({ error: "Solo el dueño puede probar" }, 403);
+    if (!perfil || !perfil.activo) return json({ error: "Tu cuenta no está activa" }, 403);
     usuarios = [u.user.id];
-    aviso = { titulo: "Los avisos funcionan", cuerpo: "Así te va a llegar cada reserva nueva.", etiqueta: "prueba" };
+    aviso = { titulo: "Los avisos funcionan", cuerpo: "Así te van a llegar los avisos.", etiqueta: "prueba" };
   } else {
     return json({ error: "No autorizado" }, 401);
   }
@@ -88,18 +101,20 @@ Deno.serve(async (req) => {
   if (usuarios.length === 0) return json({ enviados: 0, eliminados: 0 });
   const { data: subs } = await admin
     .from("push_suscripciones")
-    .select("id,endpoint,p256dh,auth")
+    .select("id,usuario_id,endpoint,p256dh,auth")
     .in("usuario_id", usuarios);
 
   webpush.setVapidDetails(VAPID_CONTACTO, VAPID_PUBLICA, VAPID_PRIVADA);
-  const mensaje = JSON.stringify({ ...aviso, url: "/panel/reservas" });
+  const esCancelacion = aviso.etiqueta.startsWith("cancelada-");
+  const mensaje = (usuario: string) =>
+    JSON.stringify({ ...aviso, url: !esCancelacion ? "/panel/reservas" : usuario === barbero ? "/panel/agenda" : "/panel/agenda-general" });
   let enviados = 0;
   const caducadas: string[] = [];
 
   await Promise.all(
-    (subs ?? []).map(async (s: { id: string; endpoint: string; p256dh: string; auth: string }) => {
+    (subs ?? []).map(async (s: { id: string; usuario_id: string; endpoint: string; p256dh: string; auth: string }) => {
       try {
-        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, mensaje, {
+        await webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, mensaje(s.usuario_id), {
           TTL: 60 * 60 * 12,
           urgency: "high",
         });

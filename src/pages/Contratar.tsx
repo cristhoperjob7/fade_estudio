@@ -120,7 +120,8 @@ export default function Contratar() {
 
   // ---- precios ----
   const original = ciclo === "prueba" ? 0 : ciclo === "anual" ? p.precio_anual : p.precio_mensual;
-  const pct = ciclo !== "prueba" && desc ? desc.porcentaje : 0;
+  const codigo = ciclo === "mensual" ? desc : null; // los códigos son solo para el plan mensual
+  const pct = codigo ? codigo.porcentaje : 0;
   const final = Math.round((original * (100 - pct)) / 100);
   const unidad = ciclo === "anual" ? "año" : "mes";
 
@@ -214,7 +215,7 @@ export default function Contratar() {
       p_comuna: v.comuna,
       p_plan: plan,
       p_ciclo: ciclo,
-      p_codigo: ciclo === "prueba" ? null : desc?.codigo ?? null,
+      p_codigo: codigo?.codigo ?? null,
     });
     setEnviando(false);
     if (err) return setError(err.message.length < 140 ? err.message : "No pudimos enviar tu solicitud. Intenta de nuevo.");
@@ -226,7 +227,7 @@ export default function Contratar() {
     ciclo === "prueba"
       ? `Plan ${p.nombre} con prueba gratis de ${DIAS_PRUEBA} días (después ${clp(p.precio_mensual)}/mes).`
       : `Plan ${p.nombre} (${ciclo === "anual" ? "anual" : "mensual"}), con ${DIAS_PRUEBA} días de prueba gratis. Precio original: ${clp(original)}.` +
-        (desc ? ` Código ${desc.codigo}: −${desc.porcentaje}%. Precio con descuento: ${clp(final)}.` : ` Sin código de descuento. Precio a pagar: ${clp(final)}.`);
+        (codigo ? ` Código ${codigo.codigo}: −${codigo.porcentaje}%. Precio con descuento: ${clp(final)}.` : ` Sin código de descuento. Precio a pagar: ${clp(final)}.`);
   const aviso = SOPORTE
     ? enlaceWhatsapp(
         SOPORTE,
@@ -235,7 +236,7 @@ export default function Contratar() {
     : "";
 
   const miniPlan = (
-    <div className={`fs-mini${desc && ciclo !== "prueba" ? " oferta" : ""}`}>
+    <div className={`fs-mini${codigo ? " oferta" : ""}`}>
       <div className="fs-mini-top">
         <span>Tu plan</span>
         <Link to="/fade-studio#planes">Cambiar plan</Link>
@@ -248,7 +249,7 @@ export default function Contratar() {
           </button>
         ))}
       </div>
-      {desc && ciclo !== "prueba" && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{desc.porcentaje}%</span>}
+      {codigo && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{codigo.porcentaje}%</span>}
       <div className="fs-mini-precio" aria-live="polite">
         {ciclo === "prueba" ? (
           <>
@@ -257,13 +258,13 @@ export default function Contratar() {
           </>
         ) : (
           <>
-            {desc && <s>{clp(original)}</s>}
+            {codigo && <s>{clp(original)}</s>}
             <b>{clp(final)}</b>
             <small>/{unidad}</small>
           </>
         )}
       </div>
-      {desc && ciclo !== "prueba" && (
+      {codigo && (
         <>
           <p className="fs-mini-ahorro">
             Ahorras {clp(original - final)} cada {unidad}
@@ -271,7 +272,7 @@ export default function Contratar() {
           <p className="fs-lock">
             <Ic n="shield" s={16} />
             <span>
-              Código <b>{desc.codigo}</b>: precio especial por {desc.meses} {desc.meses === 1 ? "mes" : "meses"}.
+              Código <b>{codigo.codigo}</b>: precio especial por {codigo.meses} {codigo.meses === 1 ? "mes" : "meses"}.
             </span>
           </p>
         </>
@@ -404,7 +405,8 @@ export default function Contratar() {
         </section>
       ))}
       {miniPlan}
-      {ciclo !== "prueba" && <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />}
+      {ciclo === "mensual" && <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />}
+      {ciclo === "anual" && <p className="rg-pie">Los códigos de descuento son solo para el plan mensual: el anual ya trae meses gratis.</p>}
       {!configurado && (
         <p className="fs-error" role="alert">
           Falta conectar Supabase en este sitio.
@@ -518,8 +520,8 @@ export default function Contratar() {
                 <span>Desde el día {DIAS_PRUEBA + 1}</span>
                 <b>{clp(final)}</b>
                 <small>
-                  {desc
-                    ? `Plan ${p.nombre} ${clp(original)} · código ${desc.codigo} −${desc.porcentaje}%`
+                  {codigo
+                    ? `Plan ${p.nombre} ${clp(original)} · código ${codigo.codigo} −${codigo.porcentaje}%`
                     : `Plan ${p.nombre} · ${ciclo === "anual" ? "pago anual" : "pago mensual"}`}
                 </small>
                 <small>Los primeros {DIAS_PRUEBA} días son gratis. Después te enviamos los datos de transferencia por WhatsApp.</small>

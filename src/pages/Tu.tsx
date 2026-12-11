@@ -165,7 +165,7 @@ export default function Tu() {
       )}
 
       <Grupo titulo="Cuenta">
-        {(dueno || rojo) && fila("avisos")}
+        {(dueno || rojo || perfil?.rol === "barbero") && fila("avisos")}
         {fila("clave")}
       </Grupo>
 
