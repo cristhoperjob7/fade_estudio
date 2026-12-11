@@ -1,3 +1,4 @@
+import { GENEROS } from "../components/SelectorGenero";
 import Silueta from "../components/Silueta";
 import { useEffect, useRef, useState } from "react";
 import type { ChangeEvent } from "react";
@@ -71,7 +72,7 @@ export default function Perfil() {
     }
     setGuardando(true);
     try {
-      await guardarDatosCompletos({ nombre: f.nombre.trim(), apellidos: f.apellidos.trim(), celular: f.celular, sexo: f.sexo, region: f.region, comuna: f.comuna, edad: Number(f.edad) });
+      await guardarDatosCompletos({ ...f, nombre: f.nombre.trim(), apellidos: f.apellidos.trim() });
       avisar("Datos guardados");
       return true;
     } catch (err) {
@@ -110,8 +111,7 @@ export default function Perfil() {
           { etiqueta: "Nombre", valor: datos.nombre },
           { etiqueta: "Apellidos", valor: datos.apellidos },
           { etiqueta: "Celular", valor: datos.telefono ? formatearTelefono(datos.telefono) : "" },
-          { etiqueta: "Edad", valor: datos.edad ? `${datos.edad} años` : "" },
-          { etiqueta: "Sexo", valor: datos.sexo === "femenino" ? "Femenino" : datos.sexo === "masculino" ? "Masculino" : "" },
+          { etiqueta: "Género", valor: datos.genero === "personalizado" && datos.genero_texto ? datos.genero_texto : GENEROS.find(([g]) => g === datos.genero)?.[1] ?? "" },
           { etiqueta: "Región y comuna", valor: datos.comuna ? `${datos.comuna}, ${datos.region}` : "" },
           { etiqueta: "Correo", valor: datos.correo },
           ...(datos.rol === "barbero" && perfil ? [{ etiqueta: "Comisión", valor: `${perfil.comision_pct}%` }] : []),

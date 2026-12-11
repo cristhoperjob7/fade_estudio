@@ -1,30 +1,45 @@
+import { GENEROS, validarGenero } from "../components/SelectorGenero";
+import type { ValorGenero } from "../components/SelectorGenero";
+import CasillaPrivacidad from "../components/CasillaPrivacidad";
+import { VERSION_POLITICA, idAnonimo } from "../lib/privacidad";
 import CodigoDescuento from "../components/CodigoDescuento";
 import type { CodigoValido } from "../components/CodigoDescuento";
 import { useEffect, useRef, useState } from "react";
-import type { FormEvent } from "react";
-import { Link, useSearchParams } from "react-router-dom";
+import type { KeyboardEvent, ReactNode } from "react";
+import { flushSync } from "react-dom";
+import { Link, useNavigate, useSearchParams } from "react-router-dom";
 import { configurado, supabase } from "../lib/supabase";
 import { enlaceWhatsapp } from "../lib/whatsapp";
 import { DIAS_PRUEBA, usePlanes } from "../lib/planes";
 import type { PlanClave } from "../lib/planes";
 import { NOMBRES_REGION, REGIONES } from "../lib/chile";
-import { DOMINIOS_CORREO, limpiar, soloDosDigitos, soloOchoDigitos, validarBarberia, validarCelular, validarCorreo, validarEdad, validarNombre, validarObligatorio } from "../lib/validacion";
+import { DOMINIOS_CORREO, limpiar, soloOchoDigitos, validarBarberia, validarCelular, validarCorreo, validarNombre, validarObligatorio } from "../lib/validacion";
 import { CabeceraPortada, Ic, PiePortada } from "../components/Portada";
 import "../styles/landing.css";
 import "../styles/contratar.css";
 
 const SOPORTE = ((import.meta.env.VITE_SOPORTE_WHATSAPP as string | undefined) ?? "").replace(/\D/g, "");
 type Ciclo = "mensual" | "anual" | "prueba";
-type Campo = "nombre" | "apellido" | "barberia" | "celular" | "edad" | "sexo" | "correo" | "region" | "comuna";
-/** Orden de los campos en pantalla (sirve para llevar el cursor al primer error). */
-const ORDEN: Campo[] = ["nombre", "apellido", "barberia", "celular", "edad", "sexo", "correo", "region", "comuna"];
-
+type Campo = "nombre" | "apellido" | "celular" | "correo" | "genero" | "barberia" | "region" | "comuna";
+/** Una pregunta por pantalla: primero el dueño y después su barbería. Al final, la confirmación. */
+const PASOS: { c: Campo; grupo: string; pregunta: string; etiqueta: string }[] = [
+  { c: "nombre", grupo: "Sobre ti", pregunta: "¿Cómo te llamas?", etiqueta: "Nombre" },
+  { c: "apellido", grupo: "Sobre ti", pregunta: "¿Y tu apellido?", etiqueta: "Apellido" },
+  { c: "celular", grupo: "Sobre ti", pregunta: "¿A qué celular te escribimos?", etiqueta: "Celular" },
+  { c: "correo", grupo: "Sobre ti", pregunta: "¿Cuál es tu correo?", etiqueta: "Correo" },
+  { c: "genero", grupo: "Sobre ti", pregunta: "¿Cuál es tu género?", etiqueta: "Género" },
+  { c: "barberia", grupo: "Tu barbería", pregunta: "¿Cómo se llama tu barbería?", etiqueta: "Nombre" },
+  { c: "region", grupo: "Tu barbería", pregunta: "¿En qué región está la barbería?", etiqueta: "Región" },
+  { c: "comuna", grupo: "Tu barbería", pregunta: "¿Y en qué comuna?", etiqueta: "Comuna" },
+];
+const FIN = PASOS.length;
+const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
 const CLAVES: PlanClave[] = ["basico", "pro", "vip"];
 const esPlan = (x: string | null): x is PlanClave => !!x && (CLAVES as string[]).includes(x);
 const esCiclo = (x: string | null): x is Ciclo => x === "mensual" || x === "anual" || x === "prueba";
 const clp = (n: number) => "$" + Math.round(n).toLocaleString("es-CL");
 
-/** Proceso de contratación: un solo formulario con tus datos. */
+/** Proceso de contratación: una pregunta a la vez, con flecha para avanzar (o la tecla Enter). */
 export default function Contratar() {
   const [q] = useSearchParams();
   const precios = usePlanes();
@@ -32,18 +47,55 @@ export default function Contratar() {
   const pedido: Ciclo = esCiclo(q.get("ciclo")) ? (q.get("ciclo") as Ciclo) : "mensual";
   const [ciclo, setCiclo] = useState<Ciclo>(pedido === "prueba" && plan !== "basico" ? "mensual" : pedido);
 
-  const [v, setV] = useState({ nombre: "", apellido: "", barberia: "", celular: "", edad: "", sexo: "", correo: "", region: "", comuna: "" });
-  const [tocado, setTocado] = useState<Partial<Record<Campo, boolean>>>({});
+  const [v, setV] = useState({ nombre: "", apellido: "", barberia: "", celular: "", correo: "", region: "", comuna: "" });
+  const [gen, setGen] = useState<ValorGenero>({ genero: "", trato: "", generoTexto: "", aceptaGenero: false });
+  const [acepta, setAcepta] = useState(false);
   const [error, setError] = useState("");
   const [enviando, setEnviando] = useState(false);
   const [enviado, setEnviado] = useState(false);
   const [desc, setDesc] = useState<CodigoValido | null>(null);
-  const formRef = useRef<HTMLFormElement>(null);
+  const [vista, setVista] = useState<{ paso: number; sale: number | null; atras: boolean }>({ paso: 0, sale: null, atras: false });
+  const [aviso1, setAviso1] = useState(""); // por qué no se puede avanzar todavía
+  const [buscar, setBuscar] = useState("");
+  const [alto, setAlto] = useState<number | null>(null);
+  const editando = useRef(false); // llegó desde el resumen a corregir un dato
+  const escena = useRef<HTMLFormElement>(null);
+  const reloj = useRef<number | undefined>(undefined);
+  const navegar = useNavigate();
+  const paso = vista.paso;
 
-  // El cursor parte en el primer campo.
+  const enfocar = () => {
+    const campo = escena.current?.querySelector<HTMLInputElement>(".rg-actual input[data-foco]");
+    if (campo) campo.focus({ preventScroll: true });
+    else (document.activeElement as HTMLElement | null)?.blur();
+  };
+
+  // El cursor parte en el primer campo, y la pantalla se ajusta cuando aparece el teclado del celular.
   useEffect(() => {
-    document.getElementById("c-nombre")?.focus({ preventScroll: true });
+    enfocar();
+    const vv = window.visualViewport;
+    const medir = () => setAlto(vv?.height ?? null);
+    medir();
+    vv?.addEventListener("resize", medir);
+    return () => {
+      vv?.removeEventListener("resize", medir);
+      window.clearTimeout(reloj.current);
+    };
   }, []);
+
+  const ir = (n: number) => {
+    window.clearTimeout(reloj.current);
+    if (n === FIN) editando.current = false;
+    // Se dibuja de inmediato para que el teclado del iPhone no se cierre entre pregunta y pregunta.
+    flushSync(() => {
+      setVista((x) => ({ paso: n, sale: x.paso, atras: n < x.paso }));
+      setAviso1("");
+      setBuscar("");
+      setError("");
+    });
+    enfocar();
+    reloj.current = window.setTimeout(() => setVista((x) => ({ ...x, sale: null })), 450);
+  };
 
   const p = precios.find((x) => x.clave === plan) ?? precios[0]!;
   const ciclos: { v: Ciclo; t: string }[] = [
@@ -64,48 +116,81 @@ export default function Contratar() {
     apellido: validarNombre(v.apellido, "tu apellido"),
     barberia: validarBarberia(v.barberia),
     celular: validarCelular(v.celular),
-    edad: validarEdad(v.edad),
-    sexo: validarObligatorio(v.sexo, "Elige una opción."),
+    genero: validarGenero(gen),
     correo: validarCorreo(v.correo),
     region: validarObligatorio(v.region, "Elige tu región."),
     comuna: validarObligatorio(v.comuna, "Elige tu comuna."),
   };
-  const mostrar = (c: Campo) => (tocado[c] ? errores[c] : "");
-  const tocar = (c: Campo) => setTocado((t) => ({ ...t, [c]: true }));
-  const poner = (c: Campo, valor: string) => setV((x) => ({ ...x, [c]: valor }));
-  const props = (c: Campo) => ({
-    id: `c-${c}`,
-    "aria-invalid": !!mostrar(c),
-    "aria-describedby": mostrar(c) ? `e-${c}` : undefined,
-    onBlur: () => tocar(c),
-  });
-  const msg = (c: Campo) =>
-    mostrar(c) ? (
-      <small className="fs-campo-error" id={`e-${c}`} role="alert">
-        {mostrar(c)}
-      </small>
-    ) : null;
+  const poner = (c: Campo, valor: string) => {
+    setV((x) => ({ ...x, [c]: valor }));
+    setAviso1("");
+  };
+
+  const siguiente = (c: Campo, comunaLista = Boolean(v.comuna)) => (!editando.current || (c === "region" && !comunaLista) ? paso + 1 : FIN);
+  const seguir = () => {
+    const actual = PASOS[paso];
+    if (!actual) return;
+    if (errores[actual.c]) return setAviso1(errores[actual.c]);
+    ir(siguiente(actual.c));
+  };
+  const volver = () => {
+    if (editando.current) return ir(FIN);
+    if (paso === 0) return navegar("/fade-studio#planes");
+    ir(paso - 1);
+  };
+  /** Las listas avanzan solas: se marca la opción y enseguida pasa a la pregunta siguiente. */
+  const avanzarSolo = (destino: number) => {
+    window.clearTimeout(reloj.current);
+    reloj.current = window.setTimeout(() => ir(destino), 220);
+  };
+  const elegirRegion = (r: string) => {
+    const cambia = r !== v.region;
+    setV((x) => ({ ...x, region: r, comuna: cambia ? "" : x.comuna }));
+    setAviso1("");
+    avanzarSolo(siguiente("region", !cambia && Boolean(v.comuna)));
+  };
+  const elegirComuna = (c: string) => {
+    poner("comuna", c);
+    avanzarSolo(siguiente("comuna"));
+  };
+  const elegirGenero = (g: string) => {
+    setGen((x) => ({ ...x, genero: g }));
+    setAviso1("");
+    if (g !== "personalizado") avanzarSolo(siguiente("genero"));
+  };
+
+  const comunas = (REGIONES[v.region] ?? []).filter((c) => sinTildes(c).includes(sinTildes(buscar.trim())));
+
+  const alTeclear = (e: KeyboardEvent<HTMLFormElement>) => {
+    if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || e.target.type === "checkbox") return;
+    e.preventDefault();
+    if (PASOS[paso]?.c === "comuna" && buscar.trim() && comunas[0]) return elegirComuna(comunas[0]);
+    seguir();
+  };
 
   const resumen = `Plan ${p.nombre} · ${ciclo === "prueba" ? `prueba de ${DIAS_PRUEBA} días gratis` : ciclo === "anual" ? "pago anual" : "pago mensual"}`;
 
-  const enviar = async (e: FormEvent) => {
-    e.preventDefault();
+  const enviar = async () => {
     setError("");
-    const falla = ORDEN.find((c) => errores[c]);
-    if (falla) {
-      setTocado(Object.fromEntries(ORDEN.map((c) => [c, true])));
-      const el = document.getElementById(`c-${falla}`);
-      (el?.matches("input,select,button") ? el : el?.querySelector<HTMLElement>("button,input"))?.focus();
-      return;
+    const falla = PASOS.findIndex((x) => errores[x.c]);
+    if (falla >= 0) {
+      editando.current = true;
+      return ir(falla);
     }
+    if (!acepta) return setError("Marca que leíste la Política de Privacidad.");
     setEnviando(true);
-    const { error: err } = await supabase.rpc("crear_solicitud_completa", {
+    const { error: err } = await supabase.rpc("crear_solicitud_v2", {
       p_nombre: limpiar(v.nombre),
       p_apellido: limpiar(v.apellido),
       p_barberia: limpiar(v.barberia),
       p_celular: v.celular,
-      p_edad: Number(v.edad),
-      p_sexo: v.sexo,
+      p_genero: gen.genero,
+      p_trato: gen.trato,
+      p_genero_texto: gen.generoTexto,
+      p_acepta_genero: gen.aceptaGenero,
+      p_acepta_privacidad: acepta,
+      p_version: VERSION_POLITICA,
+      p_anon: idAnonimo(),
       p_correo: v.correo.trim().toLowerCase(),
       p_region: v.region,
       p_comuna: v.comuna,
@@ -131,8 +216,237 @@ export default function Contratar() {
       )
     : "";
 
-  const comunas = REGIONES[v.region] ?? [];
+  const miniPlan = (
+    <div className={`fs-mini${desc && ciclo !== "prueba" ? " oferta" : ""}`}>
+      <div className="fs-mini-top">
+        <span>Tu plan</span>
+        <Link to="/fade-studio#planes">Cambiar plan</Link>
+      </div>
+      <b className="fs-mini-plan">{p.nombre}</b>
+      <div className="fs-ciclos" role="radiogroup" aria-label="Forma de pago" style={{ gridTemplateColumns: `repeat(${ciclos.length}, 1fr)` }}>
+        {ciclos.map((c) => (
+          <button key={c.v} type="button" role="radio" aria-checked={ciclo === c.v} className={ciclo === c.v ? "on" : ""} onClick={() => setCiclo(c.v)}>
+            {c.t}
+          </button>
+        ))}
+      </div>
+      {desc && ciclo !== "prueba" && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{desc.porcentaje}%</span>}
+      <div className="fs-mini-precio" aria-live="polite">
+        {ciclo === "prueba" ? (
+          <>
+            <b>$0</b>
+            <small>por {DIAS_PRUEBA} días. Después {clp(p.precio_mensual)}/mes. Cancelas antes y no pagas nada.</small>
+          </>
+        ) : (
+          <>
+            {desc && <s>{clp(original)}</s>}
+            <b>{clp(final)}</b>
+            <small>/{unidad}</small>
+          </>
+        )}
+      </div>
+      {desc && ciclo !== "prueba" && (
+        <>
+          <p className="fs-mini-ahorro">
+            Ahorras {clp(original - final)} cada {unidad}
+          </p>
+          <p className="fs-lock">
+            <Ic n="shield" s={16} />
+            <span>
+              Código <b>{desc.codigo}</b>: precio especial por {desc.meses} {desc.meses === 1 ? "mes" : "meses"}.
+            </span>
+          </p>
+        </>
+      )}
+    </div>
+  );
 
+  const valorDe = (c: Campo) => {
+    if (c === "celular") return `+569 ${v.celular}`;
+    if (c === "genero") return gen.genero === "personalizado" && gen.generoTexto.trim() ? gen.generoTexto : GENEROS.find(([g]) => g === gen.genero)?.[1] ?? "";
+    return v[c];
+  };
+
+  const texto = (c: "nombre" | "apellido" | "barberia" | "correo", extra: Record<string, unknown>) => (
+    <div className="rg-linea">
+      <input data-foco value={v[c]} onChange={(e) => poner(c, c === "correo" ? e.target.value.replace(/\s/g, "") : e.target.value)} enterKeyHint="next" aria-label={PASOS.find((x) => x.c === c)?.pregunta} {...extra} />
+    </div>
+  );
+  const opcion = (valor: string, etiqueta: string, marcada: boolean, alTocar: (x: string) => void) => (
+    <button key={valor} type="button" className={`rg-op${marcada ? " on" : ""}`} aria-pressed={marcada} onClick={() => alTocar(valor)}>
+      {etiqueta}
+    </button>
+  );
+
+  const entrada = (c: Campo): ReactNode => {
+    switch (c) {
+      case "nombre":
+        return texto(c, { maxLength: 40, autoComplete: "given-name", placeholder: "Tu nombre" });
+      case "apellido":
+        return texto(c, { maxLength: 40, autoComplete: "family-name", placeholder: "Tu apellido" });
+      case "barberia":
+        return texto(c, { maxLength: 60, autoComplete: "organization", placeholder: "Nombre del local" });
+      case "correo":
+        return (
+          <>
+            {texto(c, { type: "email", inputMode: "email", maxLength: 80, autoComplete: "email", autoCapitalize: "none", placeholder: "nombre@gmail.com" })}
+            <p className="rg-pie rg-izq">Aceptamos {DOMINIOS_CORREO.map((d) => "@" + d).join(", ")}</p>
+          </>
+        );
+      case "celular":
+        return (
+          <div className="rg-linea">
+            <i aria-hidden="true">+569</i>
+            <input data-foco type="tel" inputMode="numeric" value={v.celular} onChange={(e) => poner("celular", soloOchoDigitos(e.target.value))} autoComplete="tel-national" placeholder="1234 5678" aria-label="Celular, 8 números después del +569" enterKeyHint="next" />
+          </div>
+        );
+      case "genero":
+        return (
+          <>
+            <div className="rg-ops">{GENEROS.map(([g, t]) => opcion(g, t, gen.genero === g, elegirGenero))}</div>
+            {gen.genero === "personalizado" && (
+              <div className="rg-extra">
+                <div className="rg-linea">
+                  <input value={gen.generoTexto} onChange={(e) => setGen((x) => ({ ...x, generoTexto: e.target.value }))} maxLength={40} autoComplete="off" placeholder="¿Cuál es tu género? (opcional)" aria-label="¿Cuál es tu género? (opcional)" />
+                </div>
+                {gen.generoTexto.trim() && (
+                  <label className="rg-marca">
+                    <input type="checkbox" checked={gen.aceptaGenero} onChange={(e) => setGen((x) => ({ ...x, aceptaGenero: e.target.checked }))} />
+                    <span>Autorizo que se guarde este dato en mi perfil.</span>
+                  </label>
+                )}
+                <select value={gen.trato} onChange={(e) => setGen((x) => ({ ...x, trato: e.target.value }))} aria-label="Referirse a mí como">
+                  <option value="" disabled>
+                    Referirse a mí como…
+                  </option>
+                  <option value="femenino">Femenino</option>
+                  <option value="masculino">Masculino</option>
+                  <option value="otro">Otro</option>
+                </select>
+              </div>
+            )}
+          </>
+        );
+      case "region":
+        return <div className="rg-ops rg-lista">{NOMBRES_REGION.map((r) => opcion(r, r, v.region === r, elegirRegion))}</div>;
+      case "comuna":
+        return (
+          <>
+            <div className="rg-linea">
+              <input value={buscar} onChange={(e) => setBuscar(e.target.value)} autoComplete="off" placeholder="Buscar comuna" aria-label="Buscar comuna" enterKeyHint="next" />
+            </div>
+            <div className="rg-ops rg-lista">{comunas.map((x) => opcion(x, x, v.comuna === x, elegirComuna))}</div>
+          </>
+        );
+    }
+  };
+
+  const confirmacion = (
+    <>
+      <h1>Revisa antes de enviar</h1>
+      {["Sobre ti", "Tu barbería"].map((g) => (
+        <section className="rg-res" key={g}>
+          <h2>{g}</h2>
+          {PASOS.map((x, i) =>
+            x.grupo === g ? (
+              <button
+                key={x.c}
+                type="button"
+                onClick={() => {
+                  editando.current = true;
+                  ir(i);
+                }}
+              >
+                <span>{x.etiqueta}</span>
+                <b>{valorDe(x.c)}</b>
+                <em>Editar</em>
+              </button>
+            ) : null,
+          )}
+        </section>
+      ))}
+      {miniPlan}
+      {ciclo !== "prueba" && <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />}
+      {!configurado && (
+        <p className="fs-error" role="alert">
+          Falta conectar Supabase en este sitio.
+        </p>
+      )}
+      {error && (
+        <p className="fs-error" role="alert">
+          {error}
+        </p>
+      )}
+      <CasillaPrivacidad
+        marcada={acepta}
+        onCambio={(x) => {
+          setAcepta(x);
+          setError("");
+        }}
+      />
+      <button className="fs-btn fs-btn-oro" type="button" disabled={enviando || !configurado || !acepta} onClick={() => void enviar()}>
+        {enviando ? "Enviando…" : ciclo === "prueba" ? `Empezar mi prueba de ${DIAS_PRUEBA} días` : `Enviar solicitud · ${clp(final)}`}
+      </button>
+      <p className="rg-pie">{ciclo === "prueba" ? "No pagas nada ahora." : "Todavía no pagas: primero te escribimos."}</p>
+    </>
+  );
+
+  const panel = (i: number, clase: string) => {
+    const x = PASOS[i];
+    return (
+      <div key={i} className={`rg-panel${x ? "" : " rg-final"} ${clase}`} aria-hidden={clase.includes("rg-sale") || undefined}>
+        <div className="rg-centro">
+          {x ? (
+            <>
+              {i === 0 && (
+                <p className="rg-plan">
+                  Plan {p.nombre} · {ciclo === "prueba" ? `${DIAS_PRUEBA} días gratis` : ciclo}
+                </p>
+              )}
+              <h1>{x.pregunta}</h1>
+              {entrada(x.c)}
+              {i === paso && aviso1 && (
+                <p className="rg-aviso" role="alert">
+                  {aviso1}
+                </p>
+              )}
+            </>
+          ) : (
+            confirmacion
+          )}
+        </div>
+      </div>
+    );
+  };
+
+  if (!enviado) return (
+    <div className="fs-landing rg" style={alto ? { height: alto } : undefined}>
+      <form className="rg-in" ref={escena} onKeyDown={alTeclear} onSubmit={(e) => e.preventDefault()} noValidate>
+        <header className="rg-cab">
+          <div className="rg-barra">
+            <i style={{ width: `${(paso / FIN) * 100}%` }} />
+          </div>
+          <div className="rg-fila">
+            <button type="button" className="rg-atras" onClick={volver} aria-label={paso === 0 ? "Volver a los planes" : "Volver al dato anterior"}>
+              <Ic n="back" s={24} />
+            </button>
+            <span>{PASOS[paso]?.grupo ?? "Confirmación"}</span>
+          </div>
+        </header>
+        <div className={`rg-escena${vista.atras ? " rg-atr" : ""}`}>
+          {vista.sale !== null && vista.sale !== paso && panel(vista.sale, "rg-sale")}
+          {panel(paso, `rg-actual${vista.sale !== null ? " rg-entra" : ""}`)}
+        </div>
+        {paso < FIN && (
+          <button type="button" className={`rg-flecha${errores[PASOS[paso]!.c] ? " no" : ""}`} onPointerDown={(e) => e.preventDefault()} onClick={seguir} aria-label="Continuar">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M12 5v14M6 13l6 6 6-6" />
+            </svg>
+          </button>
+        )}
+      </form>
+    </div>
+  );
   return (
     <div className="fs-landing">
       <CabeceraPortada />
@@ -143,17 +457,15 @@ export default function Contratar() {
 
         <ol className="fs-etapas" aria-label="Pasos">
           {["Tu plan", "Tus datos", "Listo"].map((t, i) => {
-            const paso = enviado ? 3 : 2;
             return (
-              <li key={t} className={i + 1 === paso ? "on" : i + 1 < paso ? "hecho" : ""}>
-                <span>{i + 1 < paso ? <Ic n="check" s={16} sw={3} /> : i + 1}</span>
+              <li key={t} className={i === 2 ? "on" : "hecho"}>
+                <span>{i < 2 ? <Ic n="check" s={16} sw={3} /> : i + 1}</span>
                 {t}
               </li>
             );
           })}
         </ol>
 
-        {enviado ? (
           <section className="fs-gracias" aria-live="polite">
             <span className="fs-gracias-i">
               <Ic n="check" s={34} sw={2.4} />
@@ -214,186 +526,6 @@ export default function Contratar() {
               Volver al inicio
             </Link>
           </section>
-        ) : (
-          <form className="fs-form fs-form-solo" onSubmit={enviar} noValidate ref={formRef}>
-            <div className={`fs-mini${desc && ciclo !== "prueba" ? " oferta" : ""}`}>
-              <div className="fs-mini-top">
-                <span>Tu plan</span>
-                <Link to="/fade-studio#planes">Cambiar plan</Link>
-              </div>
-              <b className="fs-mini-plan">{p.nombre}</b>
-              <div className="fs-ciclos" role="radiogroup" aria-label="Forma de pago" style={{ gridTemplateColumns: `repeat(${ciclos.length}, 1fr)` }}>
-                {ciclos.map((c) => (
-                  <button key={c.v} type="button" role="radio" aria-checked={ciclo === c.v} className={ciclo === c.v ? "on" : ""} onClick={() => setCiclo(c.v)}>
-                    {c.t}
-                  </button>
-                ))}
-              </div>
-              {desc && ciclo !== "prueba" && <span className="fs-oferta-tag">★ PRECIO FUNDADOR −{desc.porcentaje}%</span>}
-              <div className="fs-mini-precio" aria-live="polite">
-                {ciclo === "prueba" ? (
-                  <>
-                    <b>$0</b>
-                    <small>por {DIAS_PRUEBA} días. Después {clp(p.precio_mensual)}/mes. Cancelas antes y no pagas nada.</small>
-                  </>
-                ) : (
-                  <>
-                    {desc && <s>{clp(original)}</s>}
-                    <b>{clp(final)}</b>
-                    <small>/{unidad}</small>
-                  </>
-                )}
-              </div>
-              {desc && ciclo !== "prueba" && (
-                <>
-                  <p className="fs-mini-ahorro">
-                    Ahorras {clp(original - final)} cada {unidad}
-                  </p>
-                  <p className="fs-lock">
-                    <Ic n="shield" s={16} />
-                    <span>
-                      Código <b>{desc.codigo}</b>: precio especial por {desc.meses} {desc.meses === 1 ? "mes" : "meses"}.
-                    </span>
-                  </p>
-                </>
-              )}
-            </div>
-
-            <h1 className="fs-form-h">Tus datos</h1>
-            <p className="fs-form-sub">Con esto creamos tu barbería. Todos los campos son obligatorios.</p>
-            {!configurado && (
-              <p className="fs-error" role="alert">
-                Falta conectar Supabase en este sitio.
-              </p>
-            )}
-
-            <div className="fs-par">
-              <label>
-                <span>Nombre</span>
-                <input {...props("nombre")} value={v.nombre} onChange={(e) => poner("nombre", e.target.value)} maxLength={40} autoComplete="given-name" enterKeyHint="next" />
-                {msg("nombre")}
-              </label>
-              <label>
-                <span>Apellido</span>
-                <input {...props("apellido")} value={v.apellido} onChange={(e) => poner("apellido", e.target.value)} maxLength={40} autoComplete="family-name" enterKeyHint="next" />
-                {msg("apellido")}
-              </label>
-            </div>
-
-            <label>
-              <span>Nombre de tu barbería</span>
-              <input {...props("barberia")} value={v.barberia} onChange={(e) => poner("barberia", e.target.value)} maxLength={60} autoComplete="organization" enterKeyHint="next" />
-              {msg("barberia")}
-            </label>
-
-            <label>
-              <span>Celular</span>
-              <div className={`fs-cel${mostrar("celular") ? " mal" : ""}`}>
-                <i aria-hidden="true">+569</i>
-                <input
-                  {...props("celular")}
-                  type="tel"
-                  inputMode="numeric"
-                  placeholder="1234 5678"
-                  value={v.celular}
-                  onChange={(e) => poner("celular", soloOchoDigitos(e.target.value))}
-                  autoComplete="tel-national"
-                  aria-label="Celular, 8 números después del +569"
-                  enterKeyHint="next"
-                />
-              </div>
-              {msg("celular")}
-            </label>
-
-            <div className="fs-par">
-              <label>
-                <span>Edad</span>
-                <input {...props("edad")} type="text" inputMode="numeric" placeholder="Ej. 28" value={v.edad} onChange={(e) => poner("edad", soloDosDigitos(e.target.value))} maxLength={4} autoComplete="off" enterKeyHint="next" />
-                {mostrar("edad") ? msg("edad") : <small className="fs-ayuda">De 16 a 90 años</small>}
-              </label>
-              <fieldset className="fs-sexo" id="c-sexo" tabIndex={-1} aria-invalid={!!mostrar("sexo")} onBlur={() => tocar("sexo")}>
-                <legend>Sexo</legend>
-                <div>
-                  {[
-                    ["masculino", "Masculino"],
-                    ["femenino", "Femenino"],
-                  ].map(([val, t]) => (
-                    <label key={val} className={v.sexo === val ? "on" : ""}>
-                      <input type="radio" name="sexo" value={val} checked={v.sexo === val} onChange={() => poner("sexo", val!)} />
-                      {t}
-                    </label>
-                  ))}
-                </div>
-                {msg("sexo")}
-              </fieldset>
-            </div>
-
-            <label>
-              <span>Correo</span>
-              <input
-                {...props("correo")}
-                type="email"
-                inputMode="email"
-                value={v.correo}
-                onChange={(e) => poner("correo", e.target.value.replace(/\s/g, ""))}
-                maxLength={80}
-                autoComplete="email"
-                autoCapitalize="none"
-                placeholder="nombre@gmail.com"
-                enterKeyHint="next"
-              />
-              {mostrar("correo") ? msg("correo") : <small className="fs-ayuda">Aceptamos {DOMINIOS_CORREO.map((d) => "@" + d).join(", ")}</small>}
-            </label>
-
-            <div className="fs-par">
-              <label>
-                <span>Región</span>
-                <select
-                  {...props("region")}
-                  value={v.region}
-                  onChange={(e) => {
-                    setV((x) => ({ ...x, region: e.target.value, comuna: "" }));
-                    setTocado((t) => ({ ...t, comuna: false }));
-                  }}
-                >
-                  <option value="">Elige tu región</option>
-                  {NOMBRES_REGION.map((r) => (
-                    <option key={r} value={r}>
-                      {r}
-                    </option>
-                  ))}
-                </select>
-                {msg("region")}
-              </label>
-              <label>
-                <span>Comuna</span>
-                <select {...props("comuna")} value={v.comuna} disabled={!v.region} onChange={(e) => poner("comuna", e.target.value)}>
-                  <option value="">{v.region ? "Elige tu comuna" : "Primero la región"}</option>
-                  {comunas.map((c) => (
-                    <option key={c} value={c}>
-                      {c}
-                    </option>
-                  ))}
-                </select>
-                {msg("comuna")}
-              </label>
-            </div>
-
-            {ciclo !== "prueba" && <CodigoDescuento valor={desc} onCambio={setDesc} clase="en-portada" />}
-
-            {error && (
-              <p className="fs-error" role="alert">
-                {error}
-              </p>
-            )}
-            <button className="fs-btn fs-btn-oro" type="submit" disabled={enviando || !configurado}>
-              {enviando ? "Enviando…" : ciclo === "prueba" ? `Empezar mi prueba de ${DIAS_PRUEBA} días` : `Enviar solicitud · ${clp(final)}`}
-            </button>
-            <p className="fs-form-pie">
-              <Ic n="shield" s={18} /> {ciclo === "prueba" ? "No pagas nada ahora." : "Todavía no pagas: primero te escribimos."}
-            </p>
-          </form>
-        )}
       </main>
       <PiePortada />
     </div>

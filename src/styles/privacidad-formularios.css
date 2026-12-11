@@ -1,0 +1,13 @@
+/* Género y casilla de privacidad (gp-): campos tradicionales con el título sobre el borde. */
+.gp-genero { display: grid; gap: 14px; }
+.gp-campo { position: relative; display: block; text-align: left; margin-top: 6px; }
+.gp-campo > span { position: absolute; top: -9px; left: 10px; padding: 0 5px; font-size: 12px; font-weight: 500; line-height: 18px; background: var(--gp-fondo, var(--bg, #0a0b0f)); color: #9298a8; z-index: 1; }
+.gp-genero .gp-campo select, .gp-genero .gp-campo input { width: 100%; box-sizing: border-box; height: 50px; min-height: 50px; margin: 0; padding: 0 12px; border: 1px solid #3a4154; border-radius: 6px; background: transparent; color: inherit; font: inherit; font-size: 16px; font-weight: 400; }
+.gp-genero .gp-campo select option { background: #1c1e25; color: #f2f3f7; }
+.gp-genero .gp-campo select:focus, .gp-genero .gp-campo input:focus { outline: 2px solid #2563eb; border-color: transparent; }
+.gp-casilla { text-align: left; }
+.gp-casilla label { display: flex; flex-direction: row; align-items: flex-start; justify-content: flex-start; gap: 10px; font-size: 14px; font-weight: 400; line-height: 1.5; cursor: pointer; }
+.gp-casilla input[type="checkbox"] { flex: none; width: 18px; height: 18px; min-height: 0; margin: 2px 0 0; padding: 0; }
+.gp-casilla a { color: #8fb0ff; text-decoration: underline; }
+.gp-error { display: block; margin-top: 4px; color: #ff9a9a; font-size: 13px; text-align: left; }
+.gp-casilla.gp-casilla label { flex-direction: row; font-size: 14px; font-weight: 400; }

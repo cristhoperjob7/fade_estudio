@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { registrarConsentimiento } from "../lib/privacidad";
 import "../styles/cookies.css";
 
 // Elección de cookies del visitante. Se guarda en su propio navegador; al cambiar la versión se vuelve a preguntar.
@@ -31,6 +32,7 @@ export default function MapaConPermiso({ src, titulo }: { src: string; titulo: s
 
   const elegir = (mapa: boolean) => {
     guardar(mapa);
+    void registrarConsentimiento("cookies", mapa, "cookies");
     setPermiso(mapa);
     setAviso(false);
     setConfigurar(false);

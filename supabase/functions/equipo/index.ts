@@ -85,5 +85,25 @@ Deno.serve(async (req) => {
     return json({ ok: true });
   }
 
+  // 4) Eliminar a alguien del equipo. La base decide si se borra del todo o se archiva (si tiene historial).
+  if (b.accion === "eliminar") {
+    const id = texto(b.usuario_id);
+    const { data: modo, error } = await admin.rpc("eliminar_miembro", { p_id: id, p_barberia: yo.barberia_id });
+    if (error) {
+      const m = error.code === "P0001" ? error.message : "No se pudo eliminar";
+      return json({ error: m }, 400);
+    }
+    const { data: fotos } = await admin.storage.from("avatares").list(id);
+    if (fotos?.length) await admin.storage.from("avatares").remove(fotos.map((f) => `${id}/${f.name}`));
+    const r = modo === "borrar"
+      ? await admin.auth.admin.deleteUser(id)
+      // Con historial: la cuenta queda bloqueada y sin su correo (que se puede volver a usar).
+      : await admin.auth.admin.updateUserById(id, {
+        email: `eliminado-${id}@eliminado.invalid`, password: crypto.randomUUID(), email_confirm: true, ban_duration: "876000h",
+      });
+    if (r.error) return json({ error: "No se pudo cerrar su cuenta. Inténtalo de nuevo." }, 500);
+    return json({ ok: true });
+  }
+
   return json({ error: "Acción no válida" }, 400);
 });

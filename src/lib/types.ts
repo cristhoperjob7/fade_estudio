@@ -19,6 +19,7 @@ export type Perfil = {
   comision_pct: number;
   activo: boolean;
   atiende: boolean;
+  eliminado_en?: string | null;
   /** Pausado porque el plan de la barbería bajó y ya no cabe. Vuelve solo al subir de plan. */
   pausado_plan?: boolean;
 };

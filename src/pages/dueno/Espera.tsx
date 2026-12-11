@@ -119,7 +119,7 @@ ${enlaceReserva(f)}`;
                 const horas = libres[(filas ?? []).indexOf(f)]?.data ?? [];
                 return (
                   <li key={f.id}>
-                    <Deslizable texto="Quitar" onAccion={() => quitar(f)}>
+                    <Deslizable onAccion={() => quitar(f)}>
                       <div className="es-fila">
                         <span className="es-ini">{f.cliente_nombre.trim().slice(0, 2).toUpperCase()}</span>
                         <span className="fila-cuerpo">

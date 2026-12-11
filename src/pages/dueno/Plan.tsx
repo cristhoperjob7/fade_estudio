@@ -22,13 +22,13 @@ const EQUIPO: Record<Plan, string> = { basico: "Solo tú (atiendes como barbero)
 const BENEFICIOS: Record<Plan, string[]> = {
   basico: ["Reservas con pago por transferencia", "Agenda por barbero"],
   pro: ["Página propia con tu logo y color", "Avisos al celular", "Reservas con pago por transferencia"],
-  vip: ["Todo lo del plan Pro", "Página a medida", "Atención directa", "Funciones nuevas primero", "Dominio propio (tubarberia.cl) · próximamente"],
+  vip: ["Todo lo del plan Pro", "Página a medida", "Atención directa", "Funciones nuevas primero", "Dominio propio (tubarberia.cl)"],
 };
 const MES3 = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 const fechaChica = (f: string) => `${Number(f.slice(8, 10))} ${MES3[Number(f.slice(5, 7)) - 1]}`;
 const SIGUIENTE: Partial<Record<Plan, { plan: Plan; frase: string }>> = {
   basico: { plan: "pro", frase: "Página propia con tu logo, avisos al celular y hasta 5 barberos." },
-  pro: { plan: "vip", frase: "Barberos sin límite, página a medida, atención directa y dominio propio (próximamente)." },
+  pro: { plan: "vip", frase: "Barberos sin límite, página a medida, atención directa y dominio propio." },
 };
 const BARBEROS: Record<Plan, string> = { basico: "Solo tú", pro: "Hasta 5", vip: "Sin límite" };
 

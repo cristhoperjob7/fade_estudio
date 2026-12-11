@@ -1,4 +1,9 @@
+import { useState } from "react";
 import type { ReactNode } from "react";
+import { useQuery } from "@tanstack/react-query";
+import { consultas, qEquipo, refrescar } from "../lib/consultas";
+import { supabase } from "../lib/supabase";
+import type { Perfil } from "../lib/types";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useMiPerfil } from "../lib/perfil";
@@ -29,8 +34,9 @@ export default function Tu() {
   const nombre = datos ? [datos.nombre, datos.apellidos].filter(Boolean).join(" ") : perfil?.nombre ?? "";
   const titulo = dueno ? barberia?.nombre || nombre : nombre || "Fade Studio";
   const ella = datos?.sexo === "femenino";
+  const neutro = !datos?.sexo && Boolean(datos?.genero);
   const recepcion = perfil?.rol === "recepcion";
-  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : "Dueño") : recepcion ? "Recepcionista" : ella ? "Barbera" : "Barbero";
+  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : neutro ? "Dueño/a" : "Dueño") : recepcion ? "Recepcionista" : ella ? "Barbera" : neutro ? "Barbero/a" : "Barbero";
   const enlace = barberia ? `${window.location.origin}/b/${barberia.slug}` : "";
 
   const fila = (s: SeccionTu, detalle?: ReactNode) => (
@@ -85,6 +91,7 @@ export default function Tu() {
           {fila("barberia")}
           {fila("horario")}
           {fila("transferencia")}
+          <Atiendo />
         </Grupo>
       )}
 
@@ -184,6 +191,36 @@ export default function Tu() {
         </p>
       )}
     </div>
+  );
+}
+
+/** Si el dueño también corta pelo: aparece (o no) como barbero al reservar. */
+function Atiendo() {
+  const { perfil } = useAuth();
+  const avisar = useToast();
+  const equipo = useQuery(qEquipo).data;
+  const [ocupado, setOcupado] = useState(false);
+  const yo = equipo?.find((p) => p.id === perfil?.id);
+
+  const cambiar = async (atiende: boolean) => {
+    if (!yo) return;
+    setOcupado(true);
+    const { data, error } = await supabase.from("perfiles").update({ atiende }).eq("id", yo.id).select("id");
+    setOcupado(false);
+    if (error || !data?.length) return avisar("No se pudo guardar.", "error");
+    consultas.setQueryData<Perfil[]>(qEquipo.queryKey, (l) => l?.map((x) => (x.id === yo.id ? { ...x, atiende } : x)));
+    void refrescar("equipo", "citas", "publico", "perfil");
+    avisar(atiende ? "Ahora apareces como barbero" : "Ya no apareces como barbero");
+  };
+
+  return (
+    <label className="tu-fila">
+      <span className="tu-ico">
+        <Icon nombre="users" size={20} />
+      </span>
+      <span className="tu-txt">Atiendo como barbero</span>
+      <input className="ep-sw" type="checkbox" role="switch" checked={yo?.atiende ?? false} disabled={!yo || ocupado} onChange={(e) => void cambiar(e.target.checked)} />
+    </label>
   );
 }
 

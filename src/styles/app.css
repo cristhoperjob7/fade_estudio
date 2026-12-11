@@ -1102,13 +1102,12 @@ html, body { overflow-x: clip; }
 .dz-fila { position: relative; z-index: 1; touch-action: pan-y; transition: transform .32s cubic-bezier(.22, 1, .36, 1); will-change: transform; background: var(--bg); }
 .dz-fila.mueve { transition: none; }
 .dz.sale .dz-fila { transition: transform .24s cubic-bezier(.4, 0, 1, 1); }
-.dz-fondo { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; padding-left: 22px; color: #fff; transition: background-color .2s; }
+.dz-fondo { position: absolute; inset: 0; z-index: 0; display: flex; align-items: center; justify-content: flex-end; padding-right: 26px; color: #fff; transition: background-color .2s; }
 .dz-fondo.peligro { background: #8a2f36; }
 .dz-fondo.peligro.listo { background: #d64550; }
 .dz-fondo.ok { background: #1d4fbf; }
 .dz-fondo.ok.listo { background: var(--btn); }
-.dz-icono { display: inline-flex; align-items: center; gap: 10px; font-size: 14px; transform-origin: left center; transition: transform .15s; }
-.dz-icono b { font-weight: 700; }
+.dz-icono { display: inline-flex; align-items: center; transform-origin: right center; transition: transform .15s; }
 @media (prefers-reduced-motion: reduce) { .dz-fila, .dz.sale .dz-fila, .dz.sale, .dz.cierra { transition: none; } }
 
 /* ---------- Asistente para agregar barbero (as-) ---------- */
@@ -1291,3 +1290,8 @@ html, body { overflow-x: clip; }
 .tp-subir:active { transform: scale(.97); }
 @keyframes tp-flota { 50% { transform: translateY(-5px); } }
 @media (prefers-reduced-motion: reduce) { .tp-lock { animation: none; } .tp-bloque, .tp-subir, .tp-mosaico { transition: none; } }
+/* Eliminar a un miembro del equipo */
+.ep-borrar-b { display: flex; align-items: center; justify-content: center; gap: 8px; min-height: 48px; border: 0; background: none; color: #ff8f96; font: inherit; font-weight: 600; cursor: pointer; }
+.ep-borrar { display: grid; gap: 10px; padding: 14px; border: 1px solid #6e2a31; border-radius: 14px; }
+.ep-borrar p { margin: 0; font-size: 14px; line-height: 1.5; }
+.ep-borrar-si { background: #c93c47; border-color: #c93c47; color: #fff; }

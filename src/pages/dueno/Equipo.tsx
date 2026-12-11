@@ -27,7 +27,8 @@ import { hoyChile } from "../../lib/fecha";
 export default function Equipo() {
   const { perfil: yo } = useAuth();
   const consulta = useQuery(qEquipo);
-  const gente = consulta.data ?? null;
+  // Los eliminados con historial siguen guardados (por sus citas), pero ya no son del equipo.
+  const gente = consulta.data?.filter((p) => !p.eliminado_en) ?? null;
   const error = consulta.isError ? "No pudimos cargar el equipo. Revisa tu conexión." : "";
   const [nuevo, setNuevo] = useState(false);
   const [editar, setEditar] = useState<Perfil | null>(null);
@@ -72,7 +73,7 @@ export default function Equipo() {
           Agregar
         </button>
       </div>
-      <p className="suave">Toca a una persona para editar sus datos.</p>
+      <p className="suave">Toca a una persona para ver o editar sus datos.</p>
 
       {error && (
         <p className="aviso error" role="alert">
@@ -99,7 +100,7 @@ export default function Equipo() {
           const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
             <li key={p.id}>
-              <Deslizable texto={p.activo ? "Desactivar" : "Activar"} tono={p.activo ? "peligro" : "ok"} icono={p.activo ? "close" : "check"} quitar={false} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
+              <Deslizable tono={p.activo ? "peligro" : "ok"} icono={p.activo ? "close" : "check"} quitar={false} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
                 <span className="eq-arriba">
                   <span className="eq-foto">
@@ -215,7 +216,7 @@ function EditarPersona({
   const [nombre, setNombre] = useState(persona.nombre);
   const [telefono, setTelefono] = useState(persona.telefono);
   const [comision, setComision] = useState(String(persona.comision_pct));
-  const [atiende, setAtiende] = useState(persona.atiende);
+  const [confirmar, setConfirmar] = useState(false);
   const [activo, setActivo] = useState(persona.activo);
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");
@@ -236,8 +237,8 @@ function EditarPersona({
         nombre: nombre.trim(),
         telefono: telefono.trim(),
         comision_pct: pct,
-        atiende: esDueno ? atiende : !esRecepcion,
-        activo: esDueno ? true : activo,
+        atiende: !esRecepcion,
+        activo,
       })
       .eq("id", persona.id)
       .select("id");
@@ -257,6 +258,16 @@ function EditarPersona({
     if (motivo) return setError(motivo);
     avisar("Clave cambiada");
     setClave("");
+  };
+
+  const eliminar = async () => {
+    setOcupado(true);
+    setError("");
+    const motivo = await llamarEquipo({ accion: "eliminar", usuario_id: persona.id });
+    setOcupado(false);
+    if (motivo) return setError(motivo);
+    avisar(`${persona.nombre} fue eliminado del equipo`);
+    onListo();
   };
 
   const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : esRecepcion ? "Recepción" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
@@ -279,6 +290,23 @@ function EditarPersona({
       setEditando(null);
     }
   };
+
+  // El dueño solo se muestra: sus datos y si atiende se cambian en «Tú».
+  if (esDueno) {
+    return (
+      <Hoja titulo={persona.nombre} onCerrar={onCerrar}>
+        <div className="ep">
+          <div className="ep-cab" style={{ "--c": color(persona.id) } as CSSProperties}>
+            <span className="ep-foto">
+              <Avatar sencillo grande iniciales={persona.iniciales} foto={urlFoto(persona.avatar_path)} />
+            </span>
+            <p className="ep-correo">{ROL_LABEL[persona.rol]} · miembro del equipo</p>
+            <span className="ep-estado on">{persona.atiende ? "Atiende" : "No atiende"}</span>
+          </div>
+        </div>
+      </Hoja>
+    );
+  }
 
   return (
     <Hoja titulo={persona.nombre} onCerrar={onCerrar}>
@@ -305,15 +333,15 @@ function EditarPersona({
 
         <label className="ep-acceso">
           <span>
-            <b>{esDueno ? "Yo también atiendo clientes" : "Tiene acceso"}</b>
-            <small>{esDueno ? "Si lo activas, apareces como barbero al reservar." : "Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan."}</small>
+            <b>Tiene acceso</b>
+            <small>Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan.</small>
           </span>
           <input
             className="ep-sw"
             type="checkbox"
             role="switch"
-            checked={esDueno ? atiende : activo}
-            onChange={(e) => (esDueno ? setAtiende(e.target.checked) : setActivo(e.target.checked))}
+            checked={activo}
+            onChange={(e) => setActivo(e.target.checked)}
           />
         </label>
 
@@ -353,6 +381,25 @@ function EditarPersona({
         <button className="btn btn-primario ep-guardar" disabled={ocupado}>
           {ocupado ? "Guardando…" : "Guardar cambios"}
         </button>
+
+        {!esYo &&
+          (confirmar ? (
+            <div className="ep-borrar">
+              <p>¿Eliminar a {persona.nombre} del equipo? Pierde su acceso y no se puede deshacer. Las citas y ventas anteriores se conservan.</p>
+              <div className="fila-dos">
+                <button type="button" className="btn btn-borde btn-chico" onClick={() => setConfirmar(false)}>
+                  Cancelar
+                </button>
+                <button type="button" className="btn btn-chico ep-borrar-si" disabled={ocupado} onClick={eliminar}>
+                  Sí, eliminar
+                </button>
+              </div>
+            </div>
+          ) : (
+            <button type="button" className="ep-borrar-b" onClick={() => setConfirmar(true)}>
+              <Icon nombre="trash" size={18} /> Eliminar
+            </button>
+          ))}
       </form>
     </Hoja>
   );

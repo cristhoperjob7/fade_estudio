@@ -66,7 +66,7 @@ export const qUbicacion = queryOptions({
 
 /* ---------- Equipo ---------- */
 
-const CAMPOS_EQUIPO = "id,rol,nombre,apellidos,avatar_path,iniciales,correo,telefono,comision_pct,activo,atiende,pausado_plan";
+const CAMPOS_EQUIPO = "id,rol,nombre,apellidos,avatar_path,iniciales,correo,telefono,comision_pct,activo,atiende,pausado_plan,eliminado_en";
 
 export const qEquipo = queryOptions({
   queryKey: ["equipo", "lista"],

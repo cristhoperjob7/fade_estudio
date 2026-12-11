@@ -1,10 +1,11 @@
 import SelectorComuna from "./SelectorComuna";
-import { soloDosDigitos, soloOchoDigitos, validarCelular, validarEdad, validarNombre, validarObligatorio } from "../lib/validacion";
+import SelectorGenero, { validarGenero } from "./SelectorGenero";
+import { soloOchoDigitos, validarCelular, validarNombre, validarObligatorio } from "../lib/validacion";
 import type { MiPerfil } from "../lib/perfil";
 import "../styles/panel-lateral.css";
 import "../styles/datos-perfil.css";
 
-export type ValoresDatos = { nombre: string; apellidos: string; celular: string; edad: string; sexo: string; region: string; comuna: string };
+export type ValoresDatos = { nombre: string; apellidos: string; celular: string; genero: string; trato: string; generoTexto: string; aceptaGenero: boolean; region: string; comuna: string };
 export type ErroresDatos = Partial<Record<keyof ValoresDatos, string>>;
 
 /** Pasa lo guardado a lo que se escribe en el formulario (celular = solo los 8 números después del +569). */
@@ -14,8 +15,10 @@ export function valoresDesde(d: MiPerfil | null): ValoresDatos {
     nombre: d?.nombre ?? "",
     apellidos: d?.apellidos ?? "",
     celular: /^569\d{8}$/.test(tel) ? tel.slice(3) : "",
-    edad: d?.edad && d.edad >= 16 && d.edad <= 90 ? String(d.edad) : "",
-    sexo: d?.sexo ?? "",
+    genero: d?.genero ?? "",
+    trato: d?.sexo ?? (d?.genero === "personalizado" ? "otro" : ""),
+    generoTexto: d?.genero_texto ?? "",
+    aceptaGenero: Boolean(d?.genero_texto),
     region: d?.region ?? "",
     comuna: d?.comuna ?? "",
   };
@@ -27,8 +30,7 @@ export function validarDatos(v: ValoresDatos): ErroresDatos {
     nombre: validarNombre(v.nombre, "tu nombre"),
     apellidos: validarNombre(v.apellidos, "tu apellido"),
     celular: validarCelular(v.celular),
-    edad: validarEdad(v.edad),
-    sexo: validarObligatorio(v.sexo, "Elige masculino o femenino."),
+    genero: validarGenero(v),
     region: validarObligatorio(v.region, "Elige tu región."),
     comuna: validarObligatorio(v.comuna, "Elige tu comuna."),
   };
@@ -51,6 +53,7 @@ export default function FormularioDatos({
   const poner = (k: keyof ValoresDatos, valor: string) => onCambio({ ...v, [k]: valor });
   const msg = (k: keyof ValoresDatos) => (errores[k] ? <small className="dp-error" role="alert">{errores[k]}</small> : null);
   const mal = (k: keyof ValoresDatos) => (errores[k] ? true : undefined);
+
   return (
     <div className="dp">
       <div className="dp-par">
@@ -65,7 +68,6 @@ export default function FormularioDatos({
           {msg("apellidos")}
         </label>
       </div>
-      <div className="dp-par">
         <label className="campo">
           <span>Celular</span>
           <span className="dp-cel">
@@ -74,23 +76,7 @@ export default function FormularioDatos({
           </span>
           {msg("celular")}
         </label>
-        <label className="campo">
-          <span>Edad</span>
-          <input value={v.edad} onChange={(e) => poner("edad", soloDosDigitos(e.target.value))} inputMode="numeric" placeholder="Ej. 28" maxLength={4} autoComplete="off" aria-invalid={mal("edad")} />
-          {msg("edad")}
-        </label>
-      </div>
-      <div className="campo">
-        <span>Sexo</span>
-        <div className="pl-seg" role="radiogroup" aria-label="Sexo">
-          {(["masculino", "femenino"] as const).map((s) => (
-            <button key={s} type="button" role="radio" aria-checked={v.sexo === s} className={v.sexo === s ? "on" : ""} onClick={() => poner("sexo", s)}>
-              {s === "masculino" ? "Masculino" : "Femenino"}
-            </button>
-          ))}
-        </div>
-        {msg("sexo")}
-      </div>
+      <SelectorGenero v={v} onCambio={(g) => onCambio({ ...v, ...g })} error={errores.genero} />
       <SelectorComuna region={v.region} comuna={v.comuna} onCambio={(region, comuna) => onCambio({ ...v, region, comuna })} />
       {(errores.region || errores.comuna) && <small className="dp-error" role="alert">{errores.region || errores.comuna}</small>}
       {correo !== undefined && (

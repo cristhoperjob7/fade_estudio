@@ -1,10 +1,9 @@
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
+import { FECHA_POLITICA, VERSION_POLITICA } from "../../lib/privacidad";
 import "../../styles/privacidad.css";
 
-const VERSION = "1.0";
-const FECHA = "10 de diciembre de 2026";
 const CORREO = "priv.verlabstudio@gmail.com";
 const RESPONSABLE = "Cristhoper Vereau Burgos";
 const DOMICILIO = "Salitrera Santa Ana, comuna de Puente Alto, Chile";
@@ -54,7 +53,7 @@ export default function Privacidad() {
           <p>
             Fade Studio, plataforma de agenda y reservas para barberías.
             <br />
-            Versión {VERSION}, vigente desde el {FECHA}.
+            Versión {VERSION_POLITICA}, vigente desde el {FECHA_POLITICA}.
           </p>
           <button type="button" className="priv-boton" onClick={() => descargar(false)}>
             Descargar en PDF
@@ -109,12 +108,14 @@ export default function Privacidad() {
             filas={[
               ["Cliente que reserva", "Nombre, número de WhatsApp, citas, servicios, montos y comprobante de transferencia."],
               ["Cliente en lista de espera", "Nombre, número de WhatsApp, servicio y fecha solicitada."],
-              ["Quien solicita contratar", "Nombre, apellido, nombre de la barbería, correo, teléfono, edad, sexo, región y comuna."],
-              ["Dueño y personal", "Nombre, apellidos, correo, teléfono, edad, sexo, región, comuna, fotografía, agenda y comisiones."],
+              ["Quien solicita contratar", "Nombre, apellido, nombre de la barbería, correo, teléfono, género, región y comuna."],
+              ["Dueño y personal", "Nombre, apellidos, correo, teléfono, género, región, comuna, fotografía, agenda y comisiones."],
+              ["Quien acepta esta política o elige sobre cookies", "Fecha, versión, elección, origen y un identificador de la cuenta o del navegador."],
               ["Barbería", "Banco, tipo y número de cuenta, RUT, titular y correo, para recibir transferencias."],
               ["Cualquier visitante", "Dirección IP transformada en un código irreversible (hash), usada para prevenir abusos."],
             ]}
           />
+          <p>El género sirve solo para saber cómo nombrar a la persona. Escribirlo en la opción «Personalizado» es voluntario; como puede ser un dato sensible, se guarda únicamente con una autorización aparte.</p>
           <p>Los datos los entrega la propia persona. En el caso de las citas ingresadas en el local, los registra la barbería.</p>
         </Seccion>
 
@@ -162,6 +163,7 @@ export default function Privacidad() {
               ["Código de la dirección IP", "30 días en las reservas y 7 días en los registros de control de abusos."],
               ["Cuentas de dueños y personal", "Mientras la cuenta esté vigente."],
               ["Solicitudes de contratación", "Mientras sean necesarias para gestionar la contratación."],
+              ["Registro de aceptaciones", "Se conserva como evidencia mientras la ley lo exija."],
             ]}
           />
         </Seccion>
@@ -232,6 +234,7 @@ export default function Privacidad() {
               ["sb-elqvumcckodpwsqjupji-auth-token", "Supabase", "Mantener la sesión del personal.", "Hasta cerrar sesión.", "Necesaria"],
               ["fs-agenda-vista", "Fade Studio", "Recordar la forma de ver la agenda.", "Hasta borrar los datos del navegador.", "Preferencia"],
               ["Caché de la aplicación", "Fade Studio", "Funcionar como aplicación instalada.", "Hasta la siguiente actualización.", "Necesaria"],
+              ["fs-anonimo", "Fade Studio", "Identificar el navegador al dejar constancia de una aceptación.", "Hasta borrar los datos del navegador.", "Necesaria"],
               ["fs-consentimiento", "Fade Studio", "Recordar su elección sobre cookies.", "Hasta borrar los datos del navegador.", "Necesaria"],
               ["Cookies del mapa", "Google", "Mostrar la ubicación de la barbería.", "Definida por Google.", "No esencial"],
             ]}

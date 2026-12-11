@@ -1,6 +1,7 @@
 import { useQuery } from "@tanstack/react-query";
 import { exigir, refrescar } from "./consultas";
 import { supabase } from "./supabase";
+import { VERSION_POLITICA } from "./privacidad";
 
 export type MiPerfil = {
   rol: "dueno" | "barbero" | "recepcion" | "superadmin";
@@ -8,9 +9,11 @@ export type MiPerfil = {
   apellidos: string;
   telefono: string;
   correo: string;
-  edad: number | null;
   avatar_path: string | null;
   sexo?: "masculino" | "femenino" | null;
+  genero?: string | null;
+  genero_texto?: string | null;
+  privacidad_version?: string | null;
   region?: string;
   comuna?: string;
   /** Solo viene después de ejecutar paso29; si falta, no se bloquea a nadie. */
@@ -41,27 +44,23 @@ export function avisarCambioPerfil() {
   void refrescar("perfil", "equipo");
 }
 
-export async function guardarDatos(d: { nombre: string; apellidos: string; telefono: string; edad: number | null }) {
-  const { error } = await supabase.rpc("guardar_mi_perfil", {
-    p_nombre: d.nombre,
-    p_apellidos: d.apellidos,
-    p_telefono: d.telefono,
-    p_edad: d.edad,
-  });
-  if (error) throw new Error(error.message);
-  avisarCambioPerfil();
-}
-
-/** Guarda todos los datos personales (la base vuelve a validar cada campo). */
-export async function guardarDatosCompletos(d: { nombre: string; apellidos: string; celular: string; sexo: string; region: string; comuna: string; edad: number }) {
-  const { error } = await supabase.rpc("guardar_mi_perfil_completo", {
+/** Guarda los datos personales (la base vuelve a validar cada campo y deja constancia de la aceptación). */
+export async function guardarDatosCompletos(
+  d: { nombre: string; apellidos: string; celular: string; region: string; comuna: string; genero: string; trato: string; generoTexto: string; aceptaGenero: boolean },
+  aceptaPrivacidad = false,
+) {
+  const { error } = await supabase.rpc("guardar_mi_perfil_v2", {
     p_nombre: d.nombre,
     p_apellidos: d.apellidos,
     p_celular: d.celular,
-    p_sexo: d.sexo,
     p_region: d.region,
     p_comuna: d.comuna,
-    p_edad: d.edad,
+    p_genero: d.genero,
+    p_trato: d.trato,
+    p_genero_texto: d.generoTexto,
+    p_acepta_genero: d.aceptaGenero,
+    p_acepta_privacidad: aceptaPrivacidad,
+    p_version: VERSION_POLITICA,
   });
   if (error) throw new Error(error.message);
   avisarCambioPerfil();

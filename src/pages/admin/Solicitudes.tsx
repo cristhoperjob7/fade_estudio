@@ -180,7 +180,7 @@ export default function Solicitudes() {
             <p className="suave" style={{ margin: "2px 0" }}>{formatearTelefono(abierta.telefono)}{abierta.correo ? ` · ${abierta.correo}` : ""}</p>
             {abierta.comuna && (
               <p className="suave" style={{ margin: "2px 0" }}>
-                {abierta.sexo === "femenino" ? "Mujer" : "Hombre"}{abierta.edad ? `, ${abierta.edad} años` : ""} · {abierta.comuna}, {abierta.region}
+                {abierta.sexo === "femenino" ? "Mujer · " : abierta.sexo === "masculino" ? "Hombre · " : ""}{abierta.comuna}, {abierta.region}
               </p>
             )}
             <p style={{ marginTop: 8 }}>

@@ -8,6 +8,8 @@ import { useBarberiaPublica, useRutas, useSlug, useEsPlantilla, useTemaPublico }
 import NoEncontrada from "./NoEncontrada";
 import CampoWhatsapp from "../../components/CampoWhatsapp";
 import { urlFoto } from "../../lib/perfil";
+import CasillaPrivacidad from "../../components/CasillaPrivacidad";
+import { registrarConsentimiento } from "../../lib/privacidad";
 import { precioPara, esDiaPromo } from "../../lib/precios";
 import { clp } from "../../lib/dinero";
 import { fechaCorta, fechaLarga, hm, hoyChile, sumarDias } from "../../lib/fecha";
@@ -60,6 +62,8 @@ export default function Reservar() {
   const [modo, setModo] = useState<"pregunta" | "telefono" | "resultado" | "listo">(servicioPedido || barberoPedido ? "listo" : "pregunta");
   const [frecTel, setFrecTel] = useState("");
   const [frecNombre, setFrecNombre] = useState("");
+  const [acepta, setAcepta] = useState(false);
+  const [aceptaEspera, setAceptaEspera] = useState(false);
   const [frecError, setFrecError] = useState("");
   const [frecBuscando, setFrecBuscando] = useState(false);
   const [ultima, setUltima] = useState<UltimaCita | null>(null);
@@ -161,8 +165,10 @@ export default function Reservar() {
     setError("");
     if (nombre.trim().length < 2) return setError("Escribe tu nombre.");
     if (!normalizarTelefono(telefono)) return setError("Escribe los 8 números de tu WhatsApp, por ejemplo 1234 5678.");
+    if (!acepta) return setError("Marca que leíste la Política de Privacidad.");
     setEnviando(true);
     try {
+      await registrarConsentimiento("privacidad", true, "reserva");
       const r = await crearReserva({ slug, servicio: servicio.id, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono });
       navegar(rutas.reserva(r.codigo, r.token), { replace: true });
     } catch (err) {
@@ -388,9 +394,11 @@ export default function Reservar() {
                         noValidate
                         onSubmit={async (ev) => {
                           ev.preventDefault();
+                          if (!aceptaEspera) return setEsperaError("Marca que leíste la Política de Privacidad.");
                           setEsperaOcupado(true);
                           setEsperaError("");
                           try {
+                            await registrarConsentimiento("privacidad", true, "espera");
                             await anotarListaEspera({ slug, servicio: servicio.id, barbero, fecha, nombre: esperaNombre, telefono: esperaTel });
                             setEspera("lista");
                           } catch (err) {
@@ -407,8 +415,9 @@ export default function Reservar() {
                           Tu celular
                           <CampoWhatsapp valor={esperaTel} onCambio={setEsperaTel} />
                         </label>
+                        <CasillaPrivacidad marcada={aceptaEspera} onCambio={setAceptaEspera} />
                         {esperaError && <span role="alert">{esperaError}</span>}
-                        <button className="pb-btn pb-btn-azul" disabled={esperaOcupado}>
+                        <button className="pb-btn pb-btn-azul" disabled={esperaOcupado || !aceptaEspera}>
                           {esperaOcupado ? "Anotando…" : "Avisarme si se libera"}
                         </button>
                       </form>
@@ -463,20 +472,16 @@ export default function Reservar() {
                   <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
                   <small>Te avisamos por aquí cuando confirmemos tu hora.</small>
                 </label>
+                <CasillaPrivacidad marcada={acepta} onCambio={setAcepta} />
                 {error && (
                   <p className="pb-error" role="alert">
                     {error}
                   </p>
                 )}
-                <button className="pb-btn pb-btn-azul pb-ancho" disabled={enviando}>
+                <button className="pb-btn pb-btn-azul pb-ancho" disabled={enviando || !acepta}>
                   {enviando ? "Guardando tu hora…" : "Continuar al pago"}
                 </button>
                 <p className="pb-p pb-peq">Guardamos tu hora unos minutos mientras pagas por transferencia.</p>
-                <p className="pb-p pb-peq">
-                  <a href="/privacidad" target="_blank" rel="noreferrer">
-                    Política de Privacidad
-                  </a>
-                </p>
               </form>
             )}
 

@@ -275,7 +275,7 @@ export default function Landing() {
                     {d.hab.map((h) => (
                       <li key={h.t}>
                         {h.t}
-                        {h.pronto && <em className="la-pronto">Próximamente</em>}
+                        
                       </li>
                     ))}
                   </ul>
