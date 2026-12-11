@@ -84,7 +84,7 @@ export default function Privacidad() {
 
         <Seccion n={1}>
           <p>
-            El responsable de la plataforma es <b>{RESPONSABLE}</b>, persona natural, con domicilio en {DOMICILIO}. El contacto para materias de privacidad es{" "}
+            El responsable de la plataforma es <b>{RESPONSABLE}</b>, persona natural, cuyo domicilio se indica en la <a href="#s10">sección 10</a>. El contacto para materias de privacidad es{" "}
             <a href={`mailto:${CORREO}`}>{CORREO}</a>.
           </p>
         </Seccion>
@@ -210,7 +210,7 @@ export default function Privacidad() {
           <p>
             Escriba a <a href={`mailto:${CORREO}`}>{CORREO}</a> indicando el derecho que ejerce y la barbería relacionada. Puede usar el modelo del Anexo II. Para proteger sus datos, se
             verificará su identidad antes de responder. Las solicitudes son gratuitas y se responden dentro de los plazos legales. Si el pedido corresponde a datos de una barbería, se le
-            derivará a ella o se atenderá por su encargo.
+            derivará a ella o se atenderá por su encargo. Domicilio del responsable: {DOMICILIO}.
           </p>
         </Seccion>
 

@@ -29,11 +29,12 @@ const PASOS: { c: Campo; grupo: string; pregunta: string; etiqueta: string }[] =
   { c: "correo", grupo: "Sobre ti", pregunta: "¿Cuál es tu correo?", etiqueta: "Correo" },
   { c: "genero", grupo: "Sobre ti", pregunta: "¿Cuál es tu género?", etiqueta: "Género" },
   { c: "barberia", grupo: "Tu barbería", pregunta: "¿Cómo se llama tu barbería?", etiqueta: "Nombre" },
-  { c: "region", grupo: "Tu barbería", pregunta: "¿En qué región está la barbería?", etiqueta: "Región" },
-  { c: "comuna", grupo: "Tu barbería", pregunta: "¿Y en qué comuna?", etiqueta: "Comuna" },
+  { c: "comuna", grupo: "Tu barbería", pregunta: "¿En qué comuna está tu barbería?", etiqueta: "Comuna" },
 ];
 const FIN = PASOS.length;
 const sinTildes = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
+/** Todas las comunas con su región: se busca la comuna y la región se completa sola. */
+const COMUNAS = NOMBRES_REGION.flatMap((region) => (REGIONES[region] ?? []).map((comuna) => ({ comuna, region, clave: sinTildes(comuna) })));
 const CLAVES: PlanClave[] = ["basico", "pro", "vip"];
 const esPlan = (x: string | null): x is PlanClave => !!x && (CLAVES as string[]).includes(x);
 const esCiclo = (x: string | null): x is Ciclo => x === "mensual" || x === "anual" || x === "prueba";
@@ -57,7 +58,7 @@ export default function Contratar() {
   const [vista, setVista] = useState<{ paso: number; sale: number | null; atras: boolean }>({ paso: 0, sale: null, atras: false });
   const [aviso1, setAviso1] = useState(""); // por qué no se puede avanzar todavía
   const [buscar, setBuscar] = useState("");
-  const [alto, setAlto] = useState<number | null>(null);
+  const [caja, setCaja] = useState<{ height: number; top: number } | null>(null); // lo que se ve sobre el teclado
   const editando = useRef(false); // llegó desde el resumen a corregir un dato
   const escena = useRef<HTMLFormElement>(null);
   const reloj = useRef<number | undefined>(undefined);
@@ -70,15 +71,29 @@ export default function Contratar() {
     else (document.activeElement as HTMLElement | null)?.blur();
   };
 
-  // El cursor parte en el primer campo, y la pantalla se ajusta cuando aparece el teclado del celular.
+  // El cursor parte en el primer campo, y la pantalla sigue a la zona visible cuando aparece el teclado:
+  // el iPhone además la desplaza (offsetTop), y sin seguirla queda todo en negro.
   useEffect(() => {
     enfocar();
     const vv = window.visualViewport;
-    const medir = () => setAlto(vv?.height ?? null);
+    let espera: number | undefined;
+    const alCampo = () => {
+      const el = document.activeElement;
+      if (el instanceof HTMLInputElement && el.type !== "checkbox" && el.closest(".rg-final")) el.scrollIntoView({ block: "center" });
+    };
+    const medir = () => setCaja(vv ? { height: vv.height, top: vv.offsetTop } : null);
+    const alCambiar = () => {
+      medir();
+      window.clearTimeout(espera);
+      espera = window.setTimeout(alCampo, 80); // en el resumen, el campo que se escribe queda a la vista
+    };
     medir();
-    vv?.addEventListener("resize", medir);
+    vv?.addEventListener("resize", alCambiar);
+    vv?.addEventListener("scroll", medir);
     return () => {
-      vv?.removeEventListener("resize", medir);
+      vv?.removeEventListener("resize", alCambiar);
+      vv?.removeEventListener("scroll", medir);
+      window.clearTimeout(espera);
       window.clearTimeout(reloj.current);
     };
   }, []);
@@ -90,7 +105,7 @@ export default function Contratar() {
     flushSync(() => {
       setVista((x) => ({ paso: n, sale: x.paso, atras: n < x.paso }));
       setAviso1("");
-      setBuscar("");
+      setBuscar(PASOS[n]?.c === "comuna" ? v.comuna : ""); // al corregir, se ve la que estaba
       setError("");
     });
     enfocar();
@@ -126,12 +141,12 @@ export default function Contratar() {
     setAviso1("");
   };
 
-  const siguiente = (c: Campo, comunaLista = Boolean(v.comuna)) => (!editando.current || (c === "region" && !comunaLista) ? paso + 1 : FIN);
+  const siguiente = () => (editando.current ? FIN : paso + 1);
   const seguir = () => {
     const actual = PASOS[paso];
     if (!actual) return;
     if (errores[actual.c]) return setAviso1(errores[actual.c]);
-    ir(siguiente(actual.c));
+    ir(siguiente());
   };
   const volver = () => {
     if (editando.current) return ir(FIN);
@@ -143,28 +158,32 @@ export default function Contratar() {
     window.clearTimeout(reloj.current);
     reloj.current = window.setTimeout(() => ir(destino), 220);
   };
-  const elegirRegion = (r: string) => {
-    const cambia = r !== v.region;
-    setV((x) => ({ ...x, region: r, comuna: cambia ? "" : x.comuna }));
+  const elegirComuna = (x: { comuna: string; region: string }) => {
+    setV((d) => ({ ...d, comuna: x.comuna, region: x.region }));
+    setBuscar(x.comuna);
     setAviso1("");
-    avanzarSolo(siguiente("region", !cambia && Boolean(v.comuna)));
-  };
-  const elegirComuna = (c: string) => {
-    poner("comuna", c);
-    avanzarSolo(siguiente("comuna"));
+    avanzarSolo(siguiente());
   };
   const elegirGenero = (g: string) => {
     setGen((x) => ({ ...x, genero: g }));
     setAviso1("");
-    if (g !== "personalizado") avanzarSolo(siguiente("genero"));
+    if (g !== "personalizado") avanzarSolo(siguiente());
   };
 
-  const comunas = (REGIONES[v.region] ?? []).filter((c) => sinTildes(c).includes(sinTildes(buscar.trim())));
+  const escrito = sinTildes(buscar.trim());
+  const comunas =
+    v.comuna && buscar === v.comuna
+      ? COMUNAS.filter((x) => x.comuna === v.comuna)
+      : escrito.length < 2
+        ? []
+        : COMUNAS.filter((x) => x.clave.includes(escrito))
+            .sort((a, b) => a.clave.indexOf(escrito) - b.clave.indexOf(escrito))
+            .slice(0, 8);
 
   const alTeclear = (e: KeyboardEvent<HTMLFormElement>) => {
     if (e.key !== "Enter" || !(e.target instanceof HTMLInputElement) || e.target.type === "checkbox") return;
     e.preventDefault();
-    if (PASOS[paso]?.c === "comuna" && buscar.trim() && comunas[0]) return elegirComuna(comunas[0]);
+    if (PASOS[paso]?.c === "comuna" && comunas[0]) return elegirComuna(comunas[0]);
     seguir();
   };
 
@@ -264,7 +283,7 @@ export default function Contratar() {
   const valorDe = (c: Campo) => {
     if (c === "celular") return `+569 ${v.celular}`;
     if (c === "genero") return gen.genero === "personalizado" && gen.generoTexto.trim() ? gen.generoTexto : GENEROS.find(([g]) => g === gen.genero)?.[1] ?? "";
-    return v[c];
+    return c === "comuna" ? `${v.comuna}, ${v.region}` : v[c];
   };
 
   const texto = (c: "nombre" | "apellido" | "barberia" | "correo", extra: Record<string, unknown>) => (
@@ -328,14 +347,34 @@ export default function Contratar() {
           </>
         );
       case "region":
-        return <div className="rg-ops rg-lista">{NOMBRES_REGION.map((r) => opcion(r, r, v.region === r, elegirRegion))}</div>;
+        return null; // se completa sola al elegir la comuna
       case "comuna":
         return (
           <>
             <div className="rg-linea">
-              <input value={buscar} onChange={(e) => setBuscar(e.target.value)} autoComplete="off" placeholder="Buscar comuna" aria-label="Buscar comuna" enterKeyHint="next" />
+              <input
+                data-foco
+                value={buscar}
+                onChange={(e) => {
+                  setBuscar(e.target.value);
+                  setV((d) => ({ ...d, comuna: "", region: "" }));
+                  setAviso1("");
+                }}
+                autoComplete="off"
+                placeholder="Escribe tu comuna"
+                aria-label="¿En qué comuna está tu barbería?"
+                enterKeyHint="next"
+              />
             </div>
-            <div className="rg-ops rg-lista">{comunas.map((x) => opcion(x, x, v.comuna === x, elegirComuna))}</div>
+            <div className="rg-ops">
+              {comunas.map((x) => (
+                <button key={x.comuna} type="button" className={`rg-op rg-comuna${v.comuna === x.comuna ? " on" : ""}`} aria-pressed={v.comuna === x.comuna} onClick={() => elegirComuna(x)}>
+                  <b>{x.comuna}</b>
+                  <small>{x.region}</small>
+                </button>
+              ))}
+            </div>
+            {escrito.length >= 2 && !comunas.length && <p className="rg-pie rg-izq">No encontramos esa comuna.</p>}
           </>
         );
     }
@@ -420,7 +459,7 @@ export default function Contratar() {
   };
 
   if (!enviado) return (
-    <div className="fs-landing rg" style={alto ? { height: alto } : undefined}>
+    <div className="fs-landing rg" style={caja ?? undefined}>
       <form className="rg-in" ref={escena} onKeyDown={alTeclear} onSubmit={(e) => e.preventDefault()} noValidate>
         <header className="rg-cab">
           <div className="rg-barra">
