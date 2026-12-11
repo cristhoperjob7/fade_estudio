@@ -4,7 +4,8 @@
 /* Se anima la ventana entera. Si se animara su contenido, el navegador la desplazaría para mostrar el foco y daría un salto. */
 .cx[open] { animation: cx-sube .45s cubic-bezier(.32, .72, 0, 1); }
 .cx::backdrop { background: rgba(0, 0, 0, .8); animation: cx-velo .3s; }
-.cx-hoja { position: relative; background: #2563eb; border-radius: 20px 20px 0 0; padding: 30px 24px max(14px, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
+/* Azul como imagen y no como color de fondo: Safari del iPhone copia el color de lo pegado abajo y lo deja detrás del teclado. */
+.cx-hoja { position: relative; background-image: linear-gradient(#2563eb, #2563eb); border-radius: 20px 20px 0 0; padding: 30px 24px max(14px, env(safe-area-inset-bottom)); font-variant-numeric: tabular-nums; }
 .cx-hoja p, .cx-hoja dl, .cx-hoja dd { margin: 0; }
 .cx button { font-family: inherit; cursor: pointer; }
 .cx button:focus-visible { outline: 2px solid #fff; outline-offset: 2px; }
