@@ -11,6 +11,7 @@ import Actualizar from "./components/Actualizar";
 import { AuthProvider } from "./lib/auth";
 import { ToastProvider } from "./components/Toast";
 import "./lib/instalar";
+import "./lib/deslizar";
 
 createRoot(document.getElementById("root") as HTMLElement).render(
   <StrictMode>

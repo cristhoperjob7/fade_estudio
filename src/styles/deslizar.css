@@ -1,0 +1,34 @@
+/* Resalte que se desliza (dz-). El atributo data-dz lo pone src/lib/deslizar.ts. */
+[data-dz] { position: relative; }
+[data-dz]::before { content: ""; position: absolute; z-index: 0; left: 0; top: 0; box-sizing: border-box; width: var(--dz-w); height: var(--dz-h); transform: translate(var(--dz-x), var(--dz-y)); border: 1px solid transparent; pointer-events: none; }
+[data-dz="si"]::before { transition: transform .32s cubic-bezier(.3, .9, .3, 1), width .32s cubic-bezier(.3, .9, .3, 1), height .32s cubic-bezier(.3, .9, .3, 1); }
+[data-dz="no"]::before { opacity: 0; }
+/* Se repite el atributo para ganarle a los botones con "all: unset". */
+[data-dz][data-dz] > button { position: relative; z-index: 1; transition: color .32s, transform .12s; }
+[data-dz][data-dz] > button :is(small, b, em, svg) { transition: color .32s; }
+
+.la-ciclo[data-dz]::before { background: var(--tx); border-radius: 99px; }
+.la-ciclo[data-dz] > button[aria-pressed="true"] { background: transparent; }
+.ag-vista[data-dz]::before { background: #2a2f3b; border-radius: 9px; }
+.ag-vista[data-dz] > button.on { background: transparent; }
+.filtro-barberos[data-dz]::before { background: var(--s2); border-color: #4a5a8c; border-radius: 999px; }
+.filtro-barberos[data-dz] > button.on { background: transparent; border-color: transparent; }
+.sol-tabs[data-dz]::before { background: rgba(255, 59, 59, .14); border-color: rgba(255, 59, 59, .5); border-radius: 99px; }
+.sol-tabs[data-dz] > button.on { background: transparent; border-color: transparent; }
+.selector-semana[data-dz]::before { background: var(--btn); border-radius: 12px; }
+.selector-semana[data-dz] > button.on { background: transparent; border-color: transparent; }
+.pb-dias[data-dz]::before { background: var(--gold); }
+.pb-dias[data-dz] > button.on { background: transparent; border-color: transparent; animation: none; }
+.pl-seg[data-dz]::before { background: var(--s2); border-radius: 9px; }
+.pl-seg[data-dz] > button.on { background: transparent; }
+.pl-opciones[data-dz]::before { background: rgba(37, 99, 235, .25); border-color: var(--blue); border-radius: 999px; }
+.pl-opciones[data-dz] > button.on { background: transparent; border-color: transparent; }
+.pl-menu[data-dz]::before { border-width: 0 0 2px; border-bottom-color: var(--blue); }
+.pl-menu[data-dz] > button.on { border-color: transparent; background: transparent; }
+@media (min-width: 700px) {
+  .pl-menu[data-dz]::before { border-width: 1px; border-color: rgba(59, 123, 255, .4); background: rgba(59, 123, 255, .12); border-radius: 12px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [data-dz]::before, [data-dz][data-dz] > button, [data-dz][data-dz] > button :is(small, b, em, svg) { transition: none; }
+}
