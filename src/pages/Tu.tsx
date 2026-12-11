@@ -171,6 +171,10 @@ export default function Tu() {
         </button>
       </Grupo>
 
+      <p className="tu-pie">
+        <Link to="/privacidad">Política de Privacidad</Link>
+      </p>
+
       {SOPORTE && (
         <p className="tu-pie">
           ¿Necesitas ayuda?{" "}

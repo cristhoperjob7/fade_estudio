@@ -1,0 +1,16 @@
+/* Aviso de cookies (ck-): franja sobria al pie de la pantalla, los tres botones iguales. */
+.ck { position: fixed; left: 0; right: 0; bottom: 0; z-index: 90; background: #14161c; border-top: 1px solid #3a4052; color: #d5d8e1; padding: 16px 18px calc(16px + env(safe-area-inset-bottom, 0px)); text-align: left; }
+.ck-caja { max-width: 960px; margin: 0 auto; }
+.ck h2 { margin: 0 0 6px; font-size: 15px; font-weight: 700; color: #fff; }
+.ck p { margin: 0 0 12px; font-size: 13.5px; line-height: 1.55; }
+.ck a { color: #8fb0ff; text-decoration: underline; }
+.ck-op { display: flex; align-items: flex-start; gap: 10px; margin-bottom: 10px; font-size: 13.5px; line-height: 1.5; }
+.ck-op input { margin-top: 3px; width: 16px; height: 16px; flex: none; }
+.ck-botones { display: flex; gap: 8px; justify-content: flex-end; }
+.ck .ck-botones button { appearance: none; flex: 1; max-width: 220px; min-height: 42px; padding: 0 2px; white-space: nowrap; border: 1px solid #6b7288; border-radius: 4px; background: transparent; color: #fff; font: inherit; font-size: 13.5px; font-weight: 600; cursor: pointer; }
+.ck .ck-botones button:hover { background: #222634; }
+.ck-sin-mapa { display: grid; place-content: center; justify-items: center; gap: 12px; min-height: 180px; padding: 20px; border: 1px solid #2a2f3d; border-radius: 12px; text-align: center; font-size: 14px; }
+.ck-sin-mapa p { margin: 0; max-width: 320px; }
+.ck-sin-mapa button { appearance: none; padding: 9px 16px; border: 1px solid #6b7288; border-radius: 4px; background: transparent; color: inherit; font: inherit; font-size: 13.5px; cursor: pointer; }
+.ck-enlace { margin: 8px 0 0; text-align: right; }
+.ck-enlace button { appearance: none; background: none; border: 0; padding: 4px 0; color: inherit; opacity: .75; font: inherit; font-size: 13px; text-decoration: underline; cursor: pointer; }

@@ -391,6 +391,7 @@ export default function Landing() {
             FADE <b>STUDIO</b>
           </span>
         </span>
+        <Link to="/privacidad">Privacidad</Link>
         <Link to="/login">Ingresar</Link>
       </footer>
     </div>

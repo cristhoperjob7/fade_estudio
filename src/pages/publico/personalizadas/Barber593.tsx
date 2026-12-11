@@ -169,6 +169,11 @@ export default function Barber593() {
               </b>
             </div>
           </div>
+          <p className="pb-p pb-peq">
+            <a href="/privacidad" target="_blank" rel="noreferrer">
+              Política de Privacidad
+            </a>
+          </p>
         </div>
       </section>
     </div>

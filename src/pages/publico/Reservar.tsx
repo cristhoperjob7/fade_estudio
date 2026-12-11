@@ -472,6 +472,11 @@ export default function Reservar() {
                   {enviando ? "Guardando tu hora…" : "Continuar al pago"}
                 </button>
                 <p className="pb-p pb-peq">Guardamos tu hora unos minutos mientras pagas por transferencia.</p>
+                <p className="pb-p pb-peq">
+                  <a href="/privacidad" target="_blank" rel="noreferrer">
+                    Política de Privacidad
+                  </a>
+                </p>
               </form>
             )}
 

@@ -7,6 +7,7 @@ import Shell from "./components/Shell";
 import type { Pestana } from "./components/Shell";
 import Home from "./pages/publico/Home";
 import Reservar from "./pages/publico/Reservar";
+import Privacidad from "./pages/publico/Privacidad";
 import Reserva from "./pages/publico/Reserva";
 import Login from "./pages/Login";
 import Inicio from "./pages/dueno/Inicio";
@@ -128,6 +129,7 @@ export default function App() {
       <Route path="/" element={SLUG_DEFECTO ? <Home /> : <Landing />} />
       <Route path="/fade-studio" element={<Landing />} />
       <Route path="/contratar" element={<Contratar />} />
+      <Route path="/privacidad" element={<Privacidad />} />
       <Route path="/reservar" element={<Reservar />} />
       <Route path="/reserva/:codigo" element={<Reserva />} />
       <Route path="/b/:slug" element={<Home />} />

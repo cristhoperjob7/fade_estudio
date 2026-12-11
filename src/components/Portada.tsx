@@ -134,6 +134,7 @@ export function PiePortada() {
         <FadeMark size={22} />
         <span>Fade Studio</span>
       </span>
+      <Link to="/privacidad">Privacidad</Link>
       <Link to="/login">Ingresar</Link>
     </footer>
   );

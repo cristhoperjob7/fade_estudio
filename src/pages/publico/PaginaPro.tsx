@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import PubNav from "../../components/PubNav";
+import MapaConPermiso from "../../components/MapaConPermiso";
 import { urlPagina, useBarberiaPublica, useRutas, useSlug, useTemaPublico } from "../../lib/publico";
 import { clp } from "../../lib/dinero";
 import { hm } from "../../lib/fecha";
@@ -225,7 +226,7 @@ export default function PaginaPro() {
         <section id="llegar" className="pq-sec">
           <small className="pq-kicker">Cómo llegar</small>
           <h2>Te esperamos</h2>
-          {mapa && <iframe className="pq-mapa" title={`Mapa de ${aj.nombre}`} src={mapa} loading="lazy" referrerPolicy="no-referrer-when-downgrade" />}
+          {mapa && <MapaConPermiso src={mapa} titulo={`Mapa de ${aj.nombre}`} />}
           <p className="pq-dir">
             {lugar && <span>{lugar}</span>}
             <span>Todos los días · {hm(aj.hora_apertura)} a {hm(aj.hora_cierre)}</span>
@@ -250,6 +251,11 @@ export default function PaginaPro() {
               ))}
             </p>
           )}
+          <p className="pq-redes">
+            <a href="/privacidad" target="_blank" rel="noreferrer">
+              Política de Privacidad
+            </a>
+          </p>
         </section>
       </div>
     </div>

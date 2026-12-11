@@ -1,10 +1,9 @@
 # Cabeceras de seguridad (Cloudflare las aplica a todos los archivos del sitio).
-# La política de contenido (CSP) parte en modo «solo informar»: avisa en la consola sin bloquear nada.
-# Cuando se confirme que no hay avisos, cambiar el nombre a «Content-Security-Policy».
+# La política de contenido (CSP) bloquea todo lo que no esté en esta lista. Si se agrega un servicio externo, sumarlo aquí.
 /*
   X-Content-Type-Options: nosniff
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=()
   Strict-Transport-Security: max-age=31536000
-  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://elqvumcckodpwsqjupji.supabase.co; font-src 'self' data:; connect-src 'self' https://elqvumcckodpwsqjupji.supabase.co wss://elqvumcckodpwsqjupji.supabase.co; frame-src https://maps.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://elqvumcckodpwsqjupji.supabase.co; font-src 'self' data:; connect-src 'self' https://elqvumcckodpwsqjupji.supabase.co wss://elqvumcckodpwsqjupji.supabase.co; frame-src https://maps.google.com https://www.google.com; worker-src 'self'; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
