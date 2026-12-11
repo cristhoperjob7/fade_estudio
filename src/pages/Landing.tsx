@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from "react";
-import type { ReactNode } from "react";
+import type { CSSProperties, ReactNode } from "react";
 import { Link } from "react-router-dom";
-import { enlaceWhatsapp, formatearTelefono } from "../lib/whatsapp";
+import { enlaceWhatsapp } from "../lib/whatsapp";
 import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes } from "../lib/planes";
 import { clp } from "../lib/dinero";
 import { IMG } from "../lib/imagenes";
@@ -23,6 +23,20 @@ const PERMISO_593 = false;
 const VER_593 = PERMISO_593 || import.meta.env.DEV;
 
 /* ---------- Contenido ---------- */
+const SECCIONES_MENU = [
+  ["inicio", "Inicio"],
+  ["funciones", "Funciones"],
+  ["planes", "Planes"],
+  ["fundador", "Fundador"],
+  ["preguntas", "Preguntas"],
+] as const;
+
+const REDES: [string, string][] = [
+  ["Instagram", "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.3-1.8h.01"],
+  ["TikTok", "M14 3v11.5a4 4 0 1 1-4-4M14 3c.4 3 2.4 4.8 5 5"],
+  ["Facebook", "M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.8 2-1.8h1.7V2.8S16.300 2.500 15 2.500c-2.700 0-4.300 1.600-4.300 4.500v2.500H8V13h2.700v8"],
+];
+
 const FUNCIONES: { i: Ico; t: string; d: string; pro?: boolean }[] = [
   { i: "cal", t: "Reservan solos 24/7", d: "Eligen día, hora y barbero desde tu link." },
   { i: "cash", t: "Pagan antes", d: "Suben el comprobante de transferencia y tú apruebas." },
@@ -38,7 +52,7 @@ const PREGUNTAS: { p: string; r: string }[] = [
   { p: "¿Mis clientes tienen que crear una cuenta?", r: "No. Reservan con su nombre y su teléfono, nada más." },
   { p: "¿Cómo me llega la plata?", r: "Directo a tu cuenta, por transferencia. Tú ves el comprobante y apruebas." },
   { p: "¿Tengo que instalar algo?", r: "No. Funciona desde el navegador y se puede dejar como ícono en el celular." },
-  { p: "¿Cómo parto?", r: `Nos escribes por WhatsApp, creamos tu barbería y te entregamos tu link y tu clave. Puedes partir con ${DIAS_PRUEBA} días gratis en el plan Básico.` },
+  { p: "¿Cómo parto?", r: `Nos escribes por WhatsApp, creamos tu barbería y te entregamos tu link y tu clave. Al contratar tienes ${DIAS_PRUEBA} días de prueba gratis; después empiezas a pagar tu plan.` },
   { p: "¿Hay permanencia?", r: "No. Cancelas cuando quieras." },
 ];
 
@@ -106,8 +120,48 @@ export default function Landing() {
 
   const enlace = (texto: string) => (SOPORTE ? enlaceWhatsapp(SOPORTE, texto) : "");
   const hablar = enlace("Hola, quiero conocer Fade Studio para mi barbería");
-  const pruebaWsp = enlace(`Hola, quiero probar el plan Básico de Fade Studio ${DIAS_PRUEBA} días gratis en mi barbería`);
-  const numero = SOPORTE ? formatearTelefono(SOPORTE) : "";
+
+  // Preguntas frecuentes: solo una abierta a la vez.
+  const [pregunta, setPregunta] = useState<number | null>(null);
+
+  // Menú del celular: la página se aparta y deja el menú detrás.
+  const [menu, setMenu] = useState(false);
+  const pagina = useRef<HTMLDivElement>(null);
+  const abrirMenu = () => {
+    const el = pagina.current;
+    if (!el) return;
+    // El efecto parte desde lo que se está viendo, no desde el comienzo de la página.
+    el.style.setProperty("--arriba", `${window.scrollY}px`);
+    el.style.setProperty("--abajo", `${Math.max(0, el.offsetHeight - window.scrollY - window.innerHeight)}px`);
+    el.style.setProperty("--centro", `${window.scrollY + window.innerHeight / 2}px`);
+    el.classList.add("la-lista-para-mover");
+    void el.offsetHeight; // fija el punto de partida antes de animar
+    setMenu(true);
+  };
+  useEffect(() => {
+    const el = pagina.current;
+    if (!menu) {
+      const t = window.setTimeout(() => el?.classList.remove("la-lista-para-mover"), 650);
+      return () => window.clearTimeout(t);
+    }
+    const raiz = document.documentElement;
+    const antes = raiz.style.overflow;
+    raiz.style.overflow = "hidden";
+    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
+    const ancho = window.matchMedia("(min-width: 900px)");
+    const alAncho = () => ancho.matches && setMenu(false);
+    window.addEventListener("keydown", tecla);
+    ancho.addEventListener("change", alAncho);
+    return () => {
+      raiz.style.overflow = antes;
+      window.removeEventListener("keydown", tecla);
+      ancho.removeEventListener("change", alAncho);
+    };
+  }, [menu]);
+  const irDesdeMenu = (id: string) => {
+    setMenu(false);
+    window.setTimeout(() => suaveA(id), 320);
+  };
 
   /** Planes en celular: el carrusel parte centrado en Pro y los puntitos siguen a la carta del medio. */
   useEffect(() => {
@@ -147,23 +201,48 @@ export default function Landing() {
     }
   };
 
-  /** Botón de prueba gratis: por WhatsApp si está configurado; si no, al formulario. */
-  const BotonPrueba = ({ clase = "la-btn la-btn-azul" }: { clase?: string }) =>
-    pruebaWsp ? (
-      <a className={clase} href={pruebaWsp} target="_blank" rel="noreferrer">
-        Prueba {DIAS_PRUEBA} días gratis
-      </a>
-    ) : (
-      <Link className={clase} to="/contratar?plan=basico&ciclo=prueba">
-        Prueba {DIAS_PRUEBA} días gratis
-      </Link>
-    );
-
   let num = 0;
   const seccion = (t: string) => `${String(++num).padStart(2, "0")} — ${t}`;
 
   return (
-    <div className="la">
+    <div className={`la${menu ? " la-abierto" : ""}`}>
+      <nav className="la-menu" aria-label="Menú" id="la-menu">
+        <button type="button" className="la-cerrar" onClick={() => setMenu(false)} aria-label="Cerrar menú">
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+        <p>Menú</p>
+        {SECCIONES_MENU.map(([id, t], k) => (
+          <a
+            key={id}
+            className="la-it"
+            style={{ "--i": k } as CSSProperties}
+            href={`#${id}`}
+            onClick={(e) => {
+              e.preventDefault();
+              irDesdeMenu(id);
+            }}
+          >
+            {t}
+          </a>
+        ))}
+        <Link to="/login" className="la-it la-menu-ingresar" style={{ "--i": SECCIONES_MENU.length } as CSSProperties}>
+          Ingresar &#8594;
+        </Link>
+      </nav>
+
+      <div
+        className="la-pagina"
+        ref={pagina}
+        onClickCapture={(e) => {
+          // Con el menú abierto, tocar la página solo lo cierra.
+          if (!menu) return;
+          e.preventDefault();
+          e.stopPropagation();
+          setMenu(false);
+        }}
+      >
       <header className="la-top">
         <Link to="/fade-studio" className="la-marca" aria-label="Fade Studio">
           <FadeMark size={26} />
@@ -172,6 +251,7 @@ export default function Landing() {
           </span>
         </Link>
         <nav className="la-nav" aria-label="Secciones">
+          <Ancla id="inicio">Inicio</Ancla>
           <Ancla id="funciones">Funciones</Ancla>
           <Ancla id="planes">Planes</Ancla>
           <Ancla id="fundador">Fundador</Ancla>
@@ -180,29 +260,45 @@ export default function Landing() {
         <Link to="/login" className="la-ingresar">
           Ingresar
         </Link>
+        <button type="button" className="la-ham" onClick={abrirMenu} aria-label="Abrir menú" aria-expanded={menu} aria-controls="la-menu">
+          <i />
+          <i />
+          <i />
+        </button>
       </header>
 
       <main>
         {/* ---------- 1. Portada ---------- */}
-        <section className="la-hero" aria-labelledby="la-h1">
+        <section id="inicio" className="la-hero" aria-labelledby="la-h1">
           <img src={IMG.landing.portada} alt="Barbero cortando el pelo con máquina" />
           <div className="la-hero-in">
-            <p className="la-kick la-det">Agenda y reservas para barberías en Chile</p>
             <h1 id="la-h1" className="la-h1">
-              Tu barbería
-              <br />
-              recibe reservas <em>sola.</em>
+              <span>Tu barbería,</span>
+              <span>
+                reservando <em>sola.</em>
+              </span>
             </h1>
-            <p className="la-sub">Las 24 horas, los 7 días. Tú solo te dedicas a cortar.</p>
+            <p className="la-sub">Agenda y reservas para barberías en Chile. Empieza hoy y pruébalo con tus propios clientes.</p>
+            <ol className="la-tiempo" aria-label={`Prueba gratis de ${DIAS_PRUEBA} días`}>
+              {[
+                ["Hoy", "Contratas y te creamos tu barbería"],
+                [`${DIAS_PRUEBA} días`, "Usas todo gratis"],
+                [`Día ${DIAS_PRUEBA + 1}`, "Empiezas a pagar tu plan"],
+              ].map(([t, d]) => (
+                <li key={t}>
+                  <b>{t}</b>
+                  <small>{d}</small>
+                </li>
+              ))}
+            </ol>
             <div className="la-ctas">
-              <BotonPrueba />
-              {hablar && (
-                <a className="la-btn la-btn-borde" href={hablar} target="_blank" rel="noreferrer">
-                  <Ic n="chat" s={20} /> {numero}
-                </a>
-              )}
+              <Link className="la-btn la-btn-azul la-brilla" to="/contratar?plan=pro">
+                Contratar ahora &#8594;
+              </Link>
+              <Ancla id="planes" className="la-btn la-btn-borde">
+                Ver planes
+              </Ancla>
             </div>
-            <p className="la-nota">Sin permanencia · Cancelas cuando quieras</p>
           </div>
         </section>
 
@@ -240,7 +336,7 @@ export default function Landing() {
           <div className="la-cab">
             <span className="la-num">{seccion("Planes")}</span>
             <h2 id="la-pl-t" className="la-h2">
-              Elige cómo partir <span className="la-det">{DIAS_PRUEBA} días gratis en el plan Básico.</span>
+              Elige tu plan <span className="la-det">{DIAS_PRUEBA} días de prueba gratis. Después empiezas a pagar.</span>
             </h2>
           </div>
 
@@ -279,15 +375,15 @@ export default function Landing() {
                       </li>
                     ))}
                   </ul>
-                  {d.clave === "basico" ? (
-                    <Link className="la-btn la-btn-azul" to="/contratar?plan=basico&ciclo=prueba">
-                      Prueba {DIAS_PRUEBA} días gratis
-                    </Link>
-                  ) : (
-                    <Link className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : "la-btn-borde"}`} to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}>
-                      Quiero {p.nombre}
-                    </Link>
-                  )}
+                  <Link
+                    className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : d.clave === "basico" ? "la-btn-azul" : "la-btn-borde"}`}
+                    to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}
+                  >
+                    Contratar {p.nombre}
+                  </Link>
+                  <p className="la-prueba">
+                    {DIAS_PRUEBA} días gratis. Pagas desde el día {DIAS_PRUEBA + 1}.
+                  </p>
                 </article>
               );
             })}
@@ -360,12 +456,23 @@ export default function Landing() {
                 </h2>
               </div>
               <div className="la-preg">
-                {PREGUNTAS.map((q) => (
-                  <details key={q.p}>
-                    <summary>{q.p}</summary>
-                    <p>{q.r}</p>
-                  </details>
-                ))}
+                {PREGUNTAS.map((q, k) => {
+                  const ver = pregunta === k;
+                  return (
+                    <div key={q.p} className={`la-q${ver ? " la-q-abierta" : ""}`}>
+                      <h3>
+                        <button type="button" id={`la-q-${k}`} aria-expanded={ver} aria-controls={`la-r-${k}`} onClick={() => setPregunta(ver ? null : k)}>
+                          {q.p}
+                        </button>
+                      </h3>
+                      <div id={`la-r-${k}`} className="la-r" role="region" aria-labelledby={`la-q-${k}`}>
+                        <div>
+                          <p>{q.r}</p>
+                        </div>
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
             <div className="la-cierre">
@@ -374,10 +481,12 @@ export default function Landing() {
               <h3>Escríbenos y te dejamos andando hoy</h3>
               {hablar ? (
                 <a className="la-btn la-btn-wsp" href={hablar} target="_blank" rel="noreferrer">
-                  <Ic n="chat" s={20} /> WhatsApp {numero}
+                  <Ic n="chat" s={20} /> Escríbenos por WhatsApp
                 </a>
               ) : (
-                <BotonPrueba />
+                <Link className="la-btn la-btn-azul" to="/contratar?plan=pro">
+                  Contratar ahora
+                </Link>
               )}
             </div>
           </div>
@@ -386,14 +495,30 @@ export default function Landing() {
 
       <footer className="la-pie">
         <span className="la-marca">
-          <FadeMark size={20} />
+          <FadeMark size={22} />
           <span>
             FADE <b>STUDIO</b>
           </span>
         </span>
-        <Link to="/privacidad">Privacidad</Link>
-        <Link to="/login">Ingresar</Link>
+        <p>Agenda y reservas para barberías en Chile.</p>
+        {/* Aún sin enlace: se agrega cuando existan las cuentas. */}
+        <ul className="la-redes" aria-label="Redes sociales">
+          {REDES.map(([nombre, trazo]) => (
+            <li key={nombre} title={nombre} aria-label={nombre}>
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d={trazo} />
+              </svg>
+            </li>
+          ))}
+        </ul>
+        <div className="la-firma">
+          <Link to="/privacidad">Privacidad</Link>
+          <span>
+            Un producto de <b>Verlab Studio</b>
+          </span>
+        </div>
       </footer>
+      </div>
     </div>
   );
 }

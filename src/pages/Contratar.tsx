@@ -46,7 +46,7 @@ export default function Contratar() {
   const precios = usePlanes();
   const plan: PlanClave = esPlan(q.get("plan")) ? (q.get("plan") as PlanClave) : q.get("ciclo") === "prueba" ? "basico" : "pro";
   const pedido: Ciclo = esCiclo(q.get("ciclo")) ? (q.get("ciclo") as Ciclo) : "mensual";
-  const [ciclo, setCiclo] = useState<Ciclo>(pedido === "prueba" && plan !== "basico" ? "mensual" : pedido);
+  const [ciclo, setCiclo] = useState<Ciclo>(pedido === "prueba" ? "mensual" : pedido); // la prueba ahora va incluida en todos
 
   const [v, setV] = useState({ nombre: "", apellido: "", barberia: "", celular: "", correo: "", region: "", comuna: "" });
   const [gen, setGen] = useState<ValorGenero>({ genero: "", trato: "", generoTexto: "", aceptaGenero: false });
@@ -116,7 +116,6 @@ export default function Contratar() {
   const ciclos: { v: Ciclo; t: string }[] = [
     { v: "mensual", t: "Mensual" },
     { v: "anual", t: "Anual" },
-    ...(plan === "basico" ? [{ v: "prueba" as Ciclo, t: `Probar ${DIAS_PRUEBA} días` }] : []),
   ];
 
   // ---- precios ----
@@ -226,7 +225,7 @@ export default function Contratar() {
   const detalle =
     ciclo === "prueba"
       ? `Plan ${p.nombre} con prueba gratis de ${DIAS_PRUEBA} días (después ${clp(p.precio_mensual)}/mes).`
-      : `Plan ${p.nombre} (${ciclo === "anual" ? "anual" : "mensual"}). Precio original: ${clp(original)}.` +
+      : `Plan ${p.nombre} (${ciclo === "anual" ? "anual" : "mensual"}), con ${DIAS_PRUEBA} días de prueba gratis. Precio original: ${clp(original)}.` +
         (desc ? ` Código ${desc.codigo}: −${desc.porcentaje}%. Precio con descuento: ${clp(final)}.` : ` Sin código de descuento. Precio a pagar: ${clp(final)}.`);
   const aviso = SOPORTE
     ? enlaceWhatsapp(
@@ -424,9 +423,9 @@ export default function Contratar() {
         }}
       />
       <button className="fs-btn fs-btn-oro" type="button" disabled={enviando || !configurado || !acepta} onClick={() => void enviar()}>
-        {enviando ? "Enviando…" : ciclo === "prueba" ? `Empezar mi prueba de ${DIAS_PRUEBA} días` : `Enviar solicitud · ${clp(final)}`}
+        {enviando ? "Enviando…" : `Contratar plan ${p.nombre}`}
       </button>
-      <p className="rg-pie">{ciclo === "prueba" ? "No pagas nada ahora." : "Todavía no pagas: primero te escribimos."}</p>
+      <p className="rg-pie">Tienes {DIAS_PRUEBA} días de prueba gratis. Después empiezas a pagar {clp(final)}/{unidad}.</p>
     </>
   );
 
@@ -516,14 +515,14 @@ export default function Contratar() {
 
             {ciclo !== "prueba" && (
               <div className="fs-pagar">
-                <span>Monto a transferir</span>
+                <span>Desde el día {DIAS_PRUEBA + 1}</span>
                 <b>{clp(final)}</b>
                 <small>
                   {desc
                     ? `Plan ${p.nombre} ${clp(original)} · código ${desc.codigo} −${desc.porcentaje}%`
                     : `Plan ${p.nombre} · ${ciclo === "anual" ? "pago anual" : "pago mensual"}`}
                 </small>
-                <small>Te enviamos los datos de transferencia por WhatsApp cuando tu barbería esté lista.</small>
+                <small>Los primeros {DIAS_PRUEBA} días son gratis. Después te enviamos los datos de transferencia por WhatsApp.</small>
               </div>
             )}
 
@@ -551,8 +550,8 @@ export default function Contratar() {
                   <Ic n="cash" s={22} />
                 </span>
                 <div>
-                  <b>{ciclo === "prueba" ? "Pruebas sin pagar" : "Transfieres"}</b>
-                  <small>{ciclo === "prueba" ? `${DIAS_PRUEBA} días con todo incluido.` : "Por transferencia, cuando tu barbería ya esté lista."}</small>
+                  <b>Pruebas sin pagar</b>
+                  <small>{DIAS_PRUEBA} días gratis. Después pagas por transferencia.</small>
                 </div>
               </li>
             </ol>

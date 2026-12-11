@@ -200,7 +200,7 @@ function Nueva({ onCerrar, onListo, inicial, origen }: { onCerrar: () => void; o
   const [slug, setSlug] = useState(inicial ? aSlug(inicial.nombre_barberia) : "");
   const [slugEditado, setSlugEditado] = useState(false);
   const [plan, setPlan] = useState<Plan>(inicial?.plan ?? "basico");
-  const [prueba, setPrueba] = useState(inicial && inicial.ciclo !== "prueba" ? "0" : String(DIAS_PRUEBA));
+  const [prueba, setPrueba] = useState(String(DIAS_PRUEBA)); // todos los planes parten con la prueba gratis
   const [dueno, setDueno] = useState(inicial?.contacto ?? "");
   const [correo, setCorreo] = useState(inicial?.correo ?? "");
   const [region, setRegion] = useState("");
