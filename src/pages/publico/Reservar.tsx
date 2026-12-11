@@ -59,6 +59,7 @@ export default function Reservar() {
   // «¿Eres cliente frecuente?»: solo si no llegó con un servicio o barbero ya elegido.
   const [modo, setModo] = useState<"pregunta" | "telefono" | "resultado" | "listo">(servicioPedido || barberoPedido ? "listo" : "pregunta");
   const [frecTel, setFrecTel] = useState("");
+  const [frecNombre, setFrecNombre] = useState("");
   const [frecError, setFrecError] = useState("");
   const [frecBuscando, setFrecBuscando] = useState(false);
   const [ultima, setUltima] = useState<UltimaCita | null>(null);
@@ -112,10 +113,11 @@ export default function Reservar() {
   const buscarFrecuente = async (ev: FormEvent) => {
     ev.preventDefault();
     if (!normalizarTelefono(frecTel)) return setFrecError("Escribe los 8 números de tu WhatsApp.");
+    if (frecNombre.trim().length < 2) return setFrecError("Escribe tu primer nombre.");
     setFrecBuscando(true);
     setFrecError("");
     try {
-      setUltima(await ultimaCitaCliente(slug, frecTel));
+      setUltima(await ultimaCitaCliente(slug, frecTel, frecNombre));
       setModo("resultado");
     } catch (err) {
       setFrecError(textoError(err));
@@ -234,6 +236,10 @@ export default function Reservar() {
                     Tu WhatsApp
                     <CampoWhatsapp valor={frecTel} onCambio={setFrecTel} />
                   </label>
+                  <label className="pb-campo">
+                    Tu primer nombre
+                    <input value={frecNombre} onChange={(e) => setFrecNombre(e.target.value)} autoComplete="given-name" maxLength={40} placeholder="Como lo escribiste al reservar" />
+                  </label>
                   {frecError && (
                     <p className="pb-error" role="alert">
                       {frecError}
@@ -280,8 +286,8 @@ export default function Reservar() {
                     </>
                   ) : (
                     <>
-                      <h1 className="pb-t1">No encontramos citas con ese número</h1>
-                      <p className="pb-p">Puede que hayas reservado con otro WhatsApp. Reserva normalmente y quedarás registrado.</p>
+                      <h1 className="pb-t1">No encontramos citas con esos datos</h1>
+                      <p className="pb-p">Puede que hayas reservado con otro WhatsApp o con otro nombre. Reserva normalmente y quedarás registrado.</p>
                       <button type="button" className="pb-btn pb-btn-azul pb-ancho" onClick={elegirOtra}>
                         Reservar como cliente nuevo
                       </button>

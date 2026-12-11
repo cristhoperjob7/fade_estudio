@@ -137,9 +137,9 @@ export const segundosHasta = (iso: string) => Math.max(0, Math.floor((new Date(i
 
 export type UltimaCita = { nombre: string; servicio_nombre: string; servicio_id: string | null; barbero_id: string | null; barbero_nombre: string | null; barbero_foto?: string | null };
 
-/** Última cita atendida de un cliente (por WhatsApp), para ofrecerle repetirla. */
-export async function ultimaCitaCliente(slug: string, telefono: string): Promise<UltimaCita | null> {
-  const { data, error } = await supabase.rpc("ultima_cita_cliente", { p_slug: slug, p_telefono: telefono });
+/** Última cita atendida de un cliente (WhatsApp y primer nombre), para ofrecerle repetirla. */
+export async function ultimaCitaCliente(slug: string, telefono: string, nombre: string): Promise<UltimaCita | null> {
+  const { data, error } = await supabase.rpc("ultima_cita_cliente", { p_slug: slug, p_telefono: telefono, p_nombre: nombre });
   if (error) throw error;
   return (data as UltimaCita | null) ?? null;
 }
