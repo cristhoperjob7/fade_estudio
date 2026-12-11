@@ -24,6 +24,9 @@
 .la-ingresar { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
 .la-ingresar:hover { border-color: #ffffff55; }
 @media (min-width: 900px) { .la-nav { display: flex; } }
+/* Con siete secciones, en pantallas angostas el menú se junta y el logo no se parte. */
+.la-top .la-marca { white-space: nowrap; }
+@media (max-width: 1099.98px) { .la-nav { gap: 16px; font-size: 13.5px; } }
 
 /* ---------- botones ---------- */
 .la-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 14px; border: 0; font: 500 16px var(--font-base); text-align: center; cursor: pointer; transition: transform .15s, background-color .2s, border-color .2s; }
@@ -32,8 +35,8 @@
 .la-btn-azul:hover { background: #1f56d1; }
 .la-btn-borde { border: 1px solid #ffffff38; color: var(--tx); background: #0a0b0f66; }
 .la-btn-borde:hover { border-color: #ffffff70; }
-.la-btn-oro { background: var(--oro); color: #1a1303; }
-.la-btn-oro:hover { background: #ecc161; }
+.la .la-btn-oro { background: #cf9a2b; color: #150f02; font-weight: 700; }
+.la .la-btn-oro:hover { background: #dcab3f; }
 .la-btn-wsp { background: #0e7a3e; color: #fff; }
 .la-btn-wsp:hover { background: #0b6a35; }
 
@@ -57,6 +60,7 @@
 /* ---------- secciones ---------- */
 .la-sec { padding: clamp(56px, 9vw, 110px) var(--pad); max-width: 1240px; margin: 0 auto; }
 .la-sec-pegada { padding-top: 0; }
+.la-sec-pegada .la-cab { margin-bottom: 14px; }
 .la-cab { display: grid; gap: 6px; margin-bottom: clamp(26px, 4vw, 44px); }
 .la-num { font: 500 13px var(--font-base); letter-spacing: .06em; color: var(--mut); text-transform: uppercase; }
 .la-h2 { font: 700 clamp(30px, 4.6vw, 50px)/1.1 var(--font-base); letter-spacing: -.02em; text-wrap: balance; }
@@ -103,6 +107,15 @@
 .la-plan-pro { border-color: var(--oro); background: linear-gradient(180deg, #1c170b, var(--s1) 60%); box-shadow: 0 24px 60px -30px #00000099; }
 .la-plan-pro h3, .la-plan-pro .la-precio { color: var(--oro); }
 .la-plan-pro li::before { background: #e0b24a2a; color: var(--oro); }
+/* VIP: borde de luz que gira. El degradado gira detrás y el fondo interior lo tapa salvo 2 px. */
+.la-plan-vip { border: 0; background: none; overflow: hidden; isolation: isolate; }
+.la-plan-vip::before { content: ""; position: absolute; z-index: -2; left: 50%; top: 50%; width: 1200px; height: 1200px; margin: -600px 0 0 -600px; background: conic-gradient(#2563eb, #8b5cf6, #22d3ee, #11142400 40%, #2563eb); animation: la-gira 4s linear infinite; }
+.la-plan-vip::after { content: ""; position: absolute; z-index: -1; inset: 2px; border-radius: 16px; background: radial-gradient(120% 70% at 50% 0, #1d2456, #0c0e18 60%); }
+.la-plan-vip .la-para { color: #c5cdf5; }
+.la-plan-vip li::before { content: none; }
+.la-plan-vip li svg { flex: none; width: 19px; height: 19px; margin-top: 2px; fill: none; stroke: #7dd3fc; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+.la .la-btn-vip { background: linear-gradient(90deg, #2563eb, #7c3aed); color: #fff; font-weight: 700; }
+@keyframes la-gira { to { transform: rotate(1turn); } }
 .la-recom { position: absolute; top: -12px; left: 22px; padding: 5px 12px; border-radius: 99px; background: var(--oro); color: #1a1303; font: 700 11.5px var(--font-base); letter-spacing: .06em; text-transform: uppercase; }
 .la-puntos { display: flex; justify-content: center; gap: 8px; margin-top: 16px; }
 .la-puntos button { width: 8px; height: 8px; padding: 0; border: 0; border-radius: 99px; background: #3a3f4c; cursor: pointer; transition: width .2s, background-color .2s; }
@@ -131,18 +144,20 @@
 @media (min-width: 900px) { .la-cupon { grid-template-columns: 1.5fr 1fr; align-items: center; } }
 
 /* ---------- 5. prueba social ---------- */
-.la-social { display: grid; gap: 22px; }
-.la-social-txt { display: grid; gap: 18px; justify-items: start; }
-.la-cita { font: 700 clamp(26px, 3.8vw, 42px)/1.15 var(--font-base); letter-spacing: -.02em; text-wrap: balance; }
-.la-cita .la-det { display: block; margin-top: 10px; font-size: .55em; line-height: 1.4; color: #d6cfbd; letter-spacing: 0; }
-.la-pendiente { padding: 7px 12px; border-radius: 10px; border: 1px dashed #e0b24a99; background: #e0b24a12; color: #ffd27a; font-size: 13px; font-weight: 700; }
-.la-tira { display: grid; grid-auto-flow: column; grid-auto-columns: 46%; gap: 10px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 calc(var(--pad) * -1); padding: 0 var(--pad); scrollbar-width: none; }
-.la-tira::-webkit-scrollbar { display: none; }
-.la-tira img { width: 100%; aspect-ratio: 4 / 5; object-fit: cover; border-radius: 6px; scroll-snap-align: start; }
-@media (min-width: 900px) {
-  .la-social { grid-template-columns: 1fr 1.2fr; align-items: center; gap: 48px; }
-  .la-tira { grid-auto-flow: row; grid-template-columns: repeat(4, 1fr); margin: 0; padding: 0; }
-}
+/* doble cinta de logos: dos filas en sentidos contrarios */
+.la-cintas { display: grid; gap: 18px; margin: 0 calc(var(--pad) * -1); }
+.la-cinta { overflow: hidden; -webkit-mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); mask-image: linear-gradient(90deg, transparent, #000 12%, #000 88%, transparent); }
+.la-pista { display: flex; width: max-content; animation: la-corre 26s linear infinite; }
+.la-pista-inversa { animation-direction: reverse; animation-duration: 32s; }
+.la .la-pista ul { display: flex; list-style: none; }
+.la-pista li { display: flex; align-items: center; gap: 10px; height: 52px; margin-right: 40px; white-space: nowrap; color: #c9ccd6; font: 700 19px var(--font-base); }
+.la-pista li.la-logo-cursiva { font: italic 700 20px Georgia, serif; }
+.la-pista li.la-logo-angosta { font: 800 19px "Arial Narrow", Arial, sans-serif; text-transform: uppercase; letter-spacing: .02em; }
+.la-pista svg { width: 32px; height: 32px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+.la-pista li img { max-width: 170px; max-height: 44px; width: auto; object-fit: contain; }
+.la-pista li img.la-logo-blanco { filter: brightness(0) invert(.82); }
+.la-pista li.la-logo-libre { padding: 0 22px; border: 1px dashed #ffffff30; border-radius: 99px; height: 44px; color: var(--mut); font-size: 15px; font-weight: 500; }
+@keyframes la-corre { to { transform: translateX(-50%); } }
 
 /* ---------- 6. preguntas y cierre ---------- */
 .la-faq { display: grid; gap: 40px; }

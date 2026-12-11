@@ -30,6 +30,7 @@ import Barberias from "./pages/admin/Barberias";
 import Solicitudes from "./pages/admin/Solicitudes";
 import Planes from "./pages/admin/Planes";
 import Descuentos from "./pages/admin/Descuentos";
+import Logos from "./pages/admin/Logos";
 import Contratar from "./pages/Contratar";
 import { SLUG_DEFECTO } from "./lib/publico";
 
@@ -52,6 +53,7 @@ const PESTANAS_ADMIN: Pestana[] = [
   { ruta: "/admin/solicitudes", texto: "Solicitudes", icono: "inbox", barra: true },
   { ruta: "/admin/planes", texto: "Planes", icono: "tag", barra: true },
   { ruta: "/admin/descuentos", texto: "Descuentos", icono: "percent" },
+  { ruta: "/admin/logos", texto: "Logos", icono: "camera" },
   { ruta: "/admin/tu", texto: "Tú", icono: "user", tu: true },
 ];
 const PESTANAS_RECEPCION: Pestana[] = [
@@ -145,6 +147,7 @@ export default function App() {
           <Route path="solicitudes" element={<Solicitudes />} />
           <Route path="planes" element={<Planes />} />
           <Route path="descuentos" element={<Descuentos />} />
+          <Route path="logos" element={<Logos />} />
           <Route path="tu" element={<Tu />} />
           <Route path="tu/:seccion" element={<TuSeccion />} />
           <Route path="perfil" element={<Navigate to="/admin/tu/perfil" replace />} />

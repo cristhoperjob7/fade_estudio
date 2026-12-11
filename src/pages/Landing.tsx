@@ -4,6 +4,9 @@ import { Link } from "react-router-dom";
 import { enlaceWhatsapp } from "../lib/whatsapp";
 import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes } from "../lib/planes";
 import { clp } from "../lib/dinero";
+import { useQuery } from "@tanstack/react-query";
+import CintaLogos from "../components/CintaLogos";
+import { CUPOS_LOGOS, qLogos } from "../lib/logos";
 import { IMG } from "../lib/imagenes";
 import { FadeMark } from "../components/FadeLogo";
 import { Ic, Monto, PLANES_DEF } from "../components/Portada";
@@ -19,17 +22,25 @@ const FUNDADOR = { codigo: "FUNDADOR", pct: 30, cupos: 20 };
  * Prueba social con Barber Studio 593. Mientras sea false, la sección solo se ve en desarrollo (npm run dev)
  * con un aviso de «pendiente»; en el sitio publicado no aparece. Ponlo en true cuando el dueño dé permiso.
  */
-const PERMISO_593 = false;
-const VER_593 = PERMISO_593 || import.meta.env.DEV;
 
 /* ---------- Contenido ---------- */
 const SECCIONES_MENU = [
   ["inicio", "Inicio"],
   ["funciones", "Funciones"],
   ["planes", "Planes"],
-  ["fundador", "Fundador"],
+  ["fundador", "Cupón"],
+  ["clientes", "Clientes"],
   ["preguntas", "Preguntas"],
+  ["contacto", "Contacto"],
 ] as const;
+
+/** Un icono por cada beneficio de la tarjeta VIP, en el mismo orden. */
+const ICONOS_VIP = [
+  "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
+  "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 1 3 3 3 6",
+  "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
+  "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
+];
 
 const REDES: [string, string][] = [
   ["Instagram", "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.3-1.8h.01"],
@@ -121,6 +132,8 @@ export default function Landing() {
   const enlace = (texto: string) => (SOPORTE ? enlaceWhatsapp(SOPORTE, texto) : "");
   const hablar = enlace("Hola, quiero conocer Fade Studio para mi barbería");
 
+  const logos = useQuery(qLogos).data ?? [];
+
   // Preguntas frecuentes: solo una abierta a la vez.
   const [pregunta, setPregunta] = useState<number | null>(null);
 
@@ -201,8 +214,6 @@ export default function Landing() {
     }
   };
 
-  let num = 0;
-  const seccion = (t: string) => `${String(++num).padStart(2, "0")} — ${t}`;
 
   return (
     <div className={`la${menu ? " la-abierto" : ""}`}>
@@ -254,8 +265,10 @@ export default function Landing() {
           <Ancla id="inicio">Inicio</Ancla>
           <Ancla id="funciones">Funciones</Ancla>
           <Ancla id="planes">Planes</Ancla>
-          <Ancla id="fundador">Fundador</Ancla>
+          <Ancla id="fundador">Cupón</Ancla>
+          <Ancla id="clientes">Clientes</Ancla>
           <Ancla id="preguntas">Preguntas</Ancla>
+          <Ancla id="contacto">Contacto</Ancla>
         </nav>
         <Link to="/login" className="la-ingresar">
           Ingresar
@@ -305,7 +318,7 @@ export default function Landing() {
         {/* ---------- 2. Funciones ---------- */}
         <section id="funciones" className="la-sec" aria-labelledby="la-fun-t">
           <div className="la-cab">
-            <span className="la-num">{seccion("Lo que hace por ti")}</span>
+            <span className="la-num">Funciones</span>
             <h2 id="la-fun-t" className="la-h2">
               Ocho cosas que ya no haces a mano <span className="la-det">Adiós al cuaderno y a los audios de WhatsApp.</span>
             </h2>
@@ -334,7 +347,7 @@ export default function Landing() {
         {/* ---------- 3. Planes ---------- */}
         <section id="planes" className="la-sec" aria-labelledby="la-pl-t">
           <div className="la-cab">
-            <span className="la-num">{seccion("Planes")}</span>
+            <span className="la-num">Planes</span>
             <h2 id="la-pl-t" className="la-h2">
               Elige tu plan <span className="la-det">{DIAS_PRUEBA} días de prueba gratis. Después empiezas a pagar.</span>
             </h2>
@@ -367,16 +380,19 @@ export default function Landing() {
                     {anual && ahorro > 0 ? <>Ahorras {clp(ahorro)} al año</> : " "}
                   </p>
                   <ul>
-                    {d.incluye && <li>{d.incluye}</li>}
-                    {d.hab.map((h) => (
-                      <li key={h.t}>
-                        {h.t}
-                        
+                    {[...(d.incluye ? [d.incluye] : []), ...d.hab.map((h) => h.t)].map((t, k) => (
+                      <li key={t}>
+                        {d.clave === "vip" && (
+                          <svg viewBox="0 0 24 24" aria-hidden="true">
+                            <path d={ICONOS_VIP[k % ICONOS_VIP.length]} />
+                          </svg>
+                        )}
+                        {t}
                       </li>
                     ))}
                   </ul>
                   <Link
-                    className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : d.clave === "basico" ? "la-btn-azul" : "la-btn-borde"}`}
+                    className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : d.clave === "basico" ? "la-btn-azul" : "la-btn-vip la-brilla"}`}
                     to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}
                   >
                     Contratar {p.nombre}
@@ -398,6 +414,9 @@ export default function Landing() {
 
         {/* ---------- 4. Oferta fundador ---------- */}
         <section id="fundador" className="la-sec la-sec-pegada" aria-labelledby="la-fd-t">
+          <div className="la-cab">
+            <span className="la-num">Cupón</span>
+          </div>
           <div className="la-cupon">
             <div className="la-cupon-txt">
               <span className="la-det">Para las primeras {FUNDADOR.cupos} barberías</span>
@@ -420,28 +439,21 @@ export default function Landing() {
           </div>
         </section>
 
-        {/* ---------- 5. Prueba social (solo con permiso del dueño) ---------- */}
-        {VER_593 && (
-          <>
-            <div className="la-regla" />
-            <section className="la-sec" aria-labelledby="la-so-t">
-              <div className="la-social">
-                <div className="la-social-txt">
-                  <span className="la-num">{seccion("Ya está funcionando")}</span>
-                  <p id="la-so-t" className="la-cita">
-                    Ya lo usa Barber Studio 593 <span className="la-det">en Santiago</span>
-                  </p>
-                  {!PERMISO_593 && <span className="la-pendiente">Pendiente: permiso del dueño. Esta sección no se publica hasta activar PERMISO_593.</span>}
-                </div>
-                <div className="la-tira" aria-label="Cortes de Barber Studio 593">
-                  {IMG.barber593.cortes.map((f) => (
-                    <img key={f.src} src={f.src} alt={f.pie} loading="lazy" />
-                  ))}
-                </div>
-              </div>
-            </section>
-          </>
-        )}
+        <div className="la-regla" />
+
+        {/* ---------- 5. Clientes ---------- */}
+        <section id="clientes" className="la-sec" aria-labelledby="la-so-t">
+          <div className="la-cab">
+            <span className="la-num">Clientes</span>
+            <h2 id="la-so-t" className="la-h2">
+              {logos.length ? "Barberías fundadoras" : "Tu logo puede estar aquí"}{" "}
+              <span className="la-det">
+                {logos.length ? `Las primeras ${CUPOS_LOGOS} en sumarse a Fade Studio.` : "Barber Studio 593 ya usa Fade Studio. Los demás logos son de ejemplo."}
+              </span>
+            </h2>
+          </div>
+          <CintaLogos logos={logos} />
+        </section>
 
         <div className="la-regla" />
 
@@ -450,7 +462,7 @@ export default function Landing() {
           <div className="la-faq">
             <div>
               <div className="la-cab">
-                <span className="la-num">{seccion("Preguntas")}</span>
+                <span className="la-num">Preguntas</span>
                 <h2 id="la-fq-t" className="la-h2">
                   Lo que todos preguntan
                 </h2>
@@ -475,7 +487,7 @@ export default function Landing() {
                 })}
               </div>
             </div>
-            <div className="la-cierre">
+            <div id="contacto" className="la-cierre">
               <img src={IMG.landing.cierre} alt="" loading="lazy" />
               <p className="la-det">¿Lo conversamos?</p>
               <h3>Escríbenos y te dejamos andando hoy</h3>
