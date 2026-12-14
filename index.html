@@ -18,11 +18,13 @@
       .fc { display: none; }
       .con-carga body { background: #0a0b0f; margin: 0; }
       .con-carga .fc { position: fixed; inset: 0; z-index: 9999; display: block; pointer-events: none; }
-      .con-carga .la-top .la-marca { visibility: hidden; }
-      .fc-fondo { position: absolute; inset: 0; background: #0a0b0f; animation: fc-fuera 0.55s 1.2s ease forwards; }
-      .fc-logo { position: absolute; left: clamp(20px, 5vw, 64px); top: 20px; display: flex; align-items: center; gap: 10px; height: 26px; white-space: nowrap; color: #f2f1ee; font: 700 20px/1 "Inter Variable", Inter, system-ui, -apple-system, "Segoe UI", sans-serif; letter-spacing: -0.01em; transform: translate(calc(50vw - clamp(20px, 5vw, 64px) - 50%), calc(50vh - 33px)) scale(1.75); animation: fc-viaja 0.75s 1.05s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
-      .fc-logo b { color: #6f9bff; }
-      .fc-logo svg { width: 28.17px; height: 26px; }
+      .con-carga .lc-logo { visibility: hidden; }
+      .fc-fondo { position: absolute; inset: 0; background: #0f0e0c; animation: fc-fuera 0.55s 1.2s ease forwards; }
+      /* El logo viaja hasta el lugar que tiene en la barra: franja (34 o 40 px) + mitad de lo que sobra de la barra (60 u 80 px). */
+      .fc-logo { --top: 51px; --izq: 20px; position: absolute; left: var(--izq); top: var(--top); display: flex; align-items: center; gap: 10px; height: 26px; white-space: nowrap; color: #efebe4; font: 800 24px/1 "Archivo Variable", Archivo, system-ui, sans-serif; font-stretch: 70%; text-transform: uppercase; letter-spacing: 0.01em; transform: translate(calc(50vw - var(--izq) - 50%), calc(50vh - var(--top) - 13px)) scale(1.75); animation: fc-viaja 0.75s 1.05s cubic-bezier(0.7, 0, 0.2, 1) forwards; }
+      @media (min-width: 768px) { .fc-logo { --top: 67px; --izq: clamp(24px, 6vw, 64px); } }
+      .fc-logo b { font-weight: 400; }
+      .fc-logo svg { width: 21.67px; height: 26px; }
       .fc-logo rect { transform-box: fill-box; transform-origin: center; animation: fc-crece 0.5s calc(var(--i) * 0.09s) cubic-bezier(0.22, 1, 0.36, 1) both; }
       .fc-logo span { animation: fc-entra 0.5s 0.4s both; }
       @keyframes fc-viaja { to { transform: translate(0, 0) scale(1); } }
@@ -35,12 +37,11 @@
     <div class="fc" aria-hidden="true">
       <div class="fc-fondo"></div>
       <div class="fc-logo">
-        <svg viewBox="0 0 130 120">
-          <rect style="--i:0;--o:1" x="6" y="14" width="16" height="92" rx="8" fill="#2563eb" />
-          <rect style="--i:1;--o:0.85" x="30" y="24" width="16" height="72" rx="8" fill="#2563eb" />
-          <rect style="--i:2;--o:0.65" x="54" y="36" width="16" height="48" rx="8" fill="#2563eb" />
-          <rect style="--i:3;--o:0.85" x="78" y="46" width="16" height="28" rx="8" fill="#e0b24a" />
-          <rect style="--i:4;--o:1" x="102" y="54" width="16" height="12" rx="6" fill="#e0b24a" />
+        <svg viewBox="0 0 100 120">
+          <rect style="--i:0;--o:1" x="6" y="14" width="16" height="92" rx="3" fill="currentColor" />
+          <rect style="--i:1;--o:0.7" x="30" y="24" width="16" height="72" rx="3" fill="currentColor" />
+          <rect style="--i:2;--o:0.45" x="54" y="36" width="16" height="48" rx="3" fill="currentColor" />
+          <rect style="--i:3;--o:0.25" x="78" y="46" width="16" height="28" rx="3" fill="currentColor" />
         </svg>
         <span>FADE <b>STUDIO</b></span>
       </div>

@@ -4,6 +4,7 @@ import { BrowserRouter } from "react-router-dom";
 import { QueryClientProvider } from "@tanstack/react-query";
 import { consultas } from "./lib/consultas";
 import "@fontsource-variable/inter";
+import "@fontsource-variable/archivo/wdth.css";
 import "./styles/app.css";
 import "./styles/publico.css";
 import App from "./App";

@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import type { CSSProperties, ReactNode } from "react";
+import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enlaceWhatsapp } from "../lib/whatsapp";
 import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes, usePreciosListos } from "../lib/planes";
@@ -9,6 +9,7 @@ import CintaLogos from "../components/CintaLogos";
 import { CUPOS_LOGOS, qLogos } from "../lib/logos";
 import { IMG } from "../lib/imagenes";
 import { FadeMark } from "../components/FadeLogo";
+import EncabezadoLanding from "../components/EncabezadoLanding";
 import { Ic, Monto, PLANES_DEF } from "../components/Portada";
 import type { Ico } from "../components/Portada";
 import "../styles/landing2.css";
@@ -24,16 +25,6 @@ const FUNDADOR = { codigo: "FUNDADOR", pct: 30, cupos: 20 };
  */
 
 /* ---------- Contenido ---------- */
-const SECCIONES_MENU = [
-  ["inicio", "Inicio"],
-  ["funciones", "Funciones"],
-  ["planes", "Planes"],
-  ["fundador", "Cupón"],
-  ["clientes", "Clientes"],
-  ["preguntas", "Preguntas"],
-  ["contacto", "Contacto"],
-] as const;
-
 /** Un icono por cada beneficio de la tarjeta VIP, en el mismo orden. */
 const ICONOS_VIP = [
   "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
@@ -138,45 +129,6 @@ export default function Landing() {
   // Preguntas frecuentes: solo una abierta a la vez.
   const [pregunta, setPregunta] = useState<number | null>(null);
 
-  // Menú del celular: la página se aparta y deja el menú detrás.
-  const [menu, setMenu] = useState(false);
-  const pagina = useRef<HTMLDivElement>(null);
-  const abrirMenu = () => {
-    const el = pagina.current;
-    if (!el) return;
-    // El efecto parte desde lo que se está viendo, no desde el comienzo de la página.
-    el.style.setProperty("--arriba", `${window.scrollY}px`);
-    el.style.setProperty("--abajo", `${Math.max(0, el.offsetHeight - window.scrollY - window.innerHeight)}px`);
-    el.style.setProperty("--centro", `${window.scrollY + window.innerHeight / 2}px`);
-    el.classList.add("la-lista-para-mover");
-    void el.offsetHeight; // fija el punto de partida antes de animar
-    setMenu(true);
-  };
-  useEffect(() => {
-    const el = pagina.current;
-    if (!menu) {
-      const t = window.setTimeout(() => el?.classList.remove("la-lista-para-mover"), 650);
-      return () => window.clearTimeout(t);
-    }
-    const raiz = document.documentElement;
-    const antes = raiz.style.overflow;
-    raiz.style.overflow = "hidden";
-    const tecla = (e: KeyboardEvent) => e.key === "Escape" && setMenu(false);
-    const ancho = window.matchMedia("(min-width: 900px)");
-    const alAncho = () => ancho.matches && setMenu(false);
-    window.addEventListener("keydown", tecla);
-    ancho.addEventListener("change", alAncho);
-    return () => {
-      raiz.style.overflow = antes;
-      window.removeEventListener("keydown", tecla);
-      ancho.removeEventListener("change", alAncho);
-    };
-  }, [menu]);
-  const irDesdeMenu = (id: string) => {
-    setMenu(false);
-    window.setTimeout(() => suaveA(id), 320);
-  };
-
   /** Planes en celular: el carrusel parte centrado en Pro y los puntitos siguen a la carta del medio. */
   useEffect(() => {
     const el = riel.current;
@@ -217,69 +169,8 @@ export default function Landing() {
 
 
   return (
-    <div className={`la${menu ? " la-abierto" : ""}`}>
-      <nav className="la-menu" aria-label="Menú" id="la-menu">
-        <button type="button" className="la-cerrar" onClick={() => setMenu(false)} aria-label="Cerrar menú">
-          <svg viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-        <p>Menú</p>
-        {SECCIONES_MENU.map(([id, t], k) => (
-          <a
-            key={id}
-            className="la-it"
-            style={{ "--i": k } as CSSProperties}
-            href={`#${id}`}
-            onClick={(e) => {
-              e.preventDefault();
-              irDesdeMenu(id);
-            }}
-          >
-            {t}
-          </a>
-        ))}
-        <Link to="/login" className="la-it la-menu-ingresar" style={{ "--i": SECCIONES_MENU.length } as CSSProperties}>
-          Ingresar &#8594;
-        </Link>
-      </nav>
-
-      <div
-        className="la-pagina"
-        ref={pagina}
-        onClickCapture={(e) => {
-          // Con el menú abierto, tocar la página solo lo cierra.
-          if (!menu) return;
-          e.preventDefault();
-          e.stopPropagation();
-          setMenu(false);
-        }}
-      >
-      <header className="la-top">
-        <Link to="/fade-studio" className="la-marca" aria-label="Fade Studio">
-          <FadeMark size={26} />
-          <span>
-            FADE <b>STUDIO</b>
-          </span>
-        </Link>
-        <nav className="la-nav" aria-label="Secciones">
-          <Ancla id="inicio">Inicio</Ancla>
-          <Ancla id="funciones">Funciones</Ancla>
-          <Ancla id="planes">Planes</Ancla>
-          <Ancla id="fundador">Cupón</Ancla>
-          <Ancla id="clientes">Clientes</Ancla>
-          <Ancla id="preguntas">Preguntas</Ancla>
-          <Ancla id="contacto">Contacto</Ancla>
-        </nav>
-        <Link to="/login" className="la-ingresar">
-          Ingresar
-        </Link>
-        <button type="button" className="la-ham" onClick={abrirMenu} aria-label="Abrir menú" aria-expanded={menu} aria-controls="la-menu">
-          <i />
-          <i />
-          <i />
-        </button>
-      </header>
+    <div className="la">
+      <EncabezadoLanding onIr={suaveA} hablar={hablar} copiado={copiado} onCopiar={() => void copiar()} cupon={FUNDADOR} />
 
       <main>
         {/* ---------- 1. Portada ---------- */}
@@ -288,29 +179,22 @@ export default function Landing() {
           <div className="la-hero-in">
             <h1 id="la-h1" className="la-h1">
               <span>Tu barbería,</span>
-              <span>
-                reservando <em>sola.</em>
-              </span>
+              <span>reservando sola.</span>
             </h1>
             <p className="la-sub">Agenda y reservas para barberías en Chile. Empieza hoy y pruébalo con tus propios clientes.</p>
-            <ol className="la-tiempo" aria-label={`Prueba gratis de ${DIAS_PRUEBA} días`}>
-              {[
-                ["Hoy", "Contratas y te creamos tu barbería"],
-                [`${DIAS_PRUEBA} días`, "Usas todo gratis"],
-                [`Día ${DIAS_PRUEBA + 1}`, "Empiezas a pagar tu plan"],
-              ].map(([t, d]) => (
-                <li key={t}>
-                  <b>{t}</b>
-                  <small>{d}</small>
-                </li>
-              ))}
-            </ol>
+            <p className="lc-catorce">
+              <strong>{DIAS_PRUEBA}</strong>
+              <span>
+                <b>Días gratis</b>
+                <small>Usas todo sin pagar. Desde el día {DIAS_PRUEBA + 1} empiezas a pagar tu plan.</small>
+              </span>
+            </p>
             <div className="la-ctas">
-              <Link className="la-btn la-btn-azul la-brilla" to="/contratar?plan=pro">
-                Contratar ahora &#8594;
+              <Link className="lc-btn" to="/contratar?plan=pro">
+                Prueba {DIAS_PRUEBA} días gratis
               </Link>
-              <Ancla id="planes" className="la-btn la-btn-borde">
-                Ver planes
+              <Ancla id="planes" className="lc-enlace">
+                Ver planes y precios
               </Ancla>
             </div>
           </div>
@@ -531,7 +415,6 @@ export default function Landing() {
           </span>
         </div>
       </footer>
-      </div>
     </div>
   );
 }

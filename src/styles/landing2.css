@@ -15,18 +15,9 @@
 .la :is(a, button, summary):focus-visible { outline: 2px solid var(--azul-c); outline-offset: 3px; }
 .la-det { font-weight: 500; }
 
-/* ---------- barra superior ---------- */
-.la-top { position: sticky; top: 0; z-index: 20; display: flex; align-items: center; justify-content: space-between; gap: 16px; padding: 12px var(--pad); background: #0a0b0fe0; backdrop-filter: blur(10px); border-bottom: 1px solid #ffffff0d; }
+/* ---------- logo del pie ---------- */
 .la-marca { display: inline-flex; align-items: center; gap: 10px; font: 700 20px/1 var(--font-base); letter-spacing: -.01em; }
 .la-marca b { color: var(--azul-c); font-weight: 700; }
-.la-nav { display: none; gap: 26px; font-size: 14px; color: var(--mut); }
-.la-nav a:hover { color: var(--tx); }
-.la-ingresar { display: inline-flex; align-items: center; min-height: 42px; padding: 0 16px; border-radius: 99px; border: 1px solid var(--line); font-size: 14px; font-weight: 500; }
-.la-ingresar:hover { border-color: #ffffff55; }
-@media (min-width: 900px) { .la-nav { display: flex; } }
-/* Con siete secciones, en pantallas angostas el menú se junta y el logo no se parte. */
-.la-top .la-marca { white-space: nowrap; }
-@media (max-width: 1099.98px) { .la-nav { gap: 16px; font-size: 13.5px; } }
 
 /* ---------- botones ---------- */
 .la-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; min-height: 52px; padding: 0 24px; border-radius: 14px; border: 0; font: 500 16px var(--font-base); text-align: center; cursor: pointer; transition: transform .15s, background-color .2s, border-color .2s; }
@@ -47,7 +38,6 @@
 .la-hero-in { position: relative; z-index: 1; max-width: 900px; }
 .la-kick { font-size: clamp(19px, 2.2vw, 24px); color: #e8e3d6; }
 .la-h1 { font: 700 clamp(38px, 7.4vw, 76px)/1.06 var(--font-base); letter-spacing: -.02em; text-wrap: balance; margin: 10px 0 18px; }
-.la-h1 em { font-style: normal; color: var(--azul-c); }
 .la-sub { font-size: clamp(17px, 2vw, 20px); color: #d9dbe2; max-width: 520px; }
 .la-ctas { display: flex; flex-wrap: wrap; gap: 12px; margin-top: 26px; }
 .la-nota { margin-top: 14px; font-size: 14px; color: var(--mut); }
@@ -214,29 +204,6 @@
 @keyframes la-linea { from { transform: scaleY(0); } }
 @keyframes la-late { 50% { box-shadow: 0 0 0 7px #2563eb2e; } }
 @keyframes la-brillo { 60%, 100% { left: 110%; } }
-
-/* ---------- celular: la página se aparta y deja ver el menú ---------- */
-.la-ham, .la-menu { display: none; }
-@media (max-width: 899.98px) {
-  .la .la-top .la-ingresar { display: none; }
-  .la-ham { display: grid; place-content: center; justify-items: end; gap: 5px; width: 44px; height: 42px; margin-right: -10px; padding: 0; border: 0; background: none; color: var(--tx); cursor: pointer; }
-  .la-ham i { width: 22px; height: 2px; border-radius: 2px; background: currentColor; }
-  .la-ham i:nth-child(2) { width: 15px; }
-  .la.la-abierto { background: linear-gradient(160deg, #111a33, #0b0c12 65%) fixed; }
-  .la-pagina { position: relative; z-index: 2; background: var(--bg); }
-  .la-pagina.la-lista-para-mover { transform-origin: 0 var(--centro); clip-path: inset(var(--arriba) 0 var(--abajo) 0 round 0); transition: transform .55s cubic-bezier(.22, 1, .36, 1), clip-path .55s cubic-bezier(.22, 1, .36, 1); }
-  .la-abierto .la-pagina.la-lista-para-mover { transform: translateX(-62%) scale(.82); clip-path: inset(var(--arriba) 0 var(--abajo) 0 round 28px); cursor: pointer; }
-  .la-abierto .la-top { opacity: 0; }
-  .la-menu { display: flex; flex-direction: column; position: fixed; z-index: 1; top: 0; right: 0; bottom: 0; width: 62%; padding: calc(70px + env(safe-area-inset-top)) 24px 24px 10px; overflow-y: auto; visibility: hidden; transition: visibility 0s .55s; }
-  .la-abierto .la-menu { visibility: visible; transition: none; }
-  .la-menu p { margin: 0 0 8px; font-size: 12px; font-weight: 600; letter-spacing: .18em; text-transform: uppercase; color: #8a91a3; }
-  .la-it { flex: none; opacity: 0; transform: translateX(28px); transition: opacity .3s, transform .45s cubic-bezier(.22, 1, .36, 1); }
-  .la-abierto .la-it { opacity: 1; transform: none; transition-delay: calc(var(--i) * 60ms + .12s); }
-  .la-menu a { padding: 15px 0; border-bottom: 1px solid #ffffff17; font-size: 22px; font-weight: 600; }
-  .la-menu a.la-menu-ingresar { margin-top: 18px; padding: 8px 0; border: 0; font-size: 17px; color: var(--azul-c); }
-  .la-cerrar { position: absolute; top: calc(10px + env(safe-area-inset-top)); right: 14px; display: grid; place-items: center; width: 44px; height: 44px; border: 0; background: none; color: var(--tx); cursor: pointer; }
-  .la-cerrar svg { width: 24px; height: 24px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; }
-}
 
 @media (prefers-reduced-motion: reduce) { .la *, .la *::before, .la *::after { transition: none !important; animation: none !important; } }
 
