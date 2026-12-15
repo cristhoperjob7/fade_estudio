@@ -12,7 +12,7 @@ import CasillaPrivacidad from "../../components/CasillaPrivacidad";
 import { registrarConsentimiento } from "../../lib/privacidad";
 import { precioPara, esDiaPromo } from "../../lib/precios";
 import { clp } from "../../lib/dinero";
-import { fechaCorta, fechaLarga, hm, hoyChile, sumarDias } from "../../lib/fecha";
+import { fechaCorta, fechaLarga, hm, hoyChile, minutosChile, sumarDias } from "../../lib/fecha";
 import { enlaceWhatsapp, normalizarTelefono } from "../../lib/whatsapp";
 import type { UltimaCita } from "../../lib/reserva";
 import type { Barbero, Servicio } from "../../lib/types";
@@ -385,8 +385,8 @@ export default function Reservar() {
                   <p className="pb-p">Buscando horas…</p>
                 ) : horas.length === 0 ? (
                   <div className="pb-vacio">
-                    <span>No quedan horas este día. Prueba con otro.</span>
-                    {espera === "lista" ? (
+                    <span>{fecha === hoy && minutosChile() + servicio.duracion_min > aj.hora_cierre ? "Por hoy ya no hay atención. Elige otro día." : "No quedan horas este día. Prueba con otro."}</span>
+                    {fecha === hoy && minutosChile() + servicio.duracion_min > aj.hora_cierre ? null : espera === "lista" ? (
                       <span>Listo, te avisaremos si se libera una hora este día.</span>
                     ) : espera === "form" ? (
                       <form

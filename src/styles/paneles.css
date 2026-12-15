@@ -49,8 +49,8 @@
 
 /* Cambio de pantalla: opacidad y 6 px hacia arriba */
 @keyframes pn-entra { from { opacity: 0; transform: translateY(6px); } }
-.panel .contenido > * { animation: pn-entra var(--t-corto) var(--curva) both; }
-.pest-panel { animation: pn-entra var(--t-corto) var(--curva) both; }
+.panel .contenido > *:not(.as):not(.hoja-fondo) { animation: pn-entra var(--t-corto) var(--curva) backwards; }
+.pest-panel { animation: pn-entra var(--t-corto) var(--curva) backwards; }
 .pest-ind { transition-duration: var(--t-hoja); transition-timing-function: var(--resorte); }
 
 /* Estados de reserva con color fijo */
@@ -101,3 +101,16 @@
 .bs-sig > span { color: var(--tx2); font-size: 15px; }
 .bs-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
 .bs-botones .btn { flex: 1; min-width: 120px; }
+
+/* Aviso de comprobantes por revisar (Inicio): solo el número, con onda y flecha que se mueve */
+.in-aviso { display: flex; align-items: center; gap: 14px; margin: 14px 0; padding: 14px 16px; border: 1px solid var(--acc); border-radius: 16px; background: var(--acc-bg); color: var(--tx); text-decoration: none; transition: transform var(--dur-1, 120ms) var(--curva); }
+.in-aviso:active { transform: scale(.97); }
+.in-aviso-n { position: relative; display: grid; place-items: center; min-width: 46px; height: 46px; padding: 0 8px; border-radius: 14px; background: var(--acc); color: var(--acc-ink); font-size: 22px; font-weight: 700; }
+.in-aviso-n::after { content: ""; position: absolute; inset: 0; border-radius: 14px; border: 2px solid var(--acc); animation: in-onda 1.8s var(--curva) infinite; }
+.in-aviso-t { display: grid; gap: 2px; min-width: 0; }
+.in-aviso-t b { color: var(--acc-hover); font-weight: 600; }
+.in-aviso-t small { color: var(--tx3); font-size: 13px; }
+.in-aviso-f { margin-left: auto; color: var(--acc-hover); display: grid; animation: in-flecha 1.4s var(--curva) infinite; }
+@keyframes in-onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes in-flecha { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
+@media (prefers-reduced-motion: reduce) { .in-aviso-n::after, .in-aviso-f { animation: none; } }

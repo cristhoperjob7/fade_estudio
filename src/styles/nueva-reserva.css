@@ -1,0 +1,48 @@
+/* Nueva reserva paso a paso (prefijo nw-) */
+.nw-chips { display: flex; gap: 6px; flex-wrap: wrap; margin: -14px 0 18px; }
+.nw-chips button { display: inline-flex; align-items: center; gap: 6px; padding: 5px 10px; border: 1px solid var(--acc); border-radius: 14px; background: var(--acc-bg); color: var(--acc-hover); font-size: 13px; animation: nw-pop 400ms var(--resorte); }
+@keyframes nw-pop { from { transform: scale(.6); opacity: 0; } }
+@keyframes nw-entra { from { transform: translateX(36px); opacity: 0; } }
+@keyframes nw-entra-a { from { transform: translateX(-36px); opacity: 0; } }
+.nw-bus { margin-bottom: 8px; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--s1); color: var(--tx3); }
+.nw-bus:focus-within { border-color: var(--acc); }
+.nw-bus input { flex: 1; min-width: 0; height: 100%; border: 0; background: none; color: var(--tx); font: inherit; font-size: 16px; outline: none; }
+.nw-op { display: flex; align-items: center; justify-content: space-between; gap: 10px; width: 100%; padding: 14px; border: 1px solid transparent; border-radius: 14px; background: var(--s2); color: var(--tx); text-align: left; cursor: pointer; animation: nw-lista 440ms var(--curva) both; transition: transform 120ms var(--curva), border-color 200ms; }
+.nw-op:active { transform: scale(.97); }
+.nw-op:hover { border-color: var(--line2); }
+.nw-op.sel { background: var(--acc-bg); border-color: var(--acc); }
+.nw-op span { display: grid; gap: 2px; }
+.nw-op small { color: var(--tx3); font-size: 13px; }
+@keyframes nw-lista { from { transform: translateY(10px); opacity: 0; } }
+.nw-dias { display: flex; gap: 8px; overflow-x: auto; padding: 4px 0 8px; scrollbar-width: none; }
+.nw-dias::-webkit-scrollbar { display: none; }
+.nw-dias button { flex: 0 0 56px; display: grid; gap: 2px; padding: 8px 0; border: 0; border-radius: 14px; background: var(--s2); color: var(--tx); text-align: center; cursor: pointer; transition: transform 120ms var(--curva), background 200ms; }
+.nw-dias button:active { transform: scale(.94); }
+.nw-dias small { color: var(--tx3); font-size: 11px; }
+.nw-dias b { font-size: 17px; }
+.nw-dias .sel { background: var(--acc); color: var(--acc-ink); }
+.nw-dias .sel small { color: var(--acc-ink); }
+.nw-fecha { margin: 0; color: var(--tx3); font-size: 14px; }
+.nw-grupo { margin: 10px 0 6px; color: var(--tx3); font-size: 13px; }
+.nw-horas { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.nw-horas button { padding: 12px 0; border: 0; border-radius: 12px; background: var(--s2); color: var(--tx); font: inherit; cursor: pointer; animation: nw-lista 400ms var(--curva) both; transition: transform 120ms var(--curva); }
+.nw-horas button:active { transform: scale(.94); }
+.nw-horas .sel { background: var(--acc); color: var(--acc-ink); font-weight: 700; }
+.nw-nota, .nw-vacio { margin: 8px 0 0; color: var(--tx3); font-size: 13px; }
+.nw-vacio { padding: 14px 0; font-size: 15px; }
+.nw-form { display: grid; gap: 12px; }
+.nw-campo { display: grid; gap: 6px; }
+.nw-campo > span { color: var(--tx2); font-size: 14px; }
+.nw-campo input:not([type="tel"]) { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 14px; background: var(--s1); color: var(--tx); font: inherit; font-size: 16px; }
+.nw-campo input:focus { outline: none; border-color: var(--acc); }
+.nw-off { opacity: .4; }
+.nw-listo { display: grid; justify-items: center; text-align: center; gap: 6px; padding: 18px 0 4px; }
+.nw-listo svg { width: 92px; height: 92px; }
+.nw-listo circle { stroke: var(--ok); stroke-width: 3; fill: none; stroke-dasharray: 166; stroke-dashoffset: 166; animation: nw-dib 700ms var(--curva) forwards; }
+.nw-listo path { stroke: var(--ok); stroke-width: 4; fill: none; stroke-linecap: round; stroke-dasharray: 50; stroke-dashoffset: 50; animation: nw-dib 400ms 500ms var(--curva) forwards; }
+@keyframes nw-dib { to { stroke-dashoffset: 0; } }
+.nw-listo h3 { margin: 6px 0 0; font-size: 20px; }
+.nw-listo p { margin: 0; color: var(--tx3); }
+.nw-listo .nw-por { color: var(--acc-hover); margin-bottom: 10px; }
+@media (prefers-reduced-motion: reduce) { .nw-as .nw-op { margin-bottom: 8px; }
+.nw-as .nw-campo > span { color: var(--tx2); }
