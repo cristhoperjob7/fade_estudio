@@ -127,6 +127,14 @@ export default function Login() {
     return () => window.cancelAnimationFrame(id);
   }, [vista]);
 
+  // Si el autocompletar llena también la clave estando en el paso del correo, se pasa al paso de la clave ya llena.
+  useEffect(() => {
+    if (vista === "correo" && clave && !validarCorreo(correo.trim().toLowerCase())) {
+      setCorreo(correo.trim().toLowerCase());
+      setVista("clave");
+    }
+  }, [vista, clave, correo]);
+
   const enPausa = pausaHasta > ahora;
   const sinAcceso = !cargando && !!sesion && !perfil && !esAdmin && !enviando;
 
@@ -255,68 +263,65 @@ export default function Login() {
                 </p>
               )}
 
-              {vista === "correo" && (
-                <form onSubmit={continuar} noValidate>
-                  <div className="ig-campo">
-                    <label htmlFor="ig-correo">Correo</label>
-                    <input
-                      ref={correoRef}
-                      id="ig-correo"
-                      type="email"
-                      name="email"
-                      autoComplete="username"
-                      inputMode="email"
-                      autoCapitalize="none"
-                      spellCheck={false}
-                      value={correo}
-                      onChange={(e) => alCorreo(e.target.value)}
-                      onBlur={alSalirCorreo}
-                      aria-invalid={errorCorreo ? true : undefined}
-                      aria-describedby={errorCorreo ? "ig-correo-error" : undefined}
-                    />
-                    {errorCorreo && (
-                      <p id="ig-correo-error" className="ig-error">
-                        {errorCorreo}
-                      </p>
-                    )}
-                  </div>
-                  <button type="submit" className="ig-btn" disabled={!configurado}>
-                    Continuar
-                  </button>
-                </form>
-              )}
-
-              {vista === "clave" && (
-                <form onSubmit={(e) => void entrar(e)} noValidate>
-                  <fieldset className="ig-grupo" disabled={enPausa}>
+              {/* Un solo formulario con correo y clave: así el autocompletar de Google llena los dos de una vez. */}
+              <form onSubmit={(e) => (vista === "correo" ? continuar(e) : void entrar(e))} noValidate>
+                <fieldset className="ig-grupo" disabled={enPausa}>
+                  {vista === "correo" ? (
+                    <div className="ig-campo">
+                      <label htmlFor="ig-correo">Correo</label>
+                      <input
+                        ref={correoRef}
+                        id="ig-correo"
+                        type="email"
+                        name="email"
+                        autoComplete="username"
+                        inputMode="email"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        value={correo}
+                        onChange={(e) => alCorreo(e.target.value)}
+                        onBlur={alSalirCorreo}
+                        aria-invalid={errorCorreo ? true : undefined}
+                        aria-describedby={errorCorreo ? "ig-correo-error" : undefined}
+                      />
+                      {errorCorreo && (
+                        <p id="ig-correo-error" className="ig-error">
+                          {errorCorreo}
+                        </p>
+                      )}
+                    </div>
+                  ) : (
                     <div className="ig-fijo">
                       <input type="email" name="email" autoComplete="username" aria-label="Correo" readOnly value={correo} tabIndex={-1} />
                       <button type="button" className="ig-enlace" onClick={cambiarCorreo}>
                         Cambiar
                       </button>
                     </div>
-                    <div className="ig-campo">
-                      <label htmlFor="ig-clave">Clave</label>
-                      <div className="ig-clave">
-                        <input
-                          ref={claveRef}
-                          id="ig-clave"
-                          type={ver ? "text" : "password"}
-                          name="password"
-                          autoComplete="current-password"
-                          autoCapitalize="none"
-                          spellCheck={false}
-                          value={clave}
-                          onChange={(e) => {
-                            setClave(e.target.value);
-                            if (errorClave) setErrorClave("");
-                          }}
-                          onKeyDown={(e) => setMayus(e.getModifierState("CapsLock"))}
-                          onKeyUp={(e) => setMayus(e.getModifierState("CapsLock"))}
-                          onBlur={() => setMayus(false)}
-                          aria-invalid={errorClave ? true : undefined}
-                          aria-describedby={[errorClave && "ig-clave-error", mayus && "ig-mayus"].filter(Boolean).join(" ") || undefined}
-                        />
+                  )}
+                  <div className={vista === "clave" ? "ig-campo" : "ig-campo ig-oculto"} aria-hidden={vista === "correo" ? true : undefined}>
+                    <label htmlFor="ig-clave">Clave</label>
+                    <div className="ig-clave">
+                      <input
+                        ref={claveRef}
+                        id="ig-clave"
+                        type={ver && vista === "clave" ? "text" : "password"}
+                        name="password"
+                        autoComplete="current-password"
+                        autoCapitalize="none"
+                        spellCheck={false}
+                        tabIndex={vista === "correo" ? -1 : undefined}
+                        value={clave}
+                        onChange={(e) => {
+                          setClave(e.target.value);
+                          if (errorClave) setErrorClave("");
+                        }}
+                        onKeyDown={(e) => setMayus(e.getModifierState("CapsLock"))}
+                        onKeyUp={(e) => setMayus(e.getModifierState("CapsLock"))}
+                        onBlur={() => setMayus(false)}
+                        aria-invalid={errorClave ? true : undefined}
+                        aria-describedby={[errorClave && "ig-clave-error", mayus && "ig-mayus"].filter(Boolean).join(" ") || undefined}
+                      />
+                      {vista === "clave" && (
                         <button type="button" className="ig-ojo" aria-label={ver ? "Ocultar clave" : "Mostrar clave"} onClick={() => setVer((v) => !v)}>
                           {ver ? (
                             <svg viewBox="0 0 24 24" aria-hidden="true">
@@ -328,25 +333,31 @@ export default function Login() {
                             </svg>
                           )}
                         </button>
-                      </div>
-                      {mayus && (
-                        <p id="ig-mayus" className="ig-nota" role="status">
-                          Tienes las mayúsculas activadas.
-                        </p>
-                      )}
-                      {errorClave && (
-                        <p id="ig-clave-error" className="ig-error">
-                          {errorClave}
-                        </p>
                       )}
                     </div>
-                  </fieldset>
+                    {vista === "clave" && mayus && (
+                      <p id="ig-mayus" className="ig-nota" role="status">
+                        Tienes las mayúsculas activadas.
+                      </p>
+                    )}
+                    {vista === "clave" && errorClave && (
+                      <p id="ig-clave-error" className="ig-error">
+                        {errorClave}
+                      </p>
+                    )}
+                  </div>
+                </fieldset>
+                {vista === "correo" ? (
+                  <button type="submit" className="ig-btn" disabled={!configurado}>
+                    Continuar
+                  </button>
+                ) : (
                   <button type="submit" className="ig-btn" disabled={enviando || enPausa || !configurado} aria-busy={enviando || undefined}>
                     {enviando && <span className="ig-giro" aria-hidden="true" />}
                     {enPausa ? `Espera ${tiempo(pausaHasta - ahora)}` : enviando ? "Entrando…" : "Entrar"}
                   </button>
-                </form>
-              )}
+                )}
+              </form>
 
             </>
           )}

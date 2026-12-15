@@ -89,6 +89,17 @@ export async function desactivarPush(): Promise<void> {
 /** Pide a la función que mande un aviso de prueba a los celulares del dueño. */
 export async function probarPush(): Promise<number> {
   const { data, error } = await supabase.functions.invoke("notificar-push", { body: { prueba: true } });
-  if (error) throw new Error("No pudimos llamar a la función. ¿Ya la subiste a Supabase? (ver README)");
+  if (error) {
+    // Si la función respondió con un motivo (por ejemplo «cuenta no activa»), se muestra ese.
+    let motivo = "No pudimos llamar a la función. ¿Ya la subiste a Supabase? (ver README)";
+    try {
+      const r = (error as { context?: Response }).context;
+      const j = r ? ((await r.json()) as { error?: string }) : null;
+      if (j?.error) motivo = j.error;
+    } catch {
+      /* se deja el mensaje general */
+    }
+    throw new Error(motivo);
+  }
   return (data as { enviados?: number } | null)?.enviados ?? 0;
 }

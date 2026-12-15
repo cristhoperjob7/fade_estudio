@@ -29,6 +29,7 @@
 .ig-ojo { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ig-apagado); cursor: pointer; }
 .ig-ojo:hover { color: var(--ig-tx); }
 .ig-ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ig-oculto { position: absolute; width: 1px; height: 1px; overflow: hidden; opacity: 0; pointer-events: none; }
 .ig-error { margin: 0; color: var(--ig-error); font-size: 14px; line-height: 1.35; }
 .ig-nota { margin: 0; color: var(--ig-apagado); font-size: 14px; line-height: 1.35; }
 .ig-alerta { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--ig-error); border-radius: 10px; color: var(--ig-error); font-size: 15px; line-height: 1.4; }
@@ -47,6 +48,14 @@
 .ig-ayuda { margin: 24px 0 8px; color: var(--ig-apagado); font-size: 14px; line-height: 1.45; }
 .ig-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
 @media (prefers-reduced-motion: reduce) { .ig-giro { animation-duration: 1.6s; } }
+
+/* Tablet vertical: todo centrado y un poco más grande */
+@media (min-width: 600px) and (max-width: 899px) {
+  .ig-cuerpo { align-items: center; justify-content: center; gap: 36px; padding-bottom: 64px; }
+  .ig-frase { text-align: center; }
+  .ig-h1 { font-size: 64px; }
+  .ig-caja { max-width: 460px; }
+}
 
 /* Tablet y computador */
 @media (min-width: 900px) {

@@ -91,7 +91,9 @@ Deno.serve(async (req) => {
     const { data: u } = await admin.auth.getUser(jwt);
     if (!u?.user) return json({ error: "Sesión no válida" }, 401);
     const { data: perfil } = await admin.from("perfiles").select("rol,activo").eq("id", u.user.id).maybeSingle();
-    if (!perfil || !perfil.activo) return json({ error: "Tu cuenta no está activa" }, 403);
+    // El superadmin no tiene perfil de barbería: también puede probar sus avisos.
+    const { data: sa } = await admin.from("superadmins").select("usuario_id").eq("usuario_id", u.user.id).maybeSingle();
+    if (!sa && (!perfil || !perfil.activo)) return json({ error: "Tu cuenta no está activa" }, 403);
     usuarios = [u.user.id];
     aviso = { titulo: "Los avisos funcionan", cuerpo: "Así te van a llegar los avisos.", etiqueta: "prueba" };
   } else {
