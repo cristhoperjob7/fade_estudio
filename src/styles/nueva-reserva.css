@@ -44,7 +44,8 @@
 .nw-listo h3 { margin: 6px 0 0; font-size: 20px; }
 .nw-listo p { margin: 0; color: var(--tx3); }
 .nw-listo .nw-por { color: var(--acc-hover); margin-bottom: 10px; }
-@media (prefers-reduced-motion: reduce) { .nw-as .nw-op { margin-bottom: 8px; }
+@media (prefers-reduced-motion: reduce) { .nw-listo circle, .nw-listo path { animation: none; stroke-dashoffset: 0; } }
+.nw-as .nw-op { margin-bottom: 8px; }
 .nw-as .nw-campo > span { color: var(--tx2); }
 
 .as-cuerpo { -webkit-overflow-scrolling: touch; }
