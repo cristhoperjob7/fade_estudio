@@ -5,6 +5,7 @@ import { enlaceWhatsapp } from "../lib/whatsapp";
 import { clp } from "../lib/dinero";
 import { useAuth } from "../lib/auth";
 import Icon from "./Icon";
+import { centrarCampo, useBloquearFondo } from "../lib/bloquear";
 
 type Rol = "barbero" | "recepcion";
 type Paso = "rol" | "nombre" | "correo" | "comision" | "clave";
@@ -32,6 +33,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   const [creado, setCreado] = useState(false);
   const [copiado, setCopiado] = useState(false);
   const raiz = useRef<HTMLDivElement>(null);
+  useBloquearFondo();
   const foco = useRef<HTMLInputElement>(null);
   const pasos: Paso[] = rol === "recepcion" ? ["rol", "nombre", "correo", "clave"] : ["rol", "nombre", "correo", "comision", "clave"];
   const k = pasos[paso - 1];
@@ -121,7 +123,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   const mensaje = `Hola ${primero}, ya puedes entrar a ${barberia?.nombre ?? "la barbería"}.\nEntra en ${window.location.origin}\nCorreo: ${correo.trim().toLowerCase()}\nClave: ${clave}\nPuedes cambiarla después en «Mi cuenta».`;
 
   return (
-    <div className={`as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Agregar al equipo">
+    <div className={`as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Agregar al equipo" onFocusCapture={centrarCampo}>
       <div className="as-in">
         <header className="as-cab">
           <button type="button" className="as-ic" aria-label="Atrás" onClick={atras} style={{ visibility: paso > 1 && !creado ? "visible" : "hidden" }}>

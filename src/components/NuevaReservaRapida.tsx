@@ -10,6 +10,7 @@ import { diaSemana, fechaLarga, hm, hoyChile, sumarDias } from "../lib/fecha";
 import { clp } from "../lib/dinero";
 import { normalizarTelefono } from "../lib/whatsapp";
 import { coincide, Resaltar } from "../lib/buscar";
+import { centrarCampo, useBloquearFondo } from "../lib/bloquear";
 import { useToast } from "./Toast";
 import Icon from "./Icon";
 import CampoWhatsapp from "./CampoWhatsapp";
@@ -41,6 +42,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
   const [confirmada, setConfirmada] = useState(true);
   const [creada, setCreada] = useState<{ hora: number } | null>(null);
   const tira = useRef<HTMLDivElement>(null);
+  useBloquearFondo();
   const raiz = useRef<HTMLDivElement>(null);
   const [saliendo, setSaliendo] = useState(false);
   const salir = () => {
@@ -116,11 +118,12 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
 
   const guardar = async () => {
     if (nombre.trim().length < 2) return setError("Escribe el nombre del cliente.");
+    if (telefono.replace(/\D/g, "").length < 8) return setError("Escribe los 8 números del WhatsApp.");
     if (!servicio || hora === null) return setError("Faltan datos de la reserva.");
     setOcupado(true);
     setError("");
     try {
-      const r = await crearReserva({ slug, servicio, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono: telefono ? normalizarTelefono(telefono) : "" });
+      const r = await crearReserva({ slug, servicio, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono: normalizarTelefono(telefono) });
       // Una reserva hecha a mano queda confirmada al tiro: aparece en la agenda y no expira.
       const { error: errConf } = await supabase.rpc("confirmar_reserva_manual", { p_codigo: r.codigo });
       if (errConf) {
@@ -154,7 +157,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
 
   const titulos: Record<Paso, string> = { servicio: "¿Qué servicio quiere?", barbero: "¿Con quién?", cuando: "¿Cuándo?", cliente: "¿A nombre de quién?", listo: "Reserva creada" };
   return (
-    <div className={`as nw-as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Nueva reserva" style={{ "--x": "calc(100% - 90px)", "--y": "44px" } as CSSProperties}>
+    <div className={`as nw-as${saliendo ? " saliendo" : ""}`} ref={raiz} role="dialog" aria-modal="true" aria-label="Nueva reserva" onFocusCapture={centrarCampo} style={{ "--x": "calc(100% - 90px)", "--y": "44px" } as CSSProperties}>
       <div className="as-in">
         <header className="as-cab">
           <button type="button" className="as-ic" aria-label="Atrás" onClick={() => ir(pasos[n - 1])} style={{ visibility: paso !== "servicio" && paso !== "listo" ? "visible" : "hidden" }}>
@@ -288,7 +291,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
                 <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del cliente" autoComplete="off" autoFocus />
               </label>
               <div className="nw-campo">
-                <span>WhatsApp (opcional)</span>
+                <span>WhatsApp</span>
                 <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
               </div>
               <p className="nw-nota">Queda confirmada y aparece en la agenda.{s ? ` Valor: ${clp(s.precio)}, se cobra al atenderlo.` : ""}</p>
@@ -322,7 +325,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
                   {error}
                 </p>
               )}
-              <button type="submit" form="nw-form" className="as-sig" disabled={ocupado || nombre.trim().length < 2}>
+              <button type="submit" form="nw-form" className="as-sig" disabled={ocupado || nombre.trim().length < 2 || telefono.replace(/\D/g, "").length < 8}>
                 {ocupado ? "Reservando…" : "Reservar"}
               </button>
             </div>

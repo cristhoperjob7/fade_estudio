@@ -46,3 +46,7 @@
 .nw-listo .nw-por { color: var(--acc-hover); margin-bottom: 10px; }
 @media (prefers-reduced-motion: reduce) { .nw-as .nw-op { margin-bottom: 8px; }
 .nw-as .nw-campo > span { color: var(--tx2); }
+
+.as-cuerpo { -webkit-overflow-scrolling: touch; }
+.nw-as .as-cuerpo { padding-bottom: 30vh; }
+.as-pie { background: var(--bg); }
