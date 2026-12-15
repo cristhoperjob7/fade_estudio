@@ -253,7 +253,7 @@ export default function Reservas() {
                   <span className="rv-cuerpo">
                     <b>{c.cliente_nombre}</b>
                     <small>
-                      <span className="rv-quedan">Quedan {min} min</span> · {etiquetaDia(c.fecha)} · {c.servicio_nombre}
+                      <span className="rv-quedan">Quedan {min} min</span> · {etiquetaDia(c.fecha)} · {c.servicio_nombre} · {(Array.isArray(c.barbero) ? c.barbero[0]?.nombre : c.barbero?.nombre) ?? "—"}
                     </small>
                   </span>
                   <button

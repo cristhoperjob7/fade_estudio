@@ -114,3 +114,9 @@
 @keyframes in-onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
 @keyframes in-flecha { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(6px); } }
 @media (prefers-reduced-motion: reduce) { .in-aviso-n::after, .in-aviso-f { animation: none; } }
+
+/* Campo de WhatsApp (+56 9) dentro de los paneles: sin el recuadro negro del navegador */
+.pw-campo .pw-num { flex: 1; min-width: 0; border: 0; border-radius: 0; background: transparent; color: var(--tx); font: inherit; font-size: 17px; padding: 14px; outline: none; }
+.pw-campo .pw-num::placeholder { color: var(--tx3); }
+.pw-campo { background: var(--s1); border: 1px solid var(--line2); }
+.pw-campo:focus-within { border-color: var(--acc); }

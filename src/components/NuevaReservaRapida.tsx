@@ -38,6 +38,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
   const [telefono, setTelefono] = useState("");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
+  const [confirmada, setConfirmada] = useState(true);
   const [creada, setCreada] = useState<{ hora: number } | null>(null);
   const tira = useRef<HTMLDivElement>(null);
   const raiz = useRef<HTMLDivElement>(null);
@@ -119,7 +120,13 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
     setOcupado(true);
     setError("");
     try {
-      await crearReserva({ slug, servicio, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono: telefono ? normalizarTelefono(telefono) : "" });
+      const r = await crearReserva({ slug, servicio, barbero, fecha, inicio: hora, nombre: nombre.trim(), telefono: telefono ? normalizarTelefono(telefono) : "" });
+      // Una reserva hecha a mano queda confirmada al tiro: aparece en la agenda y no expira.
+      const { error: errConf } = await supabase.rpc("confirmar_reserva_manual", { p_codigo: r.codigo });
+      if (errConf) {
+        setConfirmada(false);
+        avisar("La reserva se guardó, pero quedó sin confirmar. Falta ejecutar paso50 en Supabase.", "error");
+      }
       void refrescar("citas");
       setCreada({ hora });
       setAtras(false);
@@ -133,9 +140,9 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
   };
 
   const chips: { p: Paso; t: string }[] = [];
-  if (paso !== "servicio" && s) chips.push({ p: "servicio", t: s.nombre });
-  if (paso !== "servicio" && paso !== "barbero" && barberos.length > 1) chips.push({ p: "barbero", t: nb.split(" ")[0] });
-  if ((paso === "cliente" || paso === "listo") && hora !== null) chips.push({ p: "cuando", t: `${fecha === hoy ? "Hoy" : `${DIA3[diaSemana(fecha)]} ${Number(fecha.slice(8))}`} · ${hm(hora)}` });
+  if (paso !== "servicio" && paso !== "listo" && s) chips.push({ p: "servicio", t: s.nombre });
+  if (paso !== "servicio" && paso !== "barbero" && paso !== "listo" && barberos.length > 1) chips.push({ p: "barbero", t: nb.split(" ")[0] });
+  if (paso === "cliente" && hora !== null) chips.push({ p: "cuando", t: `${fecha === hoy ? "Hoy" : `${DIA3[diaSemana(fecha)]} ${Number(fecha.slice(8))}`} · ${hm(hora)}` });
 
   const filtrar = <T extends { nombre: string }>(l: T[]) => (q.trim().length >= 2 ? l.filter((x) => coincide(q, x.nombre)) : l);
   const buscador = (ph: string) => (
@@ -284,7 +291,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
                 <span>WhatsApp (opcional)</span>
                 <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
               </div>
-              <p className="nw-nota">Queda por confirmar pago hasta que llegue su transferencia.{s ? ` Valor: ${clp(s.precio)}.` : ""}</p>
+              <p className="nw-nota">Queda confirmada y aparece en la agenda.{s ? ` Valor: ${clp(s.precio)}, se cobra al atenderlo.` : ""}</p>
             </form>
           )}
 
@@ -300,7 +307,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
                 <br />
                 {nb.split(" ")[0]} · {fecha === hoy ? "hoy" : fechaLarga(fecha)} a las {hm(creada.hora)}
               </p>
-              <p className="nw-por">Queda por confirmar pago</p>
+              <p className="nw-por">{confirmada ? "Confirmada · ya está en la agenda" : "Sin confirmar"}</p>
               <button type="button" className="as-sig" onClick={onCerrar}>
                 Cerrar
               </button>
