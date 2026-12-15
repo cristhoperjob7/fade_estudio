@@ -64,7 +64,7 @@ export default function Perfil() {
   }
 
   async function guardar(): Promise<boolean> {
-    const er = validarDatos(f);
+    const er = validarDatos(f, datos?.rol === "dueno");
     setErrores(er);
     if (Object.keys(er).length) {
       avisar("Revisa los campos marcados", "error");
@@ -112,7 +112,8 @@ export default function Perfil() {
           { etiqueta: "Apellidos", valor: datos.apellidos },
           { etiqueta: "Celular", valor: datos.telefono ? formatearTelefono(datos.telefono) : "" },
           { etiqueta: "Género", valor: datos.genero === "personalizado" && datos.genero_texto ? datos.genero_texto : GENEROS.find(([g]) => g === datos.genero)?.[1] ?? "" },
-          { etiqueta: "Región y comuna", valor: datos.comuna ? `${datos.comuna}, ${datos.region}` : "" },
+          { etiqueta: "Dónde vives", valor: datos.comuna ? `${datos.comuna}, ${datos.region}` : "" },
+          ...(datos.rol === "dueno" ? [{ etiqueta: "Tu dirección", valor: datos.direccion ?? "" }] : []),
           { etiqueta: "Correo", valor: datos.correo },
           ...(datos.rol === "barbero" && perfil ? [{ etiqueta: "Comisión", valor: `${perfil.comision_pct}%` }] : []),
         ]}
@@ -121,7 +122,7 @@ export default function Perfil() {
         guardando={guardando}
         textoEditar="Editar mis datos"
       >
-        <FormularioDatos v={f} onCambio={(n) => { setF(n); if (Object.keys(errores).length) setErrores(validarDatos(n)); }} errores={errores} correo={datos.correo} />
+        <FormularioDatos v={f} onCambio={(n) => { setF(n); if (Object.keys(errores).length) setErrores(validarDatos(n, datos.rol === "dueno")); }} errores={errores} correo={datos.correo} dueno={datos.rol === "dueno"} />
       </Ficha>
     </>
   );

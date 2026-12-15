@@ -8,7 +8,8 @@ import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
 import { claveAleatoria, llamarEquipo } from "../../lib/equipo";
-import { formatearTelefono } from "../../lib/whatsapp";
+import { formatearTelefono, normalizarTelefono } from "../../lib/whatsapp";
+import CampoWhatsapp from "../../components/CampoWhatsapp";
 import type { Perfil } from "../../lib/types";
 import { ROL_LABEL } from "../../lib/types";
 import { useToast } from "../../components/Toast";
@@ -175,7 +176,7 @@ export default function Equipo() {
   );
 }
 
-type Campo = "nombre" | "telefono" | "comision" | "clave";
+type Campo = "nombre" | "telefono" | "comision" | "clave" | "correo";
 type IconoNombre = ComponentProps<typeof Icon>["nombre"];
 
 function EditarPersona({
@@ -195,11 +196,12 @@ function EditarPersona({
   const esDueno = persona.rol === "dueno";
   const esRecepcion = persona.rol === "recepcion";
   const [nombre, setNombre] = useState(persona.nombre);
-  const [telefono, setTelefono] = useState(persona.telefono);
+  const [telefono, setTelefono] = useState(() => normalizarTelefono(persona.telefono).slice(3)); // los 8 números después del +56 9
   const [comision, setComision] = useState(String(persona.comision_pct));
   const [confirmar, setConfirmar] = useState(confirmarAlAbrir);
   const [activo, setActivo] = useState(persona.activo);
   const [clave, setClave] = useState("");
+  const [correoNuevo, setCorreoNuevo] = useState(persona.correo ?? "");
   const [error, setError] = useState("");
   const [ocupado, setOcupado] = useState(false);
   const [editando, setEditando] = useState<Campo | null>(null);
@@ -209,6 +211,7 @@ function EditarPersona({
     e.preventDefault();
     const pct = Number(comision);
     if (nombre.trim().length < 2) return setError("Escribe el nombre.");
+    if (telefono && telefono.length !== 8) return setError(`Al WhatsApp le faltan ${8 - telefono.length} números (son 8 después del +56 9).`);
     if (!Number.isFinite(pct) || pct < 0 || pct > 100) return setError("La comisión debe estar entre 0 y 100.");
     setOcupado(true);
     setError("");
@@ -216,7 +219,7 @@ function EditarPersona({
       .from("perfiles")
       .update({
         nombre: nombre.trim(),
-        telefono: telefono.trim(),
+        telefono: telefono ? `569${telefono}` : "",
         comision_pct: pct,
         atiende: !esRecepcion,
         activo,
@@ -239,6 +242,19 @@ function EditarPersona({
     if (motivo) return setError(motivo);
     avisar("Clave cambiada");
     setClave("");
+  };
+
+  const cambiarCorreo = async () => {
+    const c = correoNuevo.trim().toLowerCase();
+    if (!/^\S+@\S+\.\S+$/.test(c)) return setError("Escribe un correo válido.");
+    if (c === (persona.correo ?? "").toLowerCase()) return setError("Ese ya es su correo.");
+    setOcupado(true);
+    setError("");
+    const motivo = await llamarEquipo({ accion: "correo", usuario_id: persona.id, correo: c });
+    setOcupado(false);
+    if (motivo) return setError(motivo);
+    avisar("Correo cambiado. Desde ahora entra con el nuevo.");
+    onListo();
   };
 
   const eliminar = async () => {
@@ -306,8 +322,8 @@ function EditarPersona({
             "telefono",
             "whatsapp",
             "WhatsApp",
-            telefono ? formatearTelefono(telefono) : "",
-            <input autoFocus type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="WhatsApp" />,
+            telefono ? formatearTelefono(`569${telefono}`) : "",
+            <CampoWhatsapp autoFocus valor={telefono} onCambio={setTelefono} error={/WhatsApp/.test(error)} />,
           )}
           {!esRecepcion && fila("comision", "percent", "Comisión", `${comision || 0} %`, <input autoFocus type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="Comisión (%)" />)}
         </div>
@@ -328,6 +344,24 @@ function EditarPersona({
 
         {!esYo && (
           <div className="ep-grupo">
+            <div className={`ep-fila${editando === "correo" ? " abierta" : ""}`}>
+              <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === "correo" ? null : "correo")} aria-expanded={editando === "correo"}>
+                <span className="ep-ico">
+                  <Icon nombre="send" size={18} />
+                </span>
+                <b>Correo de entrada</b>
+                <span className="ep-val">{persona.correo || "Agregar"}</span>
+                <Icon nombre="chev" size={18} />
+              </button>
+              {editando === "correo" && (
+                <div className="ep-entrada ep-clave">
+                  <input type="email" inputMode="email" autoCapitalize="none" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} autoComplete="off" placeholder="correo@ejemplo.cl" aria-label="Correo nuevo" />
+                  <button type="button" className="btn btn-borde btn-chico" disabled={ocupado || !correoNuevo} onClick={cambiarCorreo}>
+                    Cambiar correo
+                  </button>
+                </div>
+              )}
+            </div>
             <div className={`ep-fila${editando === "clave" ? " abierta" : ""}`}>
               <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === "clave" ? null : "clave")} aria-expanded={editando === "clave"}>
                 <span className="ep-ico">

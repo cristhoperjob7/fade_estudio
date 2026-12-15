@@ -1,3 +1,4 @@
+import { BanderaChile } from "../components/CampoWhatsapp";
 import { GENEROS, validarGenero } from "../components/SelectorGenero";
 import type { ValorGenero } from "../components/SelectorGenero";
 import CasillaPrivacidad from "../components/CasillaPrivacidad";
@@ -345,7 +346,7 @@ export default function Contratar() {
       case "celular":
         return (
           <div className="rg-linea">
-            <i aria-hidden="true">+569</i>
+            <i aria-hidden="true"><BanderaChile /> +56 9</i>
             <input data-foco type="tel" inputMode="numeric" value={v.celular} onChange={(e) => poner("celular", soloOchoDigitos(e.target.value))} autoComplete="tel-national" placeholder="1234 5678" aria-label="Celular, 8 números después del +569" enterKeyHint="next" />
           </div>
         );

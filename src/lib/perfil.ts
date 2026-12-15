@@ -16,6 +16,8 @@ export type MiPerfil = {
   privacidad_version?: string | null;
   region?: string;
   comuna?: string;
+  /** Domicilio del dueño (calle y número). Solo lo ve él mismo. */
+  direccion?: string | null;
   /** Solo viene después de ejecutar paso29; si falta, no se bloquea a nadie. */
   completo?: boolean;
 };
@@ -46,15 +48,16 @@ export function avisarCambioPerfil() {
 
 /** Guarda los datos personales (la base vuelve a validar cada campo y deja constancia de la aceptación). */
 export async function guardarDatosCompletos(
-  d: { nombre: string; apellidos: string; celular: string; region: string; comuna: string; genero: string; trato: string; generoTexto: string; aceptaGenero: boolean },
+  d: { nombre: string; apellidos: string; celular: string; region: string; comuna: string; direccion: string; genero: string; trato: string; generoTexto: string; aceptaGenero: boolean },
   aceptaPrivacidad = false,
 ) {
-  const { error } = await supabase.rpc("guardar_mi_perfil_v2", {
+  const { error } = await supabase.rpc("guardar_mi_perfil_v3", {
     p_nombre: d.nombre,
     p_apellidos: d.apellidos,
     p_celular: d.celular,
     p_region: d.region,
     p_comuna: d.comuna,
+    p_direccion: d.direccion,
     p_genero: d.genero,
     p_trato: d.trato,
     p_genero_texto: d.generoTexto,

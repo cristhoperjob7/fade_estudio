@@ -5,6 +5,7 @@ import { enlaceWhatsapp } from "../lib/whatsapp";
 import { clp } from "../lib/dinero";
 import { useAuth } from "../lib/auth";
 import Icon from "./Icon";
+import CampoWhatsapp from "./CampoWhatsapp";
 import { centrarCampo, useBloquearFondo } from "../lib/bloquear";
 
 type Rol = "barbero" | "recepcion";
@@ -83,6 +84,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
   const validar = (): string => {
     if (k === "nombre" && nombre.trim().length < 2) return "Escribe el nombre.";
     if (k === "correo" && !/^\S+@\S+\.\S+$/.test(correo.trim())) return "Escribe un correo válido.";
+    if (k === "correo" && telefono && telefono.length !== 8) return `Al WhatsApp le faltan ${8 - telefono.length} números (son 8 después del +56 9).`;
     if (k === "comision" && !(Number.isFinite(pct) && comision !== "" && pct >= 0 && pct <= 100)) return "La comisión debe estar entre 0 y 100.";
     if (k === "clave" && clave.length < 8) return "La clave debe tener al menos 8 caracteres.";
     return "";
@@ -90,7 +92,7 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
 
   const crear = async () => {
     setOcupado(true);
-    const motivo = await llamarEquipo({ accion: "crear", rol, nombre: nombre.trim(), correo: correo.trim(), telefono, clave, comision_pct: pct });
+    const motivo = await llamarEquipo({ accion: "crear", rol, nombre: nombre.trim(), correo: correo.trim(), telefono: telefono ? `569${telefono}` : "", clave, comision_pct: pct });
     setOcupado(false);
     if (motivo) return setError(motivo);
     setCreado(true);
@@ -212,11 +214,11 @@ export default function AsistenteBarbero({ onCerrar, onListo }: { onCerrar: () =
                   <>
                     <div className="as-eti">Acceso</div>
                     <h1 className="as-tit">¿Con qué correo entra?</h1>
-                    <input ref={foco} className="as-input" type="email" inputMode="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="off" autoCapitalize="none" placeholder="correo@ejemplo.cl" aria-label="Correo" enterKeyHint="next" />
+                    <input ref={foco} className="as-input" type="email" inputMode="email" value={correo} onChange={(e) => setCorreo(e.target.value)} autoComplete="off" autoCapitalize="none" placeholder="correo@ejemplo.cl" aria-label="Correo" enterKeyHint="next" aria-invalid={/correo/i.test(error) ? true : undefined} />
                     <label className="as-mini" htmlFor="as-tel">
                       WhatsApp (opcional)
                     </label>
-                    <input id="as-tel" className="as-input chico" type="tel" inputMode="tel" value={telefono} onChange={(e) => setTelefono(e.target.value)} placeholder="9 1234 5678" enterKeyHint="next" />
+                    <CampoWhatsapp id="as-tel" valor={telefono} onCambio={setTelefono} error={/WhatsApp/.test(error)} />
                   </>
                 )}
                 {k === "comision" && (

@@ -120,3 +120,6 @@
 .pw-campo .pw-num::placeholder { color: var(--tx3); }
 .pw-campo { background: var(--s1); border: 1px solid var(--line2); }
 .pw-campo:focus-within { border-color: var(--acc); }
+
+.pw-campo.pw-mal { border-color: var(--err); }
+.pw-campo.pw-mal:focus-within { border-color: var(--err); }

@@ -1,5 +1,5 @@
 // Edge Function: equipo
-// Crea cuentas de barberos y cambia claves. Solo la puede usar el dueño (con su sesión).
+// Crea cuentas de barberos y cambia claves y correos. Solo la puede usar el dueño (con su sesión).
 // Hace falta porque crear usuarios requiere la clave secreta de Supabase, que nunca va en la app.
 // Subir con:  npx supabase functions deploy equipo
 import { createClient } from "npm:@supabase/supabase-js@2";
@@ -82,6 +82,24 @@ Deno.serve(async (req) => {
     if (!p) return json({ error: "No encontramos a esa persona" }, 404);
     const { error } = await admin.auth.admin.updateUserById(id, { password: clave });
     if (error) return json({ error: "No se pudo cambiar la clave" }, 500);
+    return json({ ok: true });
+  }
+
+  // 3b) Cambiar el correo de entrada de un barbero o recepcionista (nunca el del dueño).
+  if (b.accion === "correo") {
+    const id = texto(b.usuario_id);
+    const correo = texto(b.correo).toLowerCase();
+    if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(correo)) return json({ error: "El correo no es válido" }, 400);
+    // Solo gente de SU barbería y que no sea el dueño.
+    const { data: p } = await admin.from("perfiles").select("id,rol").eq("id", id).eq("barberia_id", yo.barberia_id).maybeSingle();
+    if (!p) return json({ error: "No encontramos a esa persona" }, 404);
+    if (p.rol === "dueno") return json({ error: "El correo del dueño se cambia desde su propia cuenta" }, 403);
+    const { error } = await admin.auth.admin.updateUserById(id, { email: correo, email_confirm: true });
+    if (error) {
+      const ya = /already|registered|exists|duplicate/i.test(error.message ?? "");
+      return json({ error: ya ? "Ese correo ya tiene una cuenta" : "No se pudo cambiar el correo" }, 400);
+    }
+    await admin.from("perfiles").update({ correo }).eq("id", id);
     return json({ ok: true });
   }
 

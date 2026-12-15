@@ -1,5 +1,5 @@
 /** Bandera de Chile (SVG, para que se vea igual en todos los celulares y computadores). */
-function BanderaChile() {
+export function BanderaChile() {
   return (
     <svg className="pw-bandera" viewBox="0 0 30 20" width="24" height="16" aria-hidden="true" focusable="false">
       <rect width="30" height="10" fill="#ffffff" />
@@ -22,16 +22,18 @@ export function soloOchoDigitos(texto: string): string {
  * Campo de WhatsApp chileno: la bandera y el «+56 9» van fijos; la persona solo escribe los 8 números.
  * `valor` son esos 8 dígitos (sirven directo para guardar: «normalizarTelefono» les agrega el 56 9).
  */
-export default function CampoWhatsapp({ valor, onCambio, id }: { valor: string; onCambio: (digitos: string) => void; id?: string }) {
+export default function CampoWhatsapp({ valor, onCambio, id, error = false, autoFocus = false }: { valor: string; onCambio: (digitos: string) => void; id?: string; error?: boolean; autoFocus?: boolean }) {
   const visible = valor.length > 4 ? `${valor.slice(0, 4)} ${valor.slice(4)}` : valor;
   return (
-    <span className="pw-campo">
+    <span className={`pw-campo${error ? " pw-mal" : ""}`}>
       <span className="pw-prefijo">
         <BanderaChile />
         <b>+56 9</b>
       </span>
       <input
         id={id}
+        autoFocus={autoFocus}
+        aria-invalid={error || undefined}
         className="pw-num"
         value={visible}
         onChange={(e) => onCambio(soloOchoDigitos(e.target.value))}

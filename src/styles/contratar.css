@@ -62,7 +62,8 @@
 .rg-pie { margin: 0; text-align: center; color: #9298a8; font-size: 13px; }
 .rg-linea { display: flex; align-items: center; gap: 10px; border-bottom: 2px solid #333a4b; transition: border-color .2s; }
 .rg-linea:focus-within { border-color: #2563eb; }
-.rg-linea i { font-style: normal; color: #9298a8; font-size: 22px; }
+.rg-linea i { display: inline-flex; align-items: center; gap: 8px; font-style: normal; color: #9298a8; font-size: 22px; }
+.rg-linea i svg { width: 28px; height: 19px; border-radius: 2px; }
 .fs-landing.rg .rg-linea input { flex: 1; min-width: 0; width: 100%; min-height: 52px; margin: 0; padding: 8px 0; border: 0; border-radius: 0; outline: 0; background: none; color: #fff; font: inherit; font-size: 22px; }
 .rg-ops { display: grid; gap: 8px; }
 .rg-op { text-align: left; min-height: 50px; padding: 12px 14px; border: 1px solid #333a4b; border-radius: 12px; background: none; color: #f2f3f7; font: inherit; font-size: 16px; cursor: pointer; }

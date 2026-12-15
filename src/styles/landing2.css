@@ -32,9 +32,9 @@
 .la-btn-wsp:hover { background: #0b6a35; }
 
 /* ---------- 1. portada ---------- */
-.la-hero { position: relative; min-height: min(88svh, 860px); display: grid; align-items: end; padding: 0 var(--pad) clamp(36px, 7vw, 80px); overflow: hidden; }
-.la-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; }
-.la-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #0a0b0f44 0%, #0a0b0f11 28%, #0a0b0fcc 66%, var(--bg) 100%); }
+.la-hero { position: relative; min-height: min(88svh, 860px); display: grid; align-items: end; padding: 0 var(--pad) clamp(36px, 7vw, 80px); overflow: hidden; background: var(--bg); }
+.la-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; object-position: 50% 38%; -webkit-mask-image: linear-gradient(180deg, #000 0%, #000 30%, rgba(0,0,0,0.972) 35.5%, rgba(0,0,0,0.896) 41%, rgba(0,0,0,0.784) 46.5%, rgba(0,0,0,0.648) 52%, rgba(0,0,0,0.500) 57.5%, rgba(0,0,0,0.352) 63%, rgba(0,0,0,0.216) 68.5%, rgba(0,0,0,0.104) 74%, rgba(0,0,0,0.028) 79.5%, rgba(0,0,0,0.000) 85%); mask-image: linear-gradient(180deg, #000 0%, #000 30%, rgba(0,0,0,0.972) 35.5%, rgba(0,0,0,0.896) 41%, rgba(0,0,0,0.784) 46.5%, rgba(0,0,0,0.648) 52%, rgba(0,0,0,0.500) 57.5%, rgba(0,0,0,0.352) 63%, rgba(0,0,0,0.216) 68.5%, rgba(0,0,0,0.104) 74%, rgba(0,0,0,0.028) 79.5%, rgba(0,0,0,0.000) 85%); }
+.la-hero::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, #0f0e0c44 0%, #0f0e0c11 22%, #0f0e0c66 45%, #0f0e0ccc 72%, #0f0e0cf2 90%, var(--bg) 100%); }
 .la-hero-in { position: relative; z-index: 1; max-width: 900px; }
 .la-kick { font-size: clamp(19px, 2.2vw, 24px); color: #e8e3d6; }
 .la-h1 { font: 700 clamp(38px, 7.4vw, 76px)/1.06 var(--font-base); letter-spacing: -.02em; text-wrap: balance; margin: 10px 0 18px; }
@@ -44,7 +44,7 @@
 @media (min-width: 900px) {
   .la-hero { align-items: center; }
   .la-hero > img { object-position: 50% 42%; }
-  .la-hero::after { background: linear-gradient(90deg, #0a0b0fee 0%, #0a0b0fb0 40%, #0a0b0f22 75%), linear-gradient(180deg, transparent 70%, var(--bg) 100%); }
+  .la-hero::after { background: linear-gradient(180deg, transparent 25%, #0f0e0c07 31.3%, #0f0e0c1b 37.6%, #0f0e0c37 43.9%, #0f0e0c5a 50.2%, #0f0e0c80 56.5%, #0f0e0ca5 62.8%, #0f0e0cc8 69.1%, #0f0e0ce4 75.4%, #0f0e0cf8 81.7%, #0f0e0cff 88%), linear-gradient(90deg, #0a0b0fee 0%, #0a0b0fb0 40%, #0a0b0f22 75%); }
 }
 
 /* ---------- secciones ---------- */

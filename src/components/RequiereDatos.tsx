@@ -25,10 +25,11 @@ function Puerta() {
   const [acepta, setAcepta] = useState(false);
   const [errorAcepta, setErrorAcepta] = useState("");
   const [guardando, setGuardando] = useState(false);
+  const esDueno = datos?.rol === "dueno";
 
   async function enviar(e: FormEvent) {
     e.preventDefault();
-    const er = validarDatos(v);
+    const er = validarDatos(v, esDueno);
     setErrores(er);
     setErrorAcepta(acepta ? "" : "Marca que leíste la Política de Privacidad.");
     if (Object.keys(er).length || !acepta) {
@@ -50,9 +51,9 @@ function Puerta() {
     <div className="dp-puerta">
       <form className="dp-puerta-in" onSubmit={enviar} noValidate>
         <FadeMark size={44} />
-        <h1>{datos?.completo ? "Revisa tus datos" : "Completa tus datos para continuar"}</h1>
-        <p>{datos?.completo ? "Actualizamos la Política de Privacidad. Confirma que la leíste para seguir." : "Antes de seguir necesitamos que completes tu información. Es solo esta vez."}</p>
-        <FormularioDatos v={v} onCambio={(n) => { setV(n); if (Object.keys(errores).length) setErrores(validarDatos(n)); }} errores={errores} correo={datos?.correo ?? ""} />
+        <h1>{datos?.completo ? "Revisa tus datos personales" : "Completa tus datos personales"}</h1>
+        <p>{datos?.completo ? "Estos son tus datos como persona, no los de la barbería. Actualizamos la Política de Privacidad: confirma que están al día y que la leíste para seguir." : "Estos son tus datos como persona (tu nombre, tu celular y dónde vives), no los de la barbería. Los de la barbería se editan después en Ajustes. Es solo esta vez."}</p>
+        <FormularioDatos v={v} onCambio={(n) => { setV(n); if (Object.keys(errores).length) setErrores(validarDatos(n, esDueno)); }} errores={errores} correo={datos?.correo ?? ""} dueno={esDueno} />
         <CasillaPrivacidad marcada={acepta} onCambio={(x) => { setAcepta(x); setErrorAcepta(""); }} error={errorAcepta} />
         <div className="acciones">
           <button type="submit" className="btn btn-primario" disabled={guardando || !acepta}>{guardando ? "Guardando…" : "Guardar y continuar"}</button>

@@ -16,6 +16,7 @@ import UbicacionBarberia from "../../components/UbicacionBarberia";
 import { useAuth } from "../../lib/auth";
 import { aMinutos, hm } from "../../lib/fecha";
 import { formatearTelefono, normalizarTelefono } from "../../lib/whatsapp";
+import CampoWhatsapp from "../../components/CampoWhatsapp";
 import type { Ajustes as TAjustes, DatosTransferencia } from "../../lib/types";
 import type { SeccionTu } from "../../lib/tu";
 
@@ -42,7 +43,7 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
   const tr = borradorTr ?? t;
   const [hor, setHor] = useState({ apertura: "10:00", cierre: "20:00", paso: 30, dias: 15, hold: 20, tol: 15 });
 
-  const borradorBarberia = (aj: TAjustes) => setBar({ nombre: aj.nombre, direccion: aj.direccion, whatsapp: aj.whatsapp ? formatearTelefono(aj.whatsapp) : "" });
+  const borradorBarberia = (aj: TAjustes) => setBar({ nombre: aj.nombre, direccion: aj.direccion, whatsapp: aj.whatsapp ? normalizarTelefono(aj.whatsapp).slice(3) : "" });
   const borradorHorario = (aj: TAjustes) =>
     setHor({ apertura: hm(aj.hora_apertura), cierre: hm(aj.hora_cierre), paso: aj.paso_min, dias: aj.dias_agenda, hold: aj.hold_min, tol: aj.tolerancia_min });
 
@@ -96,9 +97,9 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
   };
 
   const guardarBarberia = async () => {
-    const tel = bar.whatsapp.trim() ? normalizarTelefono(bar.whatsapp) : "";
-    if (bar.whatsapp.trim() && !tel) {
-      avisar("El WhatsApp debe ser un celular chileno de 9 dígitos. Ej: +56 9 1234 5678", "error");
+    const tel = bar.whatsapp.length === 8 ? `569${bar.whatsapp}` : "";
+    if (bar.whatsapp && !tel) {
+      avisar(`Al WhatsApp le faltan ${8 - bar.whatsapp.length} números (son 8 después del +56 9).`, "error");
       return false;
     }
     if (!bar.nombre.trim()) {
@@ -199,7 +200,7 @@ export default function Ajustes({ seccion }: { seccion: SeccionAjustes }) {
             <input value={bar.direccion} onChange={(e) => setBar({ ...bar, direccion: e.target.value })} maxLength={120} />
           </Campo>
           <Campo etiqueta="WhatsApp del dueño" ayuda="Aquí te escriben los clientes cuando envían su comprobante.">
-            <input inputMode="tel" placeholder="+56 9 1234 5678" value={bar.whatsapp} onChange={(e) => setBar({ ...bar, whatsapp: e.target.value })} />
+            <CampoWhatsapp valor={bar.whatsapp} onCambio={(w) => setBar({ ...bar, whatsapp: w })} />
           </Campo>
         </Ficha>
         <UbicacionBarberia />
