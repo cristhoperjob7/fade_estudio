@@ -10,6 +10,7 @@ import { useAuth } from "../../lib/auth";
 import { useMiPerfil } from "../../lib/perfil";
 import { useColoresBarberos } from "../../lib/colores";
 import Icon from "../../components/Icon";
+import Devoluciones from "../../components/Devoluciones";
 
 type Resumen = {
   ventas: number;
@@ -84,6 +85,8 @@ export default function Inicio() {
           {error}
         </p>
       )}
+
+      <Devoluciones />
 
       {porRevisar.length > 0 && (
         <Link to="/panel/reservas" className="in-aviso" aria-label={`${porRevisar.length} comprobantes por revisar. Toca para revisarlos`}>

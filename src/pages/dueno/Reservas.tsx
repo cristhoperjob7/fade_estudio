@@ -13,6 +13,7 @@ import { useToast } from "../../components/Toast";
 import Hoja from "../../components/Hoja";
 import Icon from "../../components/Icon";
 import Buscador from "../../components/Buscador";
+import Devoluciones from "../../components/Devoluciones";
 import FilaDeslizable from "../../components/FilaDeslizable";
 import NuevaReservaRapida from "../../components/NuevaReservaRapida";
 import { Resaltar, coincide } from "../../lib/buscar";
@@ -131,6 +132,7 @@ export default function Reservas() {
       </div>
       <p className="suave">Busca por nombre, teléfono, código o servicio.</p>
 
+      <Devoluciones historial />
       <Buscador
         valor={q}
         onCambio={setQ}

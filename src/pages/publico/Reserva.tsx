@@ -377,6 +377,7 @@ function Resultado({ e, token, onCambio }: { e: EstadoReserva; token: string; on
             {seguro ? (
               <div className="pb-vacio">
                 <p className="pb-p">¿Cancelar tu hora? Quedará libre para otra persona.</p>
+                <p className="pb-p pb-peq">Si ya pagaste, la barbería te devolverá tu dinero en hasta 48 horas hábiles. Te escribirá por WhatsApp para pedirte los datos de tu cuenta.</p>
                 <div style={{ display: "flex", gap: 10, flexWrap: "wrap" }}>
                   <button type="button" className="pb-btn pb-btn-borde" disabled={trabajando} onClick={() => void correr(() => cancelarCitaCliente(e.codigo, token))}>
                     Sí, cancelar
@@ -393,7 +394,7 @@ function Resultado({ e, token, onCambio }: { e: EstadoReserva; token: string; on
             )}
             {aviso && <p className="pb-p pb-peq" role="alert">{aviso}</p>}
             <p className="pb-p pb-peq">
-              Si llegas con más de {e.tolerancia_min} minutos de atraso, la hora se libera. Si pagaste y cancelas, coordina el reembolso por WhatsApp con la barbería.
+              Si llegas con más de {e.tolerancia_min} minutos de atraso, la hora se libera. Si cancelas con menos de 3 horas de anticipación, avisa por WhatsApp a la barbería.
             </p>
           </>
         )}

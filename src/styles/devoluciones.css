@@ -1,11 +1,22 @@
-.dv { border: 1px solid #e0705a88; background: #e0705a14; border-radius: 16px; padding: 14px; margin: 0 0 14px; }
-.dv h2 { margin: 0 0 8px; font-size: 15px; color: #ffb3a3; }
+.dv { border: 1px solid var(--err); background: var(--err-bg); border-radius: 16px; padding: 14px; margin: 0 0 14px; }
+.dv.vacia { border-color: var(--line); background: var(--s1); padding: 4px 14px; }
+.dv h2 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0 0 8px; font-size: 15px; color: var(--err); }
+.dv-n { display: grid; place-items: center; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 9px; background: var(--err); color: var(--bg); font-weight: 700; position: relative; }
+.dv-n::after { content: ""; position: absolute; inset: 0; border-radius: 9px; border: 2px solid var(--err); animation: dv-onda 1.8s var(--curva) infinite; }
+.dv-atraso { font-style: normal; font-size: 12px; padding: 2px 8px; border-radius: 99px; background: var(--err); color: var(--bg); }
+.dv.atrasada { animation: dv-late 2s ease-in-out infinite; }
+@keyframes dv-onda { 0% { transform: scale(1); opacity: .9; } 100% { transform: scale(1.7); opacity: 0; } }
+@keyframes dv-late { 0%, 100% { box-shadow: 0 0 0 0 rgba(232, 149, 127, .45); } 50% { box-shadow: 0 0 0 8px rgba(232, 149, 127, 0); } }
+@media (prefers-reduced-motion: reduce) { .dv-n::after, .dv.atrasada { animation: none; } }
 .dv ul { list-style: none; margin: 0; padding: 0; }
-.dv li + li { border-top: 1px solid #e0705a40; margin-top: 12px; padding-top: 12px; }
+.dv li + li { border-top: 1px solid var(--line2); margin-top: 12px; padding-top: 12px; }
 .dv-fila { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
 .dv-fila b { min-width: 0; overflow-wrap: anywhere; }
 .dv-monto { font-size: 20px; font-weight: 800; white-space: nowrap; }
-.dv p { margin: 2px 0 10px; font-size: 13px; color: #9096a6; }
+.dv p { margin: 2px 0 10px; font-size: 13px; color: var(--tx3); }
+.dv-hace.mal { color: var(--err); font-weight: 600; }
 .dv-botones { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
 .dv-botones .btn { justify-content: center; text-align: center; }
 .dv-mas { width: 100%; margin-top: 8px; }
+.dv-hechas { margin-top: 8px !important; }
+.dv-hechas li:first-child { border-top: 1px solid var(--line2); padding-top: 12px; }
