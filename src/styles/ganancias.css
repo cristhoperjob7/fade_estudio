@@ -24,3 +24,11 @@
 .rs-basico { background: var(--line2); }
 .rs-pro { background: #8a6a33; }
 .rs-vip { background: var(--acc); }
+
+.gn-pago { margin: 14px 0 4px; padding: 14px 16px; border: 1px solid var(--line2); border-radius: 14px; background: var(--s2); }
+.gn-pago p { margin: 0; font-size: 16px; }
+.gn-pago > small { color: var(--tx3); font-size: 13px; }
+.gn-pago ul { list-style: none; margin: 10px 0 0; padding: 8px 0 0; border-top: 1px solid var(--line); display: grid; gap: 6px; }
+.gn-pago li { display: flex; align-items: baseline; gap: 10px; font-size: 14px; }
+.gn-pago li span { flex: 1; }
+.gn-pago li small { color: var(--tx3); }

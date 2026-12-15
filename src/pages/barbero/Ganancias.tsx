@@ -5,6 +5,7 @@ import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
 import { clp } from "../../lib/dinero";
 import { hm, hoyChile } from "../../lib/fecha";
+import { fechaPagoTexto, qMisPagos, rangoTexto } from "../../lib/reportes";
 import "../../styles/ganancias.css";
 
 type Corte = { id: string; fecha: string; inicio_min: number; servicio_nombre: string; precio: number; cliente_nombre: string };
@@ -31,6 +32,7 @@ export default function Ganancias() {
           .order("inicio_min", { ascending: false }),
       )) ?? [],
   });
+  const mis = useQuery({ ...qMisPagos, enabled: Boolean(perfil) });
   const cortes = consulta.data ?? null;
   const gana = (precio: number) => Math.round((precio * pct) / 100);
   const deHoy = (cortes ?? []).filter((c) => c.fecha === hoy);
@@ -60,6 +62,28 @@ export default function Ganancias() {
           <span>{cortes ? `${cortes.length} ${cortes.length === 1 ? "corte" : "cortes"}` : " "}</span>
         </div>
       </div>
+
+      {mis.data && (
+        <section className="gn-pago" aria-label="Tu próximo pago">
+          <p>
+            Te pagan el <b>{fechaPagoTexto(mis.data.paga_el)}</b>: llevas <b className="num">{clp(mis.data.llevas)}</b>
+          </p>
+          <small>
+            {mis.data.cortes} {mis.data.cortes === 1 ? "corte" : "cortes"} · {rangoTexto(mis.data.inicio, mis.data.fin)}
+          </small>
+          {mis.data.pagos.length > 0 && (
+            <ul>
+              {mis.data.pagos.map((x) => (
+                <li key={x.id}>
+                  <span>{rangoTexto(x.inicio, x.fin)}</span>
+                  <small>{x.medio === "efectivo" ? "Efectivo" : "Transferencia"}</small>
+                  <b className="num">{clp(x.monto)}</b>
+                </li>
+              ))}
+            </ul>
+          )}
+        </section>
+      )}
 
       <h2 className="seccion">Últimos cortes</h2>
       {!cortes && !consulta.isError ? (
