@@ -55,7 +55,7 @@
 /* Tablet y computador: una sola pantalla con tres columnas */
 .nw-pc { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; padding: 24px; background: rgba(5, 6, 9, .72); animation: nw-fondo 200ms var(--curva) both; }
 .nw-pc.saliendo { animation: nw-fondo-sale 180ms var(--curva) forwards; }
-.nw-pc-caja { width: min(1080px, 100%); height: min(720px, 100%); display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 20px; background: var(--bg); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); overflow: hidden; animation: nw-caja 260ms var(--curva) both; }
+.nw-pc-caja { width: min(1080px, 100%); height: min(860px, 100%); display: flex; flex-direction: column; border: 1px solid var(--line2); border-radius: 20px; background: var(--bg); box-shadow: 0 24px 70px rgba(0, 0, 0, .55); overflow: hidden; animation: nw-caja 260ms var(--curva) both; }
 .nw-pc.saliendo .nw-pc-caja { animation: nw-caja-sale 180ms var(--curva) forwards; }
 @keyframes nw-fondo { from { opacity: 0; } }
 @keyframes nw-fondo-sale { to { opacity: 0; } }
@@ -77,9 +77,9 @@
 .nw-col .nw-horas { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 .nw-col .nw-horas button { animation: none; padding: 10px 0; }
 .nw-col .nw-dias { flex: none; }
-.nw-pc-pie { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; align-items: end; gap: 14px; padding: 14px 24px 18px; border-top: 1px solid var(--line); background: var(--s1); }
+.nw-pc-pie { display: grid; grid-template-columns: 1.3fr 1fr 1fr auto; align-items: start; gap: 14px; padding: 14px 24px 18px; border-top: 1px solid var(--line); background: var(--s1); }
 .nw-pc-res { grid-column: 1 / -1; margin: 0; color: var(--acc-hover); font-size: 14px; min-height: 20px; }
-.nw-pc-pie .as-sig { margin: 0; min-width: 160px; height: 48px; }
+.nw-pc-pie .as-sig { margin: 0; align-self: end; min-width: 160px; height: 48px; }
 .nw-pc-err { grid-column: 1 / -1; margin: 0; }
 .nw-pc-listo { flex: 1; display: grid; place-items: center; }
 @media (max-width: 900px) {
