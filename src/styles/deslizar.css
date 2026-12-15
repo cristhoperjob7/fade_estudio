@@ -23,6 +23,10 @@
 .pl-seg[data-dz] > button.on { background: transparent; }
 .pl-opciones[data-dz]::before { background: rgba(37, 99, 235, .25); border-color: var(--blue); border-radius: 999px; }
 .pl-opciones[data-dz] > button.on { background: transparent; border-color: transparent; }
+.rq-seg[data-dz]::before { background: var(--s3); border-color: var(--line2); border-radius: 10px; }
+.rq-seg[data-dz] > button[aria-pressed="true"] { background: transparent; }
+.rq-tabs[data-dz]::before { background: var(--acc-bg); border-color: var(--acc); border-radius: 12px; }
+.rq-tabs[data-dz] > button[aria-selected="true"] { background: transparent; }
 .pl-menu[data-dz]::before { border-width: 0 0 2px; border-bottom-color: var(--blue); }
 .pl-menu[data-dz] > button.on { border-color: transparent; background: transparent; }
 @media (min-width: 700px) {

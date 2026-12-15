@@ -16,6 +16,19 @@ import Icon from "./Icon";
 import CampoWhatsapp from "./CampoWhatsapp";
 import "../styles/nueva-reserva.css";
 
+/** true en tablet y computador: ahí la reserva se muestra en una sola pantalla de tres columnas. */
+function useAncha() {
+  const q = "(min-width: 700px) and (min-height: 520px)";
+  const [v, setV] = useState(() => window.matchMedia(q).matches);
+  useEffect(() => {
+    const m = window.matchMedia(q);
+    const f = () => setV(m.matches);
+    m.addEventListener("change", f);
+    return () => m.removeEventListener("change", f);
+  }, []);
+  return v;
+}
+
 type Paso = "servicio" | "barbero" | "cuando" | "cliente" | "listo";
 const DIA3 = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 
@@ -43,6 +56,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
   const [creada, setCreada] = useState<{ hora: number } | null>(null);
   const tira = useRef<HTMLDivElement>(null);
   useBloquearFondo();
+  const ancha = useAncha();
   const raiz = useRef<HTMLDivElement>(null);
   const [saliendo, setSaliendo] = useState(false);
   const salir = () => {
@@ -81,7 +95,7 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
   const barberos = useQuery({ queryKey: ["publico", slug, "barberos"], enabled: Boolean(slug), queryFn: () => cargarBarberos(slug) }).data ?? [];
   const horas = useQuery({
     queryKey: ["publico", slug, "horas", fecha, servicio, barbero],
-    enabled: Boolean(slug && servicio && paso === "cuando"),
+    enabled: Boolean(slug && servicio && (paso === "cuando" || ancha)),
     queryFn: () => cargarHoras(slug, fecha, servicio, barbero),
   });
   const s = servicios.find((x) => x.id === servicio);
@@ -154,6 +168,162 @@ export default function NuevaReservaRapida({ onCerrar }: { onCerrar: () => void 
       <input value={q} onChange={(e) => setQ(e.target.value)} placeholder={ph} autoComplete="off" enterKeyHint="search" />
     </label>
   );
+
+  const hayBarberos = barberos.length > 1;
+  const guardable = !ocupado && nombre.trim().length >= 2 && telefono.replace(/\D/g, "").length >= 8 && Boolean(servicio) && hora !== null;
+  const vistaAncha = (
+    <div className={`nw-pc${saliendo ? " saliendo" : ""}`} role="dialog" aria-modal="true" aria-label="Nueva reserva" onMouseDown={(e) => e.target === e.currentTarget && salir()}>
+      <div className="nw-pc-caja">
+        <header className="nw-pc-cab">
+          <h1>{paso === "listo" ? "Reserva creada" : "Nueva reserva"}</h1>
+          <button type="button" className="as-ic" aria-label="Cerrar" onClick={salir}>
+            <Icon nombre="close" size={22} />
+          </button>
+        </header>
+        {paso === "listo" && creada ? (
+          <div className="nw-pc-listo">
+            <div className="nw-listo">
+              <svg viewBox="0 0 60 60" aria-hidden="true">
+                <circle cx="30" cy="30" r="26" />
+                <path d="M18 31l8 8 16-17" />
+              </svg>
+              <h3>Reserva creada</h3>
+              <p>
+                {nombre} · {s?.nombre}
+                <br />
+                {nb.split(" ")[0]} · {fecha === hoy ? "hoy" : fechaLarga(fecha)} a las {hm(creada.hora)}
+              </p>
+              <p className="nw-por">{confirmada ? "Confirmada · ya está en la agenda" : "Sin confirmar"}</p>
+              <button type="button" className="as-sig" onClick={onCerrar}>
+                Cerrar
+              </button>
+            </div>
+          </div>
+        ) : (
+          <form
+            id="nw-form-pc"
+            className="nw-pc-cuerpo"
+            noValidate
+            onSubmit={(e) => {
+              e.preventDefault();
+              void guardar();
+            }}
+          >
+            <div className={`nw-pc-cols${hayBarberos ? "" : " dos"}`}>
+              <section className="nw-col">
+                <h2>
+                  <i>1</i> Servicio
+                </h2>
+                {buscador("Buscar servicio…")}
+                <div className="nw-col-lista">
+                  {filtrar(servicios).map((x) => (
+                    <button key={x.id} type="button" className={`nw-op${servicio === x.id ? " sel" : ""}`} onClick={() => { setServicio(x.id); setHora(null); }}>
+                      <span>
+                        <b>
+                          <Resaltar texto={x.nombre} q={q} />
+                        </b>
+                        <small>
+                          {x.duracion_min} min · {clp(x.precio)}
+                        </small>
+                      </span>
+                    </button>
+                  ))}
+                  {filtrar(servicios).length === 0 && <p className="nw-vacio">{q.trim() ? `No hay servicios con «${q}».` : "Aún no hay servicios activos."}</p>}
+                </div>
+              </section>
+              {hayBarberos && (
+                <section className={`nw-col${servicio ? "" : " off"}`}>
+                  <h2>
+                    <i>2</i> Barbero
+                  </h2>
+                  <div className="nw-col-lista">
+                    <button type="button" className={`nw-op${barbero === null ? " sel" : ""}`} onClick={() => { setBarbero(null); setHora(null); }}>
+                      <span>
+                        <b>Cualquiera</b>
+                        <small>El primero que tenga la hora</small>
+                      </span>
+                    </button>
+                    {barberos.map((b) => (
+                      <button key={b.id} type="button" className={`nw-op${barbero === b.id ? " sel" : ""}`} onClick={() => { setBarbero(b.id); setHora(null); }}>
+                        <span>
+                          <b>{b.nombre}</b>
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </section>
+              )}
+              <section className={`nw-col${servicio ? "" : " off"}`}>
+                <h2>
+                  <i>{hayBarberos ? 3 : 2}</i> Día y hora
+                </h2>
+                <div className="nw-dias" ref={tira} role="listbox" aria-label="Día">
+                  {dias.map((d) => (
+                    <button key={d} type="button" role="option" aria-selected={fecha === d} className={fecha === d ? "sel" : ""} onClick={() => { setFecha(d); setHora(null); }}>
+                      <small>{d === hoy ? "Hoy" : DIA3[diaSemana(d)]}</small>
+                      <b className="num">{Number(d.slice(8))}</b>
+                    </button>
+                  ))}
+                </div>
+                <div className="nw-col-lista">
+                  {!servicio ? (
+                    <p className="nw-vacio">Elige un servicio para ver las horas.</p>
+                  ) : horas.isLoading ? (
+                    <p className="nw-vacio">Buscando horas libres…</p>
+                  ) : (horas.data ?? []).length === 0 ? (
+                    <p className="nw-vacio">No quedan horas este día. Prueba con otro.</p>
+                  ) : (
+                    (["Mañana", "Tarde"] as const).map((g, gi) => {
+                      const l = (horas.data ?? []).filter((h) => (gi === 0 ? h < 720 : h >= 720));
+                      return (
+                        l.length > 0 && (
+                          <div key={g}>
+                            <p className="nw-grupo">{g}</p>
+                            <div className="nw-horas">
+                              {l.map((h) => (
+                                <button key={h} type="button" className={hora === h ? "sel" : ""} onClick={() => setHora(h)}>
+                                  {hm(h)}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+                        )
+                      );
+                    })
+                  )}
+                </div>
+              </section>
+            </div>
+            <footer className="nw-pc-pie">
+              <p className="nw-pc-res">
+                {s ? s.nombre : "Sin servicio"}
+                {hayBarberos && s ? ` · ${nb.split(" ")[0]}` : ""}
+                {hora !== null ? ` · ${fecha === hoy ? "Hoy" : `${DIA3[diaSemana(fecha)]} ${Number(fecha.slice(8))}`} ${hm(hora)}` : ""}
+                {s ? ` · ${clp(s.precio)}` : ""}
+              </p>
+              <label className="nw-campo">
+                <span>Nombre</span>
+                <input value={nombre} onChange={(e) => setNombre(e.target.value)} placeholder="Nombre del cliente" autoComplete="off" />
+              </label>
+              <div className="nw-campo">
+                <span>WhatsApp</span>
+                <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
+              </div>
+              <button type="submit" className="as-sig" disabled={!guardable}>
+                {ocupado ? "Reservando…" : "Reservar"}
+              </button>
+              {error && (
+                <p className="as-error nw-pc-err" role="alert">
+                  {error}
+                </p>
+              )}
+            </footer>
+          </form>
+        )}
+      </div>
+    </div>
+  );
+  if (ancha) return vistaAncha;
 
   const titulos: Record<Paso, string> = { servicio: "¿Qué servicio quiere?", barbero: "¿Con quién?", cuando: "¿Cuándo?", cliente: "¿A nombre de quién?", listo: "Reserva creada" };
   return (

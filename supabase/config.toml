@@ -16,3 +16,7 @@ verify_jwt = true
 # La llama la base de datos una vez al día, con el secreto de los avisos.
 [functions.limpiar-datos]
 verify_jwt = false
+
+# La llama el dueño desde Reportes, con su sesión. El plan lo revisa la base de datos.
+[functions.reporte-pdf]
+verify_jwt = true

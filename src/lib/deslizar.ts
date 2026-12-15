@@ -4,7 +4,7 @@ import "../styles/deslizar.css";
  * Hace que el resalte de los selectores y pestañas se deslice de una opción a otra.
  * Para sumar otro selector basta agregar su clase aquí y su color en deslizar.css.
  */
-const GRUPOS = ".la-ciclo, .ag-vista, .filtro-barberos, .sol-tabs, .selector-semana, .pb-dias, .pl-menu, .pl-seg, .pl-opciones";
+const GRUPOS = ".la-ciclo, .ag-vista, .filtro-barberos, .sol-tabs, .selector-semana, .pb-dias, .pl-menu, .pl-seg, .pl-opciones, .rq-seg, .rq-tabs";
 const ELEGIDO = ':scope > .on, :scope > [aria-pressed="true"], :scope > [aria-selected="true"], :scope > [aria-checked="true"]';
 
 const medidos = new WeakSet<Element>();
