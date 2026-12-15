@@ -114,7 +114,11 @@ export default function Contratar() {
       setError("");
     });
     enfocar();
-    reloj.current = window.setTimeout(() => setVista((x) => ({ ...x, sale: null })), 450);
+    // Al terminar el movimiento el foco queda en el campo de la pregunta nueva (ya se había puesto al empezar, para no cerrar el teclado del iPhone).
+    reloj.current = window.setTimeout(() => {
+      setVista((x) => ({ ...x, sale: null }));
+      enfocar();
+    }, 460);
   };
 
   const p = precios.find((x) => x.clave === plan) ?? precios[0]!;
@@ -513,14 +517,16 @@ export default function Contratar() {
     <div className="fs-landing rg" style={caja ?? undefined}>
       <form className="rg-in" ref={escena} onKeyDown={alTeclear} onSubmit={(e) => e.preventDefault()} noValidate>
         <header className="rg-cab">
-          <div className="rg-barra">
-            <i style={{ width: `${(paso / FIN) * 100}%` }} />
+          <div className="rg-barra" role="progressbar" aria-valuemin={1} aria-valuemax={FIN + 1} aria-valuenow={paso + 1} aria-label="Avance">
+            <i style={{ transform: `scaleX(${(paso + 1) / (FIN + 1)})` }} />
           </div>
           <div className="rg-fila">
             <button type="button" className="rg-atras" onClick={volver} aria-label={paso === 0 ? "Volver a los planes" : "Volver al dato anterior"}>
-              <Ic n="back" s={24} />
+              ← Atrás
             </button>
-            <span>{PASOS[paso]?.grupo ?? "Confirmación"}</span>
+            <span>
+              Paso {paso + 1} de {FIN + 1}
+            </span>
           </div>
         </header>
         <div className={`rg-escena${vista.atras ? " rg-atr" : ""}`}>
@@ -528,9 +534,10 @@ export default function Contratar() {
           {panel(paso, `rg-actual${vista.sale !== null ? " rg-entra" : ""}`)}
         </div>
         {paso < FIN && (
-          <button type="button" className={`rg-flecha${errores[PASOS[paso]!.c] ? " no" : ""}`} onPointerDown={(e) => e.preventDefault()} onClick={seguir} aria-label="Continuar">
+          <button type="button" className={`rg-flecha${errores[PASOS[paso]!.c] ? " no" : ""}`} onPointerDown={(e) => e.preventDefault()} onClick={seguir}>
+            Continuar
             <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M12 5v14M6 13l6 6 6-6" />
+              <path d="M5 12h14M13 6l6 6-6 6" />
             </svg>
           </button>
         )}
@@ -612,7 +619,7 @@ export default function Contratar() {
                 <Ic n="chat" s={20} /> Avisar por WhatsApp para ir más rápido
               </a>
             )}
-            <Link className="fs-enlace" to="/fade-studio">
+            <Link className="fs-enlace" to="/">
               Volver al inicio
             </Link>
           </section>

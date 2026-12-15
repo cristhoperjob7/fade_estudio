@@ -3,8 +3,9 @@ import { qAdminBarberias, qAdminIngresos } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import { Link } from "react-router-dom";
 import { clp } from "../../lib/dinero";
-import { estadoSuscripcion, fechaMes } from "../../lib/admin";
+import { diasHasta, estadoSuscripcion, fechaMes } from "../../lib/admin";
 import { PLAN_LABEL } from "../../lib/types";
+import "../../styles/ganancias.css";
 
 const MESES = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -24,6 +25,12 @@ export default function Resumen() {
     .filter((b) => b.estado === "activa" && b.vence_el)
     .sort((a, b) => (a.vence_el as string).localeCompare(b.vence_el as string))
     .slice(0, 6);
+  // Necesita atención: vencidas, por vencer (7 días) y en prueba (todavía sin ningún pago).
+  const atencion = lista
+    .filter((b) => b.estado === "activa" && (!b.vigente || (b.vence_el && diasHasta(b.vence_el) <= 7) || !b.ultimo_pago))
+    .sort((a, b) => (a.vence_el ?? "9").localeCompare(b.vence_el ?? "9"));
+  const motivo = (b: (typeof lista)[number]) => (!b.vigente ? "Vencida" : b.vence_el && diasHasta(b.vence_el) <= 7 ? "Por vencer" : "En prueba");
+  const porPlan = (["basico", "pro", "vip"] as const).map((p) => ({ p, n: lista.filter((b) => b.plan === p).length }));
   const maximo = Math.max(1, ...meses.map((m) => m.total));
 
   return (
@@ -58,6 +65,48 @@ export default function Resumen() {
           </b>
           <span>{vencidas.length > 0 ? `${vencidas.length} bloqueadas` : "ninguna bloqueada"}</span>
         </div>
+      </div>
+
+      <h2 className="seccion">Necesita atención</h2>
+      {barberias && atencion.length === 0 ? (
+        <div className="vacio">Todo al día: no hay barberías vencidas, por vencer ni en prueba.</div>
+      ) : (
+        <ul className="lista">
+          {atencion.map((b) => {
+            return (
+              <li key={b.id}>
+                <Link className="fila" to={`/admin/barberias?id=${b.id}`}>
+                  <span className="fila-cuerpo">
+                    <b>{b.nombre}</b>
+                    <small>
+                      Plan {PLAN_LABEL[b.plan]} · {b.vence_el ? fechaMes(b.vence_el) : "sin vencimiento"}
+                    </small>
+                  </span>
+                  <span className={`chip sus-${motivo(b) === "Vencida" ? "mal" : motivo(b) === "Por vencer" ? "aviso" : "gris"}`}>{motivo(b)}</span>
+                </Link>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+
+      <h2 className="seccion">Barberías por plan</h2>
+      <div className="rs-plan" role="img" aria-label={porPlan.map((x) => `${x.n} ${PLAN_LABEL[x.p]}`).join(", ")}>
+        <div className="rs-barra">
+          {porPlan.map((x) => (
+            <i key={x.p} className={`rs-${x.p}`} style={{ flex: x.n }} />
+          ))}
+        </div>
+        <ul>
+          {porPlan.map((x) => (
+            <li key={x.p}>
+              <i className={`rs-${x.p}`} />
+              <span>{PLAN_LABEL[x.p]}</span>
+              <b className="num">{x.n}</b>
+              <small>{lista.length ? Math.round((x.n / lista.length) * 100) : 0}%</small>
+            </li>
+          ))}
+        </ul>
       </div>
 
       <h2 className="seccion">Ingresos por mes</h2>

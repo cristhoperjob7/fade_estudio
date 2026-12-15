@@ -17,13 +17,14 @@ export default function TuSeccion() {
 
   if (!esSeccionTu(seccion)) return <Navigate to={base} replace />;
   const soloDueno = SECCIONES_DUENO.includes(seccion);
-  if (soloDueno && perfil?.rol !== "dueno") return <Navigate to={base} replace />;
+  const permitido = perfil?.rol === "dueno" || (perfil?.rol === "gerente" && seccion !== "transferencia");
+  if (soloDueno && !permitido) return <Navigate to={base} replace />;
 
   return (
     <div className="tu-pantalla">
       <div className="tu-pcab">
         <Link to={base} className="tu-volver">
-          <Icon nombre="back" size={18} /> Tú
+          <Icon nombre="back" size={18} /> Tu cuenta
         </Link>
         <h1 className="titulo">{SECCIONES_TU[seccion].titulo}</h1>
       </div>

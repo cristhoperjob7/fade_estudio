@@ -1,0 +1,17 @@
+/* Fila deslizable (prefijo fd-). Usa los colores de tokens.css. */
+.fd { position: relative; overflow: hidden; border-radius: 14px; }
+.fd.cierra { transition: height var(--t-corto, 200ms) var(--curva, ease), opacity var(--t-corto, 200ms); }
+.fd.cierra:not([style*="height: 0"]) { opacity: 1; }
+.fd[style*="height: 0"] { opacity: 0; }
+.fd-fondo { position: absolute; inset: 0; display: flex; justify-content: flex-end; align-items: stretch; background: var(--del, #9e3d2c); }
+.fd-btn { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; width: 96px; border: 0; background: none; color: #fbede8; font: 600 13px var(--font-base, inherit); cursor: pointer; }
+.fd.todo .fd-btn { width: 100%; align-items: flex-end; padding-right: 34px; }
+.fd-fila { position: relative; background: var(--bg, #0f0e0c); touch-action: pan-y; transition: transform var(--t-hoja, 440ms) var(--resorte, ease); will-change: transform; }
+.fd-fila.mueve { transition: none; }
+.fd.cierra .fd-fila { transition-duration: var(--t-corto, 200ms); }
+.fd-basurero { display: none; position: absolute; right: 10px; top: 10px; width: 36px; height: 36px; place-items: center; border: 0; border-radius: 10px; background: var(--err-bg, #2b1a15); color: var(--err, #e8957f); cursor: pointer; opacity: 0; transition: opacity var(--t-corto, 200ms); }
+@media (hover: hover) {
+  .fd-basurero { display: grid; }
+  .fd-fila:hover .fd-basurero, .fd-fila:focus-within .fd-basurero { opacity: 1; }
+}
+@media (prefers-reduced-motion: reduce) { .fd-fila, .fd.cierra { transition: none; } }

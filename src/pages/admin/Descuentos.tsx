@@ -10,6 +10,8 @@ import { clp } from "../../lib/dinero";
 import { usePlanes } from "../../lib/planes";
 import "../../styles/panel-lateral.css";
 import Icon from "../../components/Icon";
+import FilaDeslizable from "../../components/FilaDeslizable";
+import { useBorradoConDeshacer } from "../../lib/borrar";
 
 export type Descuento = {
   id: string;
@@ -52,6 +54,18 @@ export default function Descuentos() {
   const [editar, setEditar] = useState<Descuento | "nuevo" | null>(null);
   const hoy = hoyChile();
   const cargar = () => refrescar("admin");
+  const [ocultos, setOcultos] = useState<string[]>([]);
+  const borrar = useBorradoConDeshacer();
+  const quitar = (c: Descuento) =>
+    borrar(`Código ${c.codigo} eliminado`, {
+      ocultar: () => setOcultos((l) => [...l, c.id]),
+      restaurar: () => setOcultos((l) => l.filter((x) => x !== c.id)),
+      confirmar: async () => {
+        const { error: err } = await supabase.rpc("admin_eliminar_descuento", { p_id: c.id });
+        if (err) return "No pudimos eliminar el código.";
+        void cargar();
+      },
+    });
 
   return (
     <>
@@ -66,10 +80,11 @@ export default function Descuentos() {
 
       {!lista && !error && <Silueta filas={3} alto={60} />}
       <ul className="lista">
-        {(lista ?? []).map((d) => {
+        {(lista ?? []).filter((d) => !ocultos.includes(d.id)).map((d) => {
           const e = estadoDe(d, hoy);
           return (
             <li key={d.id}>
+              <FilaDeslizable onEliminar={() => quitar(d)}>
               <button className="fila fila-btn" onClick={() => setEditar(d)}>
                 <span className="fila-cuerpo">
                   <b className="num">{d.codigo}</b>
@@ -80,6 +95,7 @@ export default function Descuentos() {
                 </span>
                 <span className={`chip sus-${e.tono}`}>{e.texto}</span>
               </button>
+              </FilaDeslizable>
             </li>
           );
         })}

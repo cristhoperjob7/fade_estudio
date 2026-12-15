@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { urlLogo, type LogoCliente } from "../lib/logos";
 
-/* Doble cinta de logos (portada). Mientras no haya logos subidos desde el superadmin
+/* Fila de logos quieta (portada). Mientras no haya logos subidos desde el superadmin
    muestra ejemplos; después, solo los reales y los espacios libres. */
 
 const LOGOS: { nombre: string; trazo: string; estilo?: "cursiva" | "angosta" }[] = [
@@ -36,20 +36,17 @@ function reales(lista: LogoCliente[]): Item[] {
   return items;
 }
 
-function Fila({ items, inversa }: { items: Item[]; inversa?: boolean }) {
-  // La fila va dos veces para que el movimiento no tenga corte.
+function Fila({ items }: { items: Item[] }) {
   return (
     <div className="la-cinta">
-      <div className={`la-pista${inversa ? " la-pista-inversa" : ""}`}>
-        {[0, 1].map((copia) => (
-          <ul key={copia} aria-hidden={copia === 1 || inversa ? true : undefined}>
-            {items.map((it) => (
-              <li key={it.clave} className={it.clase}>
-                {it.contenido}
-              </li>
-            ))}
-          </ul>
-        ))}
+      <div className="la-pista">
+        <ul>
+          {items.map((it) => (
+            <li key={it.clave} className={it.clase}>
+              {it.contenido}
+            </li>
+          ))}
+        </ul>
       </div>
     </div>
   );
@@ -57,11 +54,9 @@ function Fila({ items, inversa }: { items: Item[]; inversa?: boolean }) {
 
 export default function CintaLogos({ logos }: { logos: LogoCliente[] }) {
   const items = logos.length ? reales(logos) : ejemplos();
-  const segunda = [...items.slice(3), ...items.slice(0, 3)]; // la fila de abajo parte en otro logo
   return (
     <div className="la-cintas">
       <Fila items={items} />
-      <Fila items={segunda} inversa />
     </div>
   );
 }

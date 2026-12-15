@@ -11,9 +11,9 @@ import { useToast } from "../components/Toast";
 import FormularioDatos, { validarDatos, valoresDesde } from "../components/FormularioDatos";
 import type { ErroresDatos, ValoresDatos } from "../components/FormularioDatos";
 import { guardarDatosCompletos, quitarFoto, subirFoto, useMiPerfil } from "../lib/perfil";
-const ROL_TEXTO = { dueno: "Dueño", barbero: "Barbero", recepcion: "Recepcionista", superadmin: "Superadmin" } as const;
+const ROL_TEXTO = { dueno: "Dueño", gerente: "Gerente", barbero: "Barbero", recepcion: "Recepcionista", superadmin: "Admin" } as const;
 
-/** «Editar perfil» (se abre desde Tú): foto y datos personales. Sirve para Dueño, Barbero y Superadmin. */
+/** «Editar perfil» (se abre desde Tú): foto y datos personales. Sirve para Dueño, Barbero y Admin. */
 export default function Perfil() {
   const avisar = useToast();
   const { perfil, barberia: infoBarberia } = useAuth();
@@ -90,7 +90,7 @@ export default function Perfil() {
         <div style={{ textAlign: "center" }}>
           <b>{nombreCompleto || "Sin nombre"}</b>
           <div>
-            <span className={rojo ? "rol-rojo" : `rol-${plan}`}>{ROL_TEXTO[datos.rol] ?? "Superadmin"}</span>
+            <span className={rojo ? "rol-rojo" : `rol-${plan}`}>{ROL_TEXTO[datos.rol] ?? "Admin"}</span>
           </div>
         </div>
         <input ref={archivo} type="file" accept="image/jpeg,image/png,image/webp" hidden onChange={alElegir} />

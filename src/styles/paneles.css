@@ -1,0 +1,103 @@
+/* Paneles: se carga después de app.css y deja todo en el estilo único (prefijo .panel). Sin degradados ni azul. */
+/* Nombres antiguos del panel, redirigidos a los nuevos. */
+.panel {
+  --mut: var(--tx3); --blue: var(--acc); --btn: var(--acc); --warn: var(--acc); --bad: var(--err); --oro: var(--acc); --rojo-fs: var(--acc);
+  background: var(--bg); color: var(--tx);
+}
+.panel .btn-primario { background: var(--acc); color: var(--acc-ink); font-weight: 600; }
+.panel .btn-primario:not(:disabled):hover { background: var(--acc-hover); filter: none; }
+.panel .btn-primario.peligro { background: var(--del); color: var(--tx); }
+.panel .btn-borde { border-color: var(--line2); }
+.panel .btn:active, .panel .icono-btn:active { transform: scale(.96); }
+.panel :where(a, button, input, select, textarea, [role="button"]):focus-visible { outline: 2px solid var(--acc); outline-offset: 2px; }
+.panel .chip.azul { color: var(--acc); border-color: var(--line2); }
+.panel .chip.sus-ok-suave { color: var(--ok); border-color: var(--line2); background: var(--ok-bg); }
+.panel .chip.dorado, .panel .chip.plan-pro, .panel .chip.plan-vip { color: var(--acc); border-color: var(--line2); }
+.panel .barra-c i { background: var(--acc); }
+.panel .fade-logo-txt i { color: var(--acc); }
+
+/* Etiquetas de rol: texto plano, sin brillo ni rojo */
+.panel .rol-pro, .panel .rol-oro, .panel .rol-vip, .panel .rol-rojo {
+  background: none; -webkit-background-clip: border-box; background-clip: border-box; -webkit-text-fill-color: currentColor; color: var(--tx3); animation: none;
+}
+.panel .rol-pro, .panel .rol-oro { color: var(--acc); }
+.panel .avatar.rojo, .panel .avatar.pro, .panel .avatar.vip { box-shadow: 0 0 0 2px var(--line2); }
+.panel .avatar .corona, .panel .avatar.rojo .corona { fill: var(--acc); }
+.panel .mi-plan-pro, .panel .mi-plan-vip { background: var(--s1); border-color: var(--line2); }
+
+/* Barra lateral: ítem activo con fondo --pill y una rayita bronce que se desliza */
+.lateral { background: var(--bg); border-right-color: var(--line); }
+.lat-item { color: var(--tx3); }
+.lat-item:hover { background: var(--s1); color: var(--tx); }
+.panel .lat-item.on, .panel-pro .lat-item.on, .panel-vip .lat-item.on, .panel-rojo .lat-item.on { background: var(--pill); color: var(--tx); box-shadow: none; }
+.panel .lat-item.on svg { color: var(--acc); }
+.panel .lat-item.on::before { content: none; }
+.lat-nav { position: relative; }
+.lat-linea { position: absolute; left: 0; top: 0; width: 3px; height: var(--h, 0px); border-radius: 3px; background: var(--acc); transform: translateY(var(--y, 0px)); opacity: var(--o, 0); transition: transform var(--t-hoja) var(--resorte), height var(--t-hoja) var(--resorte), opacity var(--t-corto) var(--curva); pointer-events: none; }
+.lat-pro, .lat-insignia { background: var(--acc); color: var(--acc-ink); }
+
+/* Pestañas del celular: una línea bronce que se desliza */
+.bn { background: var(--s1); border-top: 1px solid var(--line); }
+.bn-pildora { position: relative; display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 0; padding: 0 8px env(safe-area-inset-bottom); }
+.bn-item, .bn-item.on { flex: none; background: transparent; flex-direction: column; justify-content: center; gap: 2px; height: 64px; border-radius: 0; color: var(--tx3); }
+.bn-item.on { color: var(--tx); }
+.bn-item.on svg { color: var(--acc); }
+.bn-nombre, .bn-item.on .bn-nombre { max-width: none; opacity: 1; font-size: 11.5px; transition: none; }
+.bn-linea { position: absolute; top: 0; left: 8px; width: calc((100% - 16px) / var(--n)); height: 2px; transform: translateX(calc(var(--i) * 100%)); transition: transform var(--t-hoja) var(--resorte); pointer-events: none; }
+.bn-linea::after { content: ""; display: block; margin: 0 22%; height: 100%; border-radius: 2px; background: var(--acc); }
+.bn-insignia { background: var(--acc); color: var(--acc-ink); }
+
+/* Cambio de pantalla: opacidad y 6 px hacia arriba */
+@keyframes pn-entra { from { opacity: 0; transform: translateY(6px); } }
+.panel .contenido > * { animation: pn-entra var(--t-corto) var(--curva) both; }
+.pest-panel { animation: pn-entra var(--t-corto) var(--curva) both; }
+.pest-ind { transition-duration: var(--t-hoja); transition-timing-function: var(--resorte); }
+
+/* Estados de reserva con color fijo */
+.est { display: inline-block; flex: none; padding: 3px 9px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; }
+.est-por_revisar, .est-pendiente_pago { color: var(--acc); background: var(--acc-bg); }
+.est-confirmada { color: var(--ok); background: var(--ok-bg); }
+.est-en_silla { color: #b8c2d8; background: #1f2128; }
+.est-atendida { color: var(--tx3); background: var(--s3); }
+.est-cancelada, .est-no_llego, .est-rechazada, .est-expirada { color: var(--err); background: var(--err-bg); }
+.panel .ag-estado.pend { color: var(--acc); background: var(--acc-bg); }
+.panel .ag-estado.ok { color: var(--tx3); background: var(--s3); }
+.panel .ag-estado.nollego { color: var(--err); background: var(--err-bg); }
+
+@media (prefers-reduced-motion: reduce) {
+  .lat-linea, .bn-linea, .pest-ind { transition: none; }
+  .panel .contenido > *, .pest-panel { animation: none; }
+}
+
+/* Hojas: asa para arrastrar en celular; con «lado», panel desde la derecha en tablet y computador */
+.hoja { background: var(--s1); border-color: var(--line2); }
+.hoja-asa { width: 40px; height: 5px; border-radius: 5px; background: var(--line2); margin: -6px auto 0; touch-action: none; cursor: grab; }
+.hoja-cab { touch-action: none; }
+@media (min-width: 640px) { .hoja-asa { display: none; } }
+@media (min-width: 768px) {
+  .hoja-fondo.lado { align-items: stretch; justify-content: flex-end; padding: 0; }
+  .hoja-fondo.lado .hoja { width: min(440px, 100%); max-width: none; max-height: none; height: 100%; border-radius: 20px 0 0 20px; align-content: start; animation: pn-lado var(--t-hoja) var(--resorte) both; }
+}
+@keyframes pn-lado { from { transform: translateX(100%); } }
+
+/* Reservas: lista plana con buscador */
+.rv-plana { display: block; }
+.rv-plana > li { border-bottom: 1px solid var(--line); }
+.rv-plana > li:last-child { border-bottom: 0; }
+.rv-hora small { display: block; font-size: 12px; color: var(--tx3); font-weight: 400; }
+.rv-der { flex: none; display: grid; justify-items: end; gap: 5px; }
+.rv-fila-btn:disabled { opacity: 1; cursor: default; }
+
+/* Inicio: comprobantes con Confirmar ahí mismo */
+.in-comp { margin: 14px 0; }
+.in-comp .in-lista li { display: flex; align-items: center; gap: 12px; }
+.in-comp .in-cuerpo { flex: 1; min-width: 0; }
+.in-cuenta { margin-left: 6px; color: var(--acc); }
+
+/* Barbero: tarjeta «Tu siguiente cliente» */
+.bs-sig { display: grid; gap: 4px; margin: 14px 0; padding: 16px; border: 1px solid #4a3a22; border-radius: 14px; background: var(--acc-bg); }
+.bs-sig small { color: var(--tx3); font-size: 14px; }
+.bs-sig > b { font-size: 20px; }
+.bs-sig > span { color: var(--tx2); font-size: 15px; }
+.bs-botones { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 10px; }
+.bs-botones .btn { flex: 1; min-width: 120px; }

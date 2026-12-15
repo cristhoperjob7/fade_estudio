@@ -10,6 +10,8 @@ import type { Servicio } from "../lib/types";
 import { useToast } from "./Toast";
 import Hoja from "./Hoja";
 import Selector from "./Selector";
+import FilaDeslizable from "./FilaDeslizable";
+import { useBorradoConDeshacer } from "../lib/borrar";
 
 const DURACIONES = [30, 60, 90, 120, 150, 180];
 const DIAS = [
@@ -28,6 +30,19 @@ export default function ServiciosEditor() {
   const lista = consulta.data ?? null;
   const error = consulta.isError ? "No pudimos cargar los servicios." : "";
   const [editando, setEditando] = useState<Servicio | "nuevo" | null>(null);
+  const [ocultos, setOcultos] = useState<string[]>([]);
+  const borrar = useBorradoConDeshacer();
+  // «Eliminar» un servicio lo oculta de la página de reservas (las citas ya hechas no se tocan). Se puede volver a mostrar desde su ficha.
+  const quitar = (s: Servicio) =>
+    borrar(`«${s.nombre}» eliminado`, {
+      ocultar: () => setOcultos((l) => [...l, s.id]),
+      restaurar: () => setOcultos((l) => l.filter((x) => x !== s.id)),
+      confirmar: async () => {
+        const { error: err } = await supabase.from("servicios").update({ activo: false }).eq("id", s.id);
+        if (err) return "No pudimos eliminar el servicio.";
+        void refrescar("barberia", "publico");
+      },
+    });
 
   return (
     <div className="tarjeta">
@@ -39,8 +54,9 @@ export default function ServiciosEditor() {
       )}
       {!lista && !error && <Silueta filas={3} alto={56} />}
       <ul className="lista">
-        {(lista ?? []).map((s) => (
+        {(lista ?? []).filter((s) => s.activo && !ocultos.includes(s.id) || (!s.activo)).map((s) => (
           <li key={s.id}>
+            <FilaDeslizable activo={s.activo} onEliminar={() => quitar(s)}>
             <button className="fila fila-btn" onClick={() => setEditando(s)}>
               <span className="fila-cuerpo">
                 <b>{s.nombre}</b>
@@ -51,6 +67,7 @@ export default function ServiciosEditor() {
               </span>
               {!s.activo && <span className="chip">Oculto</span>}
             </button>
+            </FilaDeslizable>
           </li>
         ))}
       </ul>

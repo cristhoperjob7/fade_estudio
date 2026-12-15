@@ -1,0 +1,19 @@
+/* Reportes por periodo (prefijo rp2-) */
+.rp2-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 8px 0 14px; }
+@media (min-width: 900px) { .rp2-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.rp2-kpi { display: grid; gap: 2px; padding: 14px 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); }
+.rp2-kpi small { color: var(--tx3); font-size: 14px; }
+.rp2-kpi b { font-size: clamp(22px, 3vw, 30px); font-weight: 700; }
+.rp2-kpi span { color: var(--tx3); font-size: 13px; }
+.rp2-bien { color: var(--ok) !important; }
+.rp2-mal { color: var(--err) !important; }
+.rp2-dias { display: flex; align-items: flex-end; gap: 6px; height: 150px; }
+.rp2-col { flex: 1; display: flex; flex-direction: column; justify-content: flex-end; align-items: center; height: 100%; gap: 6px; }
+.rp2-col i { display: block; width: 100%; max-width: 40px; border-radius: 6px 6px 3px 3px; background: var(--line2); transform-origin: bottom; animation: rp2-crece 620ms var(--resorte) both; }
+.rp2-col i.hoy { background: var(--acc); }
+.rp2-col small { color: var(--tx3); font-size: 12px; }
+.rp2-total { margin-left: 8px; color: var(--acc); }
+@keyframes rp2-crece { from { transform: scaleY(0); } }
+@media (prefers-reduced-motion: reduce) { .rp2-col i { animation: none; } }
+.rp2-col i.futuro { opacity: .35; }
+.rp2-dias { padding: 16px 14px 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--s2); }

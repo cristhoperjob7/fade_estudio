@@ -1,0 +1,25 @@
+/* Buscador (prefijo bq-) y filtros en píldora (bq-fil) */
+.bq { margin: 12px 0 4px; }
+.bq-campo { position: relative; }
+.bq-campo > svg { position: absolute; left: 14px; top: 50%; transform: translateY(-50%); color: var(--tx3); pointer-events: none; }
+.bq-campo input { width: 100%; height: 48px; padding: 0 44px; border: 1px solid var(--line2); border-radius: 12px; background: var(--s1); color: var(--tx); font-size: 16px; font-family: inherit; transition: border-color var(--t-corto) var(--curva); }
+.bq-campo input:focus { outline: none; border-color: var(--acc); }
+.bq-campo input::-webkit-search-cancel-button { display: none; }
+.bq-x { position: absolute; right: 6px; top: 50%; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 9px; background: none; color: var(--tx3); cursor: pointer; }
+.bq-cuenta { margin: 8px 2px 0; min-height: 20px; color: var(--tx3); font-size: 14px; }
+.bq-marca { background: rgba(200, 150, 62, .28); color: var(--tx); border-radius: 3px; padding: 0 1px; }
+.bq-fil { display: flex; gap: 8px; overflow-x: auto; padding-bottom: 2px; margin: 4px 0 8px; scrollbar-width: none; }
+.bq-fil::-webkit-scrollbar { display: none; }
+.bq-fil button { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 36px; padding: 0 13px; border: 1px solid var(--line2); border-radius: 999px; background: none; color: var(--tx2); font: 600 14px var(--font-base, inherit); white-space: nowrap; cursor: pointer; transition: background var(--t-corto), color var(--t-corto); }
+.bq-fil button i { font-style: normal; color: var(--tx3); font-weight: 500; }
+.bq-fil button[aria-pressed="true"] { background: var(--tx); color: var(--acc-ink); border-color: var(--tx); }
+.bq-fil button[aria-pressed="true"] i { color: #5b5650; }
+
+/* Nueva reserva rápida (nr-) */
+.nr { display: grid; gap: 14px; padding: 4px 0 8px; }
+.nr-campo { display: grid; gap: 6px; }
+.nr-campo > span { color: var(--tx2); font-size: 14px; }
+.nr-campo:not(.nr-tel) input { width: 100%; height: 48px; padding: 0 14px; border: 1px solid var(--line2); border-radius: 12px; background: var(--bg); color: var(--tx); font-size: 16px; font-family: inherit; }
+.nr-campo:not(.nr-tel) input:focus { outline: none; border-color: var(--acc); }
+.nr-campo small, .nr-nota { color: var(--tx3); font-size: 14px; margin: 0; }
+.bq-fil.wrap { flex-wrap: wrap; overflow: visible; }

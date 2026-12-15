@@ -1,10 +1,11 @@
+import { useEffect, useLayoutEffect, useRef } from "react";
+import type { CSSProperties } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { qAdminSolicitudes, qAjustes, qPendientes } from "../lib/consultas";
 import { useCitasEnVivo, usePrecarga } from "../lib/precarga";
-import type { CSSProperties } from "react";
-import { Link, NavLink, Outlet, useLocation, useNavigate } from "react-router-dom";
+import { Link, Outlet, useLocation, useNavigate } from "react-router-dom";
 import { useAuth } from "../lib/auth";
-import { ROL_LABEL } from "../lib/types";
+import { PLAN_LABEL, ROL_LABEL } from "../lib/types";
 import Avatar, { iniciales } from "./Avatar";
 import { useMiPerfil } from "../lib/perfil";
 import { SECCIONES_TU, esSeccionTu } from "../lib/tu";
@@ -15,7 +16,24 @@ import type { NombreIcono } from "./Icon";
  * Una opción del menú. `barra`: va en la barra inferior del celular (máximo 4).
  * `tu`: es la pantalla «Tú» (perfil y el resto de las opciones), siempre al final.
  */
-export type Pestana = { ruta: string; texto: string; icono: NombreIcono; barra?: boolean; tu?: boolean };
+export type Pestana = {
+  ruta: string;
+  texto: string;
+  icono: NombreIcono;
+  barra?: boolean;
+  tu?: boolean;
+  /** Grupo de la barra lateral: sin grupo = arriba y sin título; «abajo» = junto a «Tu cuenta», tras una línea. */
+  grupo?: "clientes" | "negocio" | "abajo";
+  /** Función de plan Pro: si el plan de la barbería no la incluye, se ve con candado y «PRO» y lleva a Mi plan. */
+  pro?: boolean;
+  /** Nombre corto para la barra inferior del celular. */
+  corto?: string;
+  /** Nombre en la barra lateral, si es distinto del de la barra inferior. */
+  lateral?: string;
+};
+
+/** Lo que el marco comparte con sus pantallas (la pantalla «Tú» arma sus grupos con la misma lista). */
+export type ContextoPanel = { pestanas: Pestana[] };
 
 /**
  * Marco del panel. En computador: menú lateral fijo a la izquierda. En celular y tablet en vertical:
@@ -27,8 +45,17 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
   const navegar = useNavigate();
   const { pathname } = useLocation();
   const { datos: mio, foto } = useMiPerfil(Boolean(perfil || esAdmin));
+  const contenidoRef = useRef<HTMLElement>(null);
+  // Al cambiar de pestaña, el contenido aparece con un fundido corto.
+  useEffect(() => {
+    const el = contenidoRef.current;
+    if (!el) return;
+    el.classList.remove("cambia");
+    void el.offsetWidth;
+    el.classList.add("cambia");
+  }, [pathname]);
 
-  const dueno = perfil?.rol === "dueno";
+  const dueno = perfil?.rol === "dueno" || perfil?.rol === "gerente"; // el gerente ve lo mismo, salvo plan y pagos
   const barberia = useQuery({ ...qAjustes, enabled: dueno }).data?.nombre ?? "";
   // Contador de comprobantes por revisar (solo el dueño).
   const pendientes = useQuery({ ...qPendientes, enabled: dueno || perfil?.rol === "recepcion" }).data ?? 0;
@@ -48,11 +75,14 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
       ? barberia || perfil.nombre
       : nombreMostrar || perfil.nombre
     : nombreMostrar || "Fade Studio";
-  const rolTexto = perfil ? ROL_LABEL[perfil.rol] : "Superadmin";
+  const rolTexto = perfil ? ROL_LABEL[perfil.rol] : "Admin";
   const ini = perfil ? perfil.iniciales || iniciales(perfil.nombre) : mio?.nombre ? iniciales(nombreMostrar) : "FS";
   const tu = pestanas.find((p) => p.tu);
   const rutaTu = tu?.ruta ?? (rojo ? "/admin/tu" : "/panel/tu");
-  const actual = pestanas.find((p) => pathname === p.ruta || pathname.startsWith(p.ruta + "/"));
+  // La pestaña que más se parece a la ruta (así «Mi página» no se confunde con «Tu cuenta»).
+  const actual = pestanas
+    .filter((p) => pathname === p.ruta || pathname.startsWith(p.ruta + "/"))
+    .sort((a, b) => b.ruta.length - a.ruta.length)[0];
   const enBarra = pestanas.filter((p) => p.barra).slice(0, 4);
   const botones = tu ? [...enBarra, tu] : enBarra;
   // Botón marcado en la barra: la sección actual, o «Tú» si se está en algo que se abre desde ahí.
@@ -74,24 +104,60 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
     );
   };
 
-  const enlace = (p: Pestana) => (
-    <NavLink key={p.ruta} to={p.ruta} className={({ isActive }) => `lat-item${isActive ? " on" : ""}`}>
-      <Icon nombre={p.icono} size={21} />
-      <span>{p.texto}</span>
-      {insignia(p.ruta, "lat-insignia")}
-    </NavLink>
-  );
+  // Rayita bronce de la barra lateral: se desliza hasta el ítem activo.
+  const navRef = useRef<HTMLElement>(null);
+  useLayoutEffect(() => {
+    const nav = navRef.current;
+    if (!nav) return;
+    const poner = () => {
+      const on = nav.querySelector<HTMLElement>(".lat-item.on");
+      if (!on) return nav.style.setProperty("--o", "0");
+      const a = nav.getBoundingClientRect();
+      const b = on.getBoundingClientRect();
+      if (!b.height) return;
+      nav.style.setProperty("--y", `${b.top - a.top + 11}px`);
+      nav.style.setProperty("--h", `${b.height - 22}px`);
+      nav.style.setProperty("--o", "1");
+    };
+    poner();
+    window.addEventListener("resize", poner);
+    return () => window.removeEventListener("resize", poner);
+  }, [pathname, pestanas.length]);
+
+  const bloqueada = (p: Pestana) => dueno && plan === "basico" && Boolean(p.pro);
+  const enlace = (p: Pestana) => {
+    const bloq = bloqueada(p);
+    const on = p === actual;
+    return (
+      <Link key={p.ruta} to={bloq ? "/panel/plan" : p.ruta} className={`lat-item${on ? " on" : ""}`} aria-current={on ? "page" : undefined}>
+        <Icon nombre={p.icono} size={21} />
+        <span>{p.lateral ?? p.texto}</span>
+        {insignia(p.ruta, "lat-insignia")}
+        {bloq && (
+          <em className="lat-pro">
+            <Icon nombre="lock" size={13} />
+            PRO
+          </em>
+        )}
+        {p.ruta === "/panel/plan" && <em className="lat-det">{PLAN_LABEL[plan]}</em>}
+      </Link>
+    );
+  };
+  const principales = pestanas.filter((p) => !p.tu && !p.grupo);
+  const gClientes = pestanas.filter((p) => p.grupo === "clientes");
+  const gNegocio = pestanas.filter((p) => p.grupo === "negocio");
+  const gAbajo = pestanas.filter((p) => p.grupo === "abajo");
 
   return (
     <div className={`panel${rojo ? " panel-rojo" : ` panel-${plan}`}`}>
       <aside className="lateral" aria-label="Menú principal">
         <div className="lat-marca">
           <svg className="lat-logo" viewBox="0 0 40 30" width="34" height="26" aria-hidden="true">
-            <rect x="0" y="1" width="5" height="28" rx="2.5" fill="#2563eb" />
-            <rect x="9" y="4" width="5" height="22" rx="2.5" fill="#2f5fd0" />
-            <rect x="18" y="9" width="5" height="12" rx="2.5" fill="#c9a24a" />
-            <rect x="27" y="12" width="5" height="6" rx="2.5" fill="#e0b24a" />
-            <rect x="35" y="13.5" width="5" height="3" rx="1.5" fill="#e0b24a" />
+            <rect x="0" y="1" width="5" height="28" rx="2.5" fill="#c8963e" />
+            <rect x="9" y="4" width="5" height="22" rx="2.5" fill="#c8963e" opacity=".7" />
+            <rect x="18" y="9" width="5" height="12" rx="2.5" fill="#c8963e" opacity=".45" />
+            <rect x="27" y="12" width="5" height="6" rx="2.5" fill="#c8963e" opacity=".25" />
+            
           </svg>
           <b>Fade Studio</b>
         </div>
@@ -104,10 +170,18 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
           </span>
         </Link>
 
-        <nav className="lat-nav">
-          {pestanas.filter((p) => !p.tu).map(enlace)}
-          {tu && <div className="lat-sep" role="presentation" />}
-          {tu && enlace(tu)}
+        <nav className="lat-nav" ref={navRef}>
+          <span className="lat-linea" aria-hidden="true" />
+          {principales.map(enlace)}
+          {gClientes.length > 0 && <p className="lat-cap">Clientes</p>}
+          {gClientes.map(enlace)}
+          {gNegocio.length > 0 && <p className="lat-cap">Negocio</p>}
+          {gNegocio.map(enlace)}
+          <div className="lat-abajo">
+            <div className="lat-sep" role="presentation" />
+            {gAbajo.map(enlace)}
+            {tu && enlace(tu)}
+          </div>
         </nav>
 
         <button
@@ -137,22 +211,22 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
           </header>
         )}
 
-        <main className={`contenido${conVolver ? "" : " sin-barra"}`}>
-          <Outlet />
+        <main ref={contenidoRef} className={`contenido${conVolver ? "" : " sin-barra"}`}>
+          <Outlet context={{ pestanas } satisfies ContextoPanel} />
         </main>
       </div>
 
       <nav className="bn" aria-label="Navegación">
         <div className="bn-pildora" style={{ "--n": botones.length, "--i": marcado } as CSSProperties}>
-          <span className="bn-ind" aria-hidden="true" />
+          <span className="bn-linea" aria-hidden="true" />
           {botones.map((p, i) => (
-            <Link key={p.ruta} to={p.ruta} className={`bn-item${i === marcado ? " on" : ""}`} aria-current={i === marcado ? "page" : undefined}>
+            <Link key={p.ruta} to={p.ruta} className={`bn-item${i === marcado ? " on" : ""}`} aria-label={p.texto} aria-current={i === marcado ? "page" : undefined}>
               {p.tu ? (
                 <span className="bn-yo">{foto ? <img src={foto} alt="" decoding="sync" /> : ini.slice(0, 2).toUpperCase()}</span>
               ) : (
                 <Icon nombre={p.icono} size={22} />
               )}
-              <span>{p.texto}</span>
+              <span className="bn-nombre">{p.corto ?? p.texto}</span>
               {insignia(p.ruta, "bn-insignia")}
             </Link>
           ))}

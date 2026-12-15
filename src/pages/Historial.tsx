@@ -9,6 +9,8 @@ import { useAuth } from "../lib/auth";
 import { clp } from "../lib/dinero";
 import { diaSemana, hm, hoyChile, sumarDias } from "../lib/fecha";
 import Icon from "../components/Icon";
+import Buscador from "../components/Buscador";
+import { Resaltar, coincide } from "../lib/buscar";
 
 type Fila = {
   id: string;
@@ -18,6 +20,8 @@ type Fila = {
   precio: number;
   inicio_min: number;
   cliente_nombre: string;
+  cliente_telefono: string;
+  codigo: string;
 };
 type Periodo = "semana" | "mes";
 
@@ -50,10 +54,11 @@ function rango(ancla: string, p: Periodo): [string, string, string] {
 /** Historial: servicios ya completados, agrupados por día. El dueño ve a todos; el barbero, solo los suyos. */
 export default function Historial() {
   const { perfil } = useAuth();
-  const esDueno = perfil?.rol === "dueno";
+  const esDueno = perfil?.rol === "dueno" || perfil?.rol === "recepcion"; // ven a todos (recepción, solo lectura)
   const [periodo, setPeriodo] = useState<Periodo>("semana");
   const [ancla, setAncla] = useState(hoyChile());
   const [filtro, setFiltro] = useState("");
+  const [q, setQ] = useState("");
   const [desde, hasta, titulo] = rango(ancla, periodo);
   const color = useColoresBarberos();
   const hoy = hoyChile();
@@ -70,7 +75,7 @@ export default function Historial() {
     queryFn: async () => {
       let q = supabase
         .from("citas")
-        .select("id,fecha,barbero_id,servicio_nombre,precio,inicio_min,cliente_nombre")
+        .select("id,fecha,barbero_id,servicio_nombre,precio,inicio_min,cliente_nombre,cliente_telefono,codigo")
         .eq("estado", "atendida")
         .gte("fecha", desde)
         .lte("fecha", hasta)
@@ -84,7 +89,7 @@ export default function Historial() {
   const error = consulta.isError ? "No pudimos cargar el historial. Revisa tu conexión." : "";
 
   const nombreDe = (id: string) => barberos.find((b) => b.id === id)?.nombre.split(" ")[0] ?? "";
-  const lista = useMemo(() => (filas ?? []).filter((f) => !filtro || f.barbero_id === filtro), [filas, filtro]);
+  const lista = useMemo(() => (filas ?? []).filter((f) => (!filtro || f.barbero_id === filtro) && coincide(q, f.cliente_nombre, f.cliente_telefono, f.codigo, f.servicio_nombre)), [filas, filtro, q]);
   const total = lista.reduce((s, f) => s + f.precio, 0);
   const dias = useMemo(() => {
     const m = new Map<string, Fila[]>();
@@ -153,6 +158,13 @@ export default function Historial() {
         </div>
       )}
 
+      <Buscador
+        valor={q}
+        onCambio={setQ}
+        placeholder="Buscar nombre, teléfono, código o servicio"
+        cuenta={q.trim() ? `${lista.length} ${lista.length === 1 ? "resultado" : "resultados"} en ${titulo}` : undefined}
+      />
+
       {error && (
         <p className="aviso error" role="alert">
           {error}
@@ -186,7 +198,7 @@ export default function Historial() {
       ) : (
         <div className="hs-dias">
           {dias.map(([fecha, items]) => (
-            <details key={fecha} className="hs-dia">
+            <details key={fecha} className="hs-dia" open={q.trim() ? true : undefined}>
               <summary>
                 <span className="hs-dia-nombre">
                   <b className="capital">{fecha === hoy ? "Hoy" : `${DIAS[diaSemana(fecha)]} ${Number(fecha.slice(8))}`}</b>
@@ -202,9 +214,9 @@ export default function Historial() {
                   <li key={f.id} style={{ "--c": color(f.barbero_id) } as CSSProperties}>
                     <span className="hs-hora num">{hm(f.inicio_min)}</span>
                     <span className="hs-cuerpo">
-                      <b>{f.cliente_nombre}</b>
+                      <b><Resaltar texto={f.cliente_nombre} q={q} /></b>
                       <small>
-                        {f.servicio_nombre}
+                        <Resaltar texto={f.servicio_nombre} q={q} />
                         {esDueno && nombreDe(f.barbero_id) && (
                           <>
                             {" · "}

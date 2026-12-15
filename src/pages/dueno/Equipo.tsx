@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { consultas, qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
+import { qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import type { ComponentProps } from "react";
 import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from "react";
@@ -16,7 +16,7 @@ import Avatar from "../../components/Avatar";
 import { urlFoto } from "../../lib/perfil";
 import Hoja from "../../components/Hoja";
 import AsistenteBarbero from "../../components/AsistenteBarbero";
-import Deslizable from "../../components/Deslizable";
+import FilaDeslizable from "../../components/FilaDeslizable";
 import Icon from "../../components/Icon";
 import { useColoresBarberos } from "../../lib/colores";
 import { clp } from "../../lib/dinero";
@@ -32,37 +32,12 @@ export default function Equipo() {
   const error = consulta.isError ? "No pudimos cargar el equipo. Revisa tu conexión." : "";
   const [nuevo, setNuevo] = useState(false);
   const [editar, setEditar] = useState<Perfil | null>(null);
+  const [pedirQuitar, setPedirQuitar] = useState(false); // se abrió deslizando: la ficha pide confirmar al tiro
   const cupo = useQuery(qCupo).data ?? null;
   const lleno = cupo?.limite != null && cupo.usados >= cupo.limite;
   const cuentas = useQuery(qCuentas(hoyChile())).data;
   const color = useColoresBarberos();
   const cargar = () => void refrescar("equipo", "citas", "publico", "perfil");
-  const avisar = useToast();
-
-  /** Activa o desactiva a una persona. Devuelve el motivo si no se pudo. */
-  const poner = async (p: Perfil, activo: boolean): Promise<string> => {
-    const { data, error: err } = await supabase.from("perfiles").update({ activo }).eq("id", p.id).select("id");
-    if (err && /LIMITE_PLAN/.test(err.message)) return err.message.replace(/^.*LIMITE_PLAN:\s*/, "");
-    if (err || !data || data.length === 0) return "No se pudo hacer el cambio.";
-    // Se ve al tiro; luego se confirma con el servidor.
-    consultas.setQueryData<Perfil[]>(qEquipo.queryKey, (l) => l?.map((x) => (x.id === p.id ? { ...x, activo } : x)));
-    cargar();
-    return "";
-  };
-
-  const alternar = async (p: Perfil) => {
-    const motivo = await poner(p, !p.activo);
-    if (motivo) return avisar(motivo, "error");
-    if (!p.activo) return avisar(`${p.nombre} activado`);
-    avisar(`${p.nombre} desactivado`, "ok", {
-      accion: {
-        texto: "Deshacer",
-        alHacer: () =>
-          void poner(p, true).then((m) => (m ? avisar(m, "error") : avisar(`${p.nombre} volvió a estar activo`))),
-      },
-    });
-  };
-
   return (
     <>
       <div className="ag-cab">
@@ -100,7 +75,7 @@ export default function Equipo() {
           const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
             <li key={p.id}>
-              <Deslizable tono={p.activo ? "peligro" : "ok"} icono={p.activo ? "close" : "check"} quitar={false} activo={p.rol !== "dueno"} onAccion={() => void alternar(p)}>
+              <FilaDeslizable etiqueta="Quitar" icono="close" delicado activo={p.rol !== "dueno" && p.id !== yo?.id} onDelicado={() => { setPedirQuitar(true); setEditar(p); }}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
                 <span className="eq-arriba">
                   <span className="eq-foto">
@@ -135,7 +110,7 @@ export default function Equipo() {
                   </span>
                 )}
               </button>
-              </Deslizable>
+              </FilaDeslizable>
             </li>
           );
         })}
@@ -185,7 +160,11 @@ export default function Equipo() {
         <EditarPersona
           persona={editar}
           esYo={editar.id === yo?.id}
-          onCerrar={() => setEditar(null)}
+          confirmarAlAbrir={pedirQuitar}
+          onCerrar={() => {
+            setEditar(null);
+            setPedirQuitar(false);
+          }}
           onListo={() => {
             setEditar(null);
             cargar();
@@ -202,11 +181,13 @@ type IconoNombre = ComponentProps<typeof Icon>["nombre"];
 function EditarPersona({
   persona,
   esYo,
+  confirmarAlAbrir,
   onCerrar,
   onListo,
 }: {
   persona: Perfil;
   esYo: boolean;
+  confirmarAlAbrir: boolean;
   onCerrar: () => void;
   onListo: () => void;
 }) {
@@ -216,7 +197,7 @@ function EditarPersona({
   const [nombre, setNombre] = useState(persona.nombre);
   const [telefono, setTelefono] = useState(persona.telefono);
   const [comision, setComision] = useState(String(persona.comision_pct));
-  const [confirmar, setConfirmar] = useState(false);
+  const [confirmar, setConfirmar] = useState(confirmarAlAbrir);
   const [activo, setActivo] = useState(persona.activo);
   const [clave, setClave] = useState("");
   const [error, setError] = useState("");

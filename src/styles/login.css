@@ -1,0 +1,58 @@
+/* Pantalla de ingreso (prefijo ig-). Mismo estilo de la portada: Archivo, negro cálido y un solo acento latón. */
+.ig {
+  --ig-bg: #0f0e0c; --ig-campo: #171512; --ig-tx: #efebe4; --ig-mut: #cfc9bf; --ig-apagado: #a39e95; --ig-line: #2a2722; --ig-borde: #3a362f; --ig-lat: #c8963e; --ig-tinta: #14110c; --ig-error: #e8957f;
+  --ig-fuente: "Archivo Variable", Archivo, system-ui, sans-serif;
+  min-height: 100dvh; display: flex; flex-direction: column; background: var(--ig-bg); color: var(--ig-tx); font-family: var(--ig-fuente);
+}
+.ig-barra { flex: none; display: flex; align-items: center; height: 64px; padding: 0 20px; }
+.ig-logo { display: inline-flex; align-items: center; gap: 10px; min-height: 44px; color: var(--ig-tx); white-space: nowrap; font: 800 24px/1 var(--ig-fuente); font-stretch: 70%; text-transform: uppercase; letter-spacing: .01em; text-decoration: none; }
+.ig-logo b { font-weight: 400; }
+.ig-cuerpo { flex: 1; display: flex; flex-direction: column; gap: 28px; padding: 12px 20px 40px; }
+.ig-h1 { margin: 0; font: 800 44px/.95 var(--ig-fuente); font-stretch: 70%; text-transform: uppercase; letter-spacing: 0; color: var(--ig-tx); }
+.ig-h1 span { color: var(--ig-lat); }
+.ig-caja { width: 100%; max-width: 380px; }
+.ig-titulo { margin: 0; font: 700 28px/1.1 var(--ig-fuente); font-stretch: 80%; text-transform: uppercase; }
+.ig-bajada { margin: 8px 0 22px; color: var(--ig-mut); font-size: 16px; line-height: 1.4; }
+.ig form { display: grid; gap: 16px; }
+.ig-grupo { display: grid; gap: 16px; margin: 0; padding: 0; border: 0; min-width: 0; }
+.ig-campo { display: grid; gap: 8px; }
+.ig-campo label { color: var(--ig-tx); font-size: 15px; font-weight: 600; }
+.ig input { width: 100%; height: 50px; padding: 0 14px; border: 1px solid var(--ig-borde); border-radius: 10px; background: var(--ig-campo); color: var(--ig-tx); font: 400 16px var(--ig-fuente); }
+.ig input:focus { border-color: var(--ig-lat); outline: 0; }
+.ig input:focus-visible { outline: 2px solid var(--ig-lat); outline-offset: 2px; }
+.ig input[aria-invalid="true"] { border-color: var(--ig-error); }
+.ig-fijo { display: flex; align-items: center; gap: 8px; min-height: 50px; padding-left: 14px; border: 1px solid var(--ig-line); border-radius: 10px; }
+.ig-fijo input { height: 48px; padding: 0; border: 0; border-radius: 0; background: none; color: var(--ig-mut); text-overflow: ellipsis; }
+.ig-fijo input:focus-visible { outline: 0; }
+.ig-clave { position: relative; }
+.ig-clave input { padding-right: 52px; }
+.ig-ojo { position: absolute; top: 3px; right: 3px; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; border-radius: 8px; background: none; color: var(--ig-apagado); cursor: pointer; }
+.ig-ojo:hover { color: var(--ig-tx); }
+.ig-ojo svg { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ig-error { margin: 0; color: var(--ig-error); font-size: 14px; line-height: 1.35; }
+.ig-nota { margin: 0; color: var(--ig-apagado); font-size: 14px; line-height: 1.35; }
+.ig-alerta { margin: 0 0 16px; padding: 12px 14px; border: 1px solid var(--ig-error); border-radius: 10px; color: var(--ig-error); font-size: 15px; line-height: 1.4; }
+.ig-alerta b { font-weight: 600; }
+.ig-btn { display: inline-flex; align-items: center; justify-content: center; gap: 10px; width: 100%; min-height: 50px; padding: 0 20px; border: 1px solid var(--ig-lat); border-radius: 10px; background: var(--ig-lat); color: var(--ig-tinta); font: 600 16px/1 var(--ig-fuente); cursor: pointer; transition: filter .15s ease, background-color .15s ease, color .15s ease, transform var(--t-toque, 120ms) var(--curva, ease); }
+.ig-btn:hover:not(:disabled) { filter: brightness(1.08); }
+.ig-btn:disabled { border-color: var(--ig-line); background: var(--ig-line); color: var(--ig-apagado); cursor: not-allowed; }
+.ig-btn-borde { background: transparent; border-color: var(--ig-borde); color: var(--ig-tx); }
+.ig-btn-borde:hover:not(:disabled) { filter: none; border-color: var(--ig-tx); }
+.ig-giro { width: 16px; height: 16px; border: 2px solid currentColor; border-right-color: transparent; border-radius: 50%; animation: ig-gira .7s linear infinite; }
+@keyframes ig-gira { to { transform: rotate(1turn); } }
+.ig-enlace { display: inline-flex; align-items: center; gap: 8px; min-height: 44px; padding: 0 4px; border: 0; background: none; color: var(--ig-lat); font: 500 15px var(--ig-fuente); text-decoration: underline; text-underline-offset: 4px; cursor: pointer; }
+.ig-enlace:hover { color: var(--ig-tx); }
+.ig-pie .ig-enlace { color: var(--ig-mut); }
+.ig-instalar svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.ig-ayuda { margin: 24px 0 8px; color: var(--ig-apagado); font-size: 14px; line-height: 1.45; }
+.ig-pie { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 20px; }
+@media (prefers-reduced-motion: reduce) { .ig-giro { animation-duration: 1.6s; } }
+
+/* Tablet y computador */
+@media (min-width: 900px) {
+  .ig-barra { height: 80px; padding: 0 clamp(24px, 5vw, 64px); border-bottom: 1px solid var(--ig-line); }
+  .ig-cuerpo { flex-direction: row; align-items: center; justify-content: space-between; gap: clamp(40px, 6vw, 96px); padding: 40px clamp(24px, 5vw, 64px) 56px; }
+  .ig-frase { flex: 1; min-width: 0; }
+  .ig-h1 { font-size: clamp(64px, 8vw, 120px); }
+  .ig-caja { flex: none; width: 380px; }
+}

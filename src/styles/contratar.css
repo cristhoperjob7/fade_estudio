@@ -45,13 +45,12 @@
 .fs-landing.rg { position: fixed; top: 0; left: 0; right: 0; height: 100dvh; min-height: 0; z-index: 40; background: #0a0b0f; overflow: hidden; padding: 0; }
 .rg-in { position: relative; display: flex; flex-direction: column; height: 100%; max-width: 520px; margin: 0 auto; }
 .rg-cab { padding: calc(14px + env(safe-area-inset-top)) 16px 0; }
-.rg-barra { height: 3px; border-radius: 9px; background: #1d212c; }
-.rg-barra i { display: block; height: 100%; border-radius: 9px; background: #2563eb; transition: width .45s cubic-bezier(.22, 1, .36, 1); }
-.rg-fila { display: flex; align-items: center; justify-content: space-between; margin-top: 8px; }
-.rg-fila span { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #8fb0ff; }
-.rg-atras { display: grid; place-items: center; width: 44px; height: 44px; margin-left: -10px; border: 0; border-radius: 50%; background: none; color: #c9cdd8; cursor: pointer; }
-.rg-atras:active { background: #1d212c; }
-.rg-escena { position: relative; flex: 1; min-height: 0; }
+.rg-barra { height: 2px; background: #2a2722; overflow: hidden; }
+.rg-barra i { display: block; width: 100%; height: 100%; background: #c8963e; transform-origin: 0 50%; transition: transform 320ms var(--curva); }
+.rg-fila { display: flex; align-items: center; justify-content: space-between; margin-top: 6px; }
+.rg-fila span { font-size: 14px; font-weight: 500; color: #a39e95; }
+.rg-atras { display: inline-flex; align-items: center; min-height: 44px; margin-left: -8px; padding: 0 8px; border: 0; border-radius: 4px; background: none; color: #efebe4; font: 500 15px var(--font-base); cursor: pointer; }
+.rg-escena { position: relative; flex: 1; min-height: 0; overflow: hidden; }
 .rg-panel { position: absolute; inset: 0; display: flex; flex-direction: column; overflow-y: auto; padding: clamp(40px, 9vh, 90px) 22px 108px; }
 .rg-centro { position: relative; display: grid; gap: 16px; }
 .rg-panel h1 { margin: 0; font-size: 28px; line-height: 1.2; }
@@ -79,20 +78,22 @@
 .rg-res span { flex: none; color: #9298a8; font-size: 13px; }
 .rg-res b { flex: 1; min-width: 0; text-align: right; font-size: 14px; font-weight: 600; overflow-wrap: anywhere; }
 .rg-res em { flex: none; font-style: normal; font-size: 12px; color: #8fb0ff; }
-.rg-flecha { position: absolute; left: 50%; bottom: calc(26px + env(safe-area-inset-bottom)); width: 60px; height: 60px; margin-left: -30px; display: grid; place-items: center; border: 0; border-radius: 50%; background: #e0b24a; color: #1a1405; box-shadow: 0 8px 24px rgba(0, 0, 0, .5); cursor: pointer; transition: transform .35s cubic-bezier(.34, 1.56, .64, 1), background-color .2s, color .2s; }
-.rg-flecha svg { width: 26px; height: 26px; fill: none; stroke: currentColor; stroke-width: 2.6; stroke-linecap: round; stroke-linejoin: round; }
-.rg-flecha:not(.no) svg { animation: rg-baja 1.4s ease-in-out infinite; }
-.rg-flecha.no { background: #1d212c; color: #5d6475; transform: scale(.85); }
-.rg-entra { animation: rg-desde-abajo .45s cubic-bezier(.22, 1, .36, 1) both; }
-.rg-sale { animation: rg-hacia-arriba .18s ease both; pointer-events: none; }
-.rg-atr .rg-entra { animation-name: rg-desde-arriba; }
-.rg-atr .rg-sale { animation-name: rg-hacia-abajo; }
-@keyframes rg-baja { 50% { transform: translateY(5px); } }
-@keyframes rg-desde-abajo { from { transform: translateY(28px); opacity: 0; } }
-@keyframes rg-hacia-arriba { to { transform: translateY(-28px); opacity: 0; } }
-@keyframes rg-desde-arriba { from { transform: translateY(-28px); opacity: 0; } }
-@keyframes rg-hacia-abajo { to { transform: translateY(28px); opacity: 0; } }
-@media (prefers-reduced-motion: reduce) { .rg-entra, .rg-sale, .rg-flecha svg, .rg-barra i { animation: none !important; transition: none; } .rg-sale { display: none; } }
+.rg-flecha { position: absolute; left: 22px; right: 22px; bottom: calc(20px + env(safe-area-inset-bottom)); height: 48px; display: flex; align-items: center; justify-content: center; gap: 10px; border: 0; border-radius: 4px; background: #8a6120; color: #fff; font: 600 16px var(--font-base); cursor: pointer; transition: transform var(--t-toque) var(--curva), background-color var(--t-corto) ease, color var(--t-corto) ease; }
+@media (min-width: 600px) { .rg-flecha { right: auto; min-width: 220px; } }
+.rg-flecha svg { width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: transform var(--t-corto) var(--curva); }
+.rg-flecha:hover svg, .rg-flecha:active svg { transform: translateX(3px); }
+.rg-flecha.no { background: #2a2722; color: #8b857b; }
+/* Las preguntas se deslizan de lado: la nueva entra por la derecha y la anterior sale por la izquierda (al volver, al revés). */
+.rg-entra { animation: rg-entra-der var(--t-hoja) var(--resorte) both; }
+.rg-sale { animation: rg-sale-izq var(--t-hoja) var(--resorte) both; pointer-events: none; }
+.rg-atr .rg-entra { animation-name: rg-entra-izq; }
+.rg-atr .rg-sale { animation-name: rg-sale-der; }
+@keyframes rg-entra-der { from { transform: translateX(100%); opacity: .2; } }
+@keyframes rg-sale-izq { to { transform: translateX(-100%); opacity: .2; } }
+@keyframes rg-entra-izq { from { transform: translateX(-100%); opacity: .2; } }
+@keyframes rg-sale-der { to { transform: translateX(100%); opacity: .2; } }
+@keyframes rg-fundir { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .rg-entra, .rg-atr .rg-entra { animation: rg-fundir 120ms ease both !important; } .rg-sale { display: none; } .rg-barra i { transition: none; } }
 .rg-pie.rg-izq { text-align: left; }
 .rg-comuna { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
 .rg-comuna small { color: #9298a8; font-size: 12px; text-align: right; }

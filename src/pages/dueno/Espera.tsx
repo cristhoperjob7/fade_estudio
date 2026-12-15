@@ -8,7 +8,7 @@ import { fechaLarga, hm, hoyChile } from "../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
 import Silueta from "../../components/Silueta";
 import Icon from "../../components/Icon";
-import Deslizable from "../../components/Deslizable";
+import FilaDeslizable from "../../components/FilaDeslizable";
 import { useToast } from "../../components/Toast";
 
 type Fila = {
@@ -119,7 +119,7 @@ ${enlaceReserva(f)}`;
                 const horas = libres[(filas ?? []).indexOf(f)]?.data ?? [];
                 return (
                   <li key={f.id}>
-                    <Deslizable onAccion={() => quitar(f)}>
+                    <FilaDeslizable onEliminar={() => quitar(f)}>
                       <div className="es-fila">
                         <span className="es-ini">{f.cliente_nombre.trim().slice(0, 2).toUpperCase()}</span>
                         <span className="fila-cuerpo">
@@ -136,7 +136,7 @@ ${enlaceReserva(f)}`;
                           {f.estado === "avisada" ? "Otra vez" : (<><Icon nombre="whatsapp" size={16} /> Avisar</>)}
                         </button>
                       </div>
-                    </Deslizable>
+                    </FilaDeslizable>
                   </li>
                 );
               })}

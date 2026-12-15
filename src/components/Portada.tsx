@@ -114,7 +114,7 @@ export function CabeceraPortada() {
     <>
       <div className="fs-poste" aria-hidden="true" />
       <header className="fs-cab">
-        <Link to="/fade-studio" className="fs-marca" aria-label="Fade Studio">
+        <Link to="/" className="fs-marca" aria-label="Fade Studio">
           <FadeMark size={32} />
           <span>Fade Studio</span>
         </Link>

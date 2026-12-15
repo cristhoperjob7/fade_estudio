@@ -14,6 +14,7 @@ import Inicio from "./pages/dueno/Inicio";
 import Reservas from "./pages/dueno/Reservas";
 import Agenda from "./pages/barbero/Agenda";
 import Historial from "./pages/Historial";
+import Ganancias from "./pages/barbero/Ganancias";
 import PlanDueno from "./pages/dueno/Plan";
 import AgendaGeneral from "./pages/dueno/AgendaGeneral";
 import Equipo from "./pages/dueno/Equipo";
@@ -39,14 +40,16 @@ const PESTANAS_DUENO: Pestana[] = [
   { ruta: "/panel/inicio", texto: "Inicio", icono: "home", barra: true },
   { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal", barra: true },
   { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt", barra: true },
-  { ruta: "/panel/equipo", texto: "Equipo", icono: "users", barra: true },
-  { ruta: "/panel/reportes", texto: "Reportes", icono: "percent" },
-  { ruta: "/panel/recordatorios", texto: "Recordatorios", icono: "whatsapp" },
-  { ruta: "/panel/espera", texto: "Lista de espera", icono: "clock" },
-  { ruta: "/panel/historial", texto: "Historial", icono: "clock" },
-  { ruta: "/panel/plan", texto: "Mi plan", icono: "tag" },
-  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
+  { ruta: "/panel/espera", texto: "Lista de espera", icono: "hourglass", pro: true },
+  { ruta: "/panel/recordatorios", texto: "Recordatorios", icono: "whatsapp", grupo: "clientes", pro: true },
+  { ruta: "/panel/tu/pagina", texto: "Mi página", icono: "pagina", grupo: "clientes", pro: true },
+  { ruta: "/panel/equipo", texto: "Equipo", icono: "users", barra: true, grupo: "negocio" },
+  { ruta: "/panel/reportes", texto: "Reportes", icono: "barras", grupo: "negocio", pro: true },
+  { ruta: "/panel/historial", texto: "Historial", icono: "historial", grupo: "negocio" },
+  { ruta: "/panel/plan", texto: "Mi plan", icono: "tag", grupo: "abajo" },
+  { ruta: "/panel/tu", texto: "Tú", lateral: "Tu cuenta", icono: "user", tu: true },
 ];
+const PESTANAS_GERENTE: Pestana[] = PESTANAS_DUENO.filter((p) => p.ruta !== "/panel/plan");
 const PESTANAS_ADMIN: Pestana[] = [
   { ruta: "/admin/resumen", texto: "Resumen", icono: "home", barra: true },
   { ruta: "/admin/barberias", texto: "Barberías", icono: "shop", barra: true },
@@ -54,18 +57,20 @@ const PESTANAS_ADMIN: Pestana[] = [
   { ruta: "/admin/planes", texto: "Planes", icono: "tag", barra: true },
   { ruta: "/admin/descuentos", texto: "Descuentos", icono: "percent" },
   { ruta: "/admin/logos", texto: "Logos", icono: "camera" },
-  { ruta: "/admin/tu", texto: "Tú", icono: "user", tu: true },
+  { ruta: "/admin/tu", texto: "Tú", lateral: "Tu cuenta", icono: "user", tu: true },
 ];
 const PESTANAS_RECEPCION: Pestana[] = [
   { ruta: "/panel/agenda-general", texto: "Agenda", icono: "cal", barra: true },
   { ruta: "/panel/reservas", texto: "Reservas", icono: "receipt", barra: true },
-  { ruta: "/panel/recordatorios", texto: "Recordatorios", icono: "whatsapp", barra: true },
-  { ruta: "/panel/espera", texto: "Lista de espera", icono: "clock", barra: true },
-  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
+  { ruta: "/panel/recordatorios", texto: "Recordatorios", corto: "Avisos", icono: "whatsapp", barra: true, grupo: "clientes" },
+  { ruta: "/panel/espera", texto: "Lista de espera", corto: "Espera", icono: "hourglass", barra: true },
+  { ruta: "/panel/historial", texto: "Historial", icono: "historial", grupo: "clientes" },
+  { ruta: "/panel/tu", texto: "Tú", lateral: "Tu cuenta", icono: "user", tu: true },
 ];
 const PESTANAS_BARBERO: Pestana[] = [
   { ruta: "/panel/agenda", texto: "Agenda", icono: "cal", barra: true },
-  { ruta: "/panel/tu", texto: "Tú", icono: "user", tu: true },
+  { ruta: "/panel/ganancias", texto: "Mis ganancias", lateral: "Mis ganancias", icono: "cash", barra: true },
+  { ruta: "/panel/tu", texto: "Tú", lateral: "Tu cuenta", icono: "user", tu: true },
 ];
 
 function Cargando() {
@@ -104,12 +109,12 @@ function RequiereRol({ roles }: { roles: Rol[] }) {
 /** Un solo panel para todos; las opciones del menú dependen del perfil. */
 function ShellPanel() {
   const { perfil } = useAuth();
-  return <Shell pestanas={perfil?.rol === "dueno" ? PESTANAS_DUENO : perfil?.rol === "recepcion" ? PESTANAS_RECEPCION : PESTANAS_BARBERO} />;
+  return <Shell pestanas={perfil?.rol === "dueno" ? PESTANAS_DUENO : perfil?.rol === "gerente" ? PESTANAS_GERENTE : perfil?.rol === "recepcion" ? PESTANAS_RECEPCION : PESTANAS_BARBERO} />;
 }
 
 function IrAlInicio() {
   const { perfil } = useAuth();
-  return <Navigate to={perfil?.rol === "dueno" ? "/panel/inicio" : perfil?.rol === "recepcion" ? "/panel/agenda-general" : "/panel/agenda"} replace />;
+  return <Navigate to={perfil?.rol === "dueno" || perfil?.rol === "gerente" ? "/panel/inicio" : perfil?.rol === "recepcion" ? "/panel/agenda-general" : "/panel/agenda"} replace />;
 }
 
 /** Al entrar a otra página pública, se muestra desde arriba (no donde estaba el scroll de la anterior). */
@@ -162,24 +167,28 @@ export default function App() {
           <Route path="tu/:seccion" element={<TuSeccion />} />
           <Route path="perfil" element={<Navigate to="/panel/tu/perfil" replace />} />
 
-          <Route element={<RequiereRol roles={["dueno", "recepcion"]} />}>
+          <Route element={<RequiereRol roles={["dueno", "gerente", "recepcion"]} />}>
+            <Route path="historial" element={<Historial />} />
             <Route path="agenda-general" element={<AgendaGeneral />} />
             <Route path="reservas" element={<Reservas />} />
             <Route path="recordatorios" element={<Recordatorios />} />
             <Route path="espera" element={<Espera />} />
           </Route>
 
-          <Route element={<RequiereRol roles={["dueno"]} />}>
+          <Route element={<RequiereRol roles={["dueno", "gerente"]} />}>
             <Route path="inicio" element={<Inicio />} />
-            <Route path="historial" element={<Historial />} />
             <Route path="reportes" element={<Reportes />} />
             <Route path="equipo" element={<Equipo />} />
+          </Route>
+
+          <Route element={<RequiereRol roles={["dueno"]} />}>
             <Route path="plan" element={<PlanDueno />} />
             <Route path="ajustes" element={<Navigate to="/panel/tu" replace />} />
           </Route>
 
           <Route element={<RequiereRol roles={["barbero"]} />}>
             <Route path="agenda" element={<Agenda />} />
+            <Route path="ganancias" element={<Ganancias />} />
             <Route path="cuenta" element={<Navigate to="/panel/tu/perfil" replace />} />
           </Route>
         </Route>

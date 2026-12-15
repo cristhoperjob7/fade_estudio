@@ -3,7 +3,10 @@ import { exigir } from "../../lib/consultas";
 import { supabase } from "../../lib/supabase";
 import { useAuth } from "../../lib/auth";
 import { clp } from "../../lib/dinero";
-import { hm } from "../../lib/fecha";
+import { diaSemana, hm, hoyChile, sumarDias } from "../../lib/fecha";
+import { qEquipo } from "../../lib/consultas";
+import { useState } from "react";
+import "../../styles/reportes.css";
 import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
 import Silueta from "../../components/Silueta";
 import Icon from "../../components/Icon";
@@ -21,6 +24,167 @@ type Reporte = {
 const DIAS = ["domingos", "lunes", "martes", "miércoles", "jueves", "viernes", "sábados"];
 const DIAS_CORTO = ["Dom", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb"];
 const SEMANAS = 8;
+
+type Periodo = "hoy" | "sem" | "mes" | "ant";
+type Cita = { fecha: string; barbero_id: string; servicio_nombre: string; precio: number; estado: string };
+const MESES_L = ["enero", "febrero", "marzo", "abril", "mayo", "junio", "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"];
+const primeroDeMes = (f: string, n = 0) => {
+  const [a, m] = f.split("-").map(Number);
+  const d = new Date(Date.UTC(a, m - 1 + n, 1));
+  return `${d.getUTCFullYear()}-${String(d.getUTCMonth() + 1).padStart(2, "0")}-01`;
+};
+/** Rango del periodo y el periodo anterior equivalente (mismos días, o el mes completo anterior). */
+function rangos(p: Periodo, hoy: string): { desde: string; hasta: string; pDesde: string; pHasta: string; titulo: string } {
+  if (p === "hoy") return { desde: hoy, hasta: hoy, pDesde: sumarDias(hoy, -1), pHasta: sumarDias(hoy, -1), titulo: "Hoy" };
+  if (p === "sem") {
+    const lunes = sumarDias(hoy, -((diaSemana(hoy) + 6) % 7));
+    return { desde: lunes, hasta: hoy, pDesde: sumarDias(lunes, -7), pHasta: sumarDias(hoy, -7), titulo: "Esta semana" };
+  }
+  if (p === "mes") {
+    const ini = primeroDeMes(hoy);
+    const pIni = primeroDeMes(hoy, -1);
+    const n = Number(hoy.slice(8)) - 1;
+    const pFin = sumarDias(pIni, n);
+    return { desde: ini, hasta: hoy, pDesde: pIni, pHasta: pFin < ini ? pFin : sumarDias(ini, -1), titulo: MESES_L[Number(hoy.slice(5, 7)) - 1] };
+  }
+  const ini = primeroDeMes(hoy, -1);
+  return { desde: ini, hasta: sumarDias(primeroDeMes(hoy), -1), pDesde: primeroDeMes(hoy, -2), pHasta: sumarDias(ini, -1), titulo: MESES_L[Number(ini.slice(5, 7)) - 1] };
+}
+const delta = (a: number, b: number) => (b === 0 ? (a === 0 ? "Igual que antes" : "Sin datos antes") : `${a >= b ? "+" : "−"}${Math.abs(Math.round(((a - b) / b) * 100))}% vs. periodo anterior`);
+
+function Kpi({ etiqueta, valor, nota, malo }: { etiqueta: string; valor: string; nota: string; malo?: boolean }) {
+  return (
+    <div className="rp2-kpi">
+      <small>{etiqueta}</small>
+      <b className="num">{valor}</b>
+      <span className={malo ? "rp2-mal" : nota.startsWith("+") ? "rp2-bien" : ""}>{nota}</span>
+    </div>
+  );
+}
+
+/** Reporte por periodo: 4 números con comparación, ingresos por día, por barbero, servicios y comisiones a pagar. */
+function PorPeriodo() {
+  const hoy = hoyChile();
+  const [periodo, setPeriodo] = useState<Periodo>("sem");
+  const r = rangos(periodo, hoy);
+  const equipo = useQuery(qEquipo).data ?? [];
+  const consulta = useQuery({
+    queryKey: ["citas", "reporte-periodo", r.pDesde, r.hasta],
+    queryFn: async () =>
+      (await exigir<Cita[] | null>(
+        supabase.from("citas").select("fecha,barbero_id,servicio_nombre,precio,estado").in("estado", ["atendida", "no_llego"]).gte("fecha", r.pDesde).lte("fecha", r.hasta).limit(5000),
+      )) ?? [],
+  });
+  const todas = consulta.data ?? null;
+  const act = (todas ?? []).filter((c) => c.fecha >= r.desde && c.fecha <= r.hasta);
+  const ant = (todas ?? []).filter((c) => c.fecha >= r.pDesde && c.fecha <= r.pHasta);
+  const resumen = (l: Cita[]) => {
+    const ok = l.filter((c) => c.estado === "atendida");
+    const ing = ok.reduce((a, c) => a + c.precio, 0);
+    return { ing, cortes: ok.length, ticket: ok.length ? Math.round(ing / ok.length) : 0, no: l.length - ok.length, ok };
+  };
+  const A = resumen(act);
+  const B = resumen(ant);
+
+  const porDia = new Map<string, number>();
+  for (const c of A.ok) porDia.set(c.fecha, (porDia.get(c.fecha) ?? 0) + c.precio);
+  const dias: { f: string; v: number }[] = [];
+  // «Esta semana» muestra de lunes a domingo; los días que faltan quedan vacíos.
+  const fin = periodo === "sem" ? sumarDias(r.desde, 6) : r.hasta;
+  for (let f = r.desde; f <= fin && dias.length < 31; f = sumarDias(f, 1)) dias.push({ f, v: porDia.get(f) ?? 0 });
+  const tope = Math.max(1, ...dias.map((d) => d.v));
+
+  const porBarbero = equipo
+    .filter((p) => p.atiende || p.rol === "barbero")
+    .map((p) => {
+      const ventas = A.ok.filter((c) => c.barbero_id === p.id).reduce((a, c) => a + c.precio, 0);
+      return { p, ventas, comision: Math.round((ventas * p.comision_pct) / 100) };
+    })
+    .sort((a, b) => b.ventas - a.ventas);
+  const serv = new Map<string, number>();
+  for (const c of A.ok) serv.set(c.servicio_nombre, (serv.get(c.servicio_nombre) ?? 0) + 1);
+  const servicios = [...serv.entries()].sort((a, b) => b[1] - a[1]).slice(0, 5);
+  const totalComisiones = porBarbero.reduce((a, x) => a + x.comision, 0);
+
+  return (
+    <section aria-label="Reporte por periodo">
+      <div className="bq-fil" role="group" aria-label="Periodo">
+        {(
+          [
+            ["hoy", "Hoy"],
+            ["sem", "Esta semana"],
+            ["mes", "Este mes"],
+            ["ant", "Mes pasado"],
+          ] as const
+        ).map(([k, t]) => (
+          <button key={k} type="button" aria-pressed={periodo === k} onClick={() => setPeriodo(k)}>
+            {t}
+          </button>
+        ))}
+      </div>
+      {consulta.isError && (
+        <p className="aviso error" role="alert">
+          No pudimos cargar el reporte. Revisa tu conexión.
+        </p>
+      )}
+      {!todas && !consulta.isError ? (
+        <Silueta filas={2} alto={90} />
+      ) : (
+        <>
+          <div className="rp2-kpis">
+            <Kpi etiqueta="Ingresos" valor={clp(A.ing)} nota={delta(A.ing, B.ing)} />
+            <Kpi etiqueta="Cortes" valor={String(A.cortes)} nota={delta(A.cortes, B.cortes)} />
+            <Kpi etiqueta="Ticket promedio" valor={clp(A.ticket)} nota={delta(A.ticket, B.ticket)} />
+            <Kpi etiqueta="No vinieron" valor={String(A.no)} nota={A.no === B.no ? "Igual que antes" : `${A.no > B.no ? "+" : "−"}${Math.abs(A.no - B.no)} vs. periodo anterior`} malo={A.no > B.no} />
+          </div>
+
+          <section className="rp-caja">
+            <h2 className="tu-cap">Ingresos por día</h2>
+            {A.ing === 0 && <p className="suave">Todavía no hay ventas en este periodo.</p>}
+            <div className="rp2-dias" role="img" aria-label="Ingresos por día">
+              {dias.map((d) => (
+                <span key={d.f} className="rp2-col" title={`${d.f}: ${clp(d.v)}`}>
+                  <i className={d.f === hoy ? "hoy" : d.f > hoy ? "futuro" : ""} style={{ height: `${Math.max(3, (d.v / tope) * 100)}%` }} />
+                  {dias.length <= 8 && <small>{DIAS_CORTO[diaSemana(d.f)]}</small>}
+                </span>
+              ))}
+            </div>
+          </section>
+
+          <section className="rp-caja">
+            <h2 className="tu-cap">Ingresos por barbero</h2>
+            {porBarbero.length === 0 ? <p className="suave">Aún no hay datos.</p> : <Barras datos={porBarbero.map((x) => ({ etiqueta: x.p.nombre.split(" ")[0], valor: x.ventas, texto: clp(x.ventas) }))} />}
+          </section>
+
+          <section className="rp-caja">
+            <h2 className="tu-cap">Servicios más pedidos</h2>
+            {servicios.length === 0 ? <p className="suave">Aún no hay datos.</p> : <Barras datos={servicios.map(([n, v]) => ({ etiqueta: n, valor: v, texto: String(v) }))} />}
+          </section>
+
+          <section className="rp-caja">
+            <h2 className="tu-cap">
+              Comisiones a pagar <span className="rp2-total">{clp(totalComisiones)}</span>
+            </h2>
+            <ul className="lista">
+              {porBarbero.map((x) => (
+                <li key={x.p.id} className="fila">
+                  <span className="fila-cuerpo">
+                    <b>{x.p.nombre}</b>
+                    <small>
+                      {x.p.comision_pct}% de {clp(x.ventas)}
+                    </small>
+                  </span>
+                  <b className="num">{clp(x.comision)}</b>
+                </li>
+              ))}
+            </ul>
+            <p className="suave">Solo cuentan los cortes marcados como atendidos en {r.titulo.toLowerCase()}.</p>
+          </section>
+        </>
+      )}
+    </section>
+  );
+}
 
 function Barras({ datos }: { datos: { etiqueta: string; valor: number; texto: string }[] }) {
   const max = Math.max(1, ...datos.map((d) => d.valor));
@@ -83,17 +247,9 @@ export default function Reportes() {
     <>
       <h1 className="titulo">Reportes</h1>
 
-      <section className="rp-resumen" aria-label="Últimos 30 días">
-        <div>
-          <small>Citas (30 días)</small>
-          <b>{r.resumen.citas_30d}</b>
-        </div>
-        <div>
-          <small>Ventas (30 días)</small>
-          <b>{clp(r.resumen.ingresos_30d)}</b>
-        </div>
-      </section>
+      <PorPeriodo />
 
+      <h2 className="seccion">Para decidir</h2>
       {consejos.length > 0 && (
         <section className="rp-caja" aria-label="Qué hacer">
           <h2 className="tu-cap">Qué hacer</h2>
@@ -104,38 +260,6 @@ export default function Reportes() {
           </ul>
         </section>
       )}
-
-      <section className="rp-caja">
-        <h2 className="tu-cap">Citas por día (últimas 8 semanas)</h2>
-        <Barras datos={[1, 2, 3, 4, 5, 6, 0].map((d) => ({ etiqueta: DIAS_CORTO[d], valor: r.dias[d].citas, texto: String(r.dias[d].citas) }))} />
-      </section>
-
-      <section className="rp-caja">
-        <h2 className="tu-cap">Servicios más rentables (90 días)</h2>
-        {r.servicios.length === 0 ? <p className="suave">Aún no hay datos.</p> : <Barras datos={r.servicios.map((s) => ({ etiqueta: s.nombre, valor: s.ingresos, texto: clp(s.ingresos) }))} />}
-      </section>
-
-      <section className="rp-caja">
-        <h2 className="tu-cap">Comisiones del mes</h2>
-        {r.comisiones.length === 0 ? (
-          <p className="suave">Aún no hay datos.</p>
-        ) : (
-          <ul className="lista">
-            {r.comisiones.map((c) => (
-              <li key={c.id} className="fila">
-                <span className="fila-cuerpo">
-                  <b>{c.nombre}</b>
-                  <small>
-                    {c.citas} {c.citas === 1 ? "atendida" : "atendidas"} · ventas {clp(c.ventas)} · {c.pct}%
-                  </small>
-                </span>
-                <b>{clp(c.comision)}</b>
-              </li>
-            ))}
-          </ul>
-        )}
-        <p className="suave">Solo cuentan las citas marcadas como atendidas este mes.</p>
-      </section>
 
       <section className="rp-caja">
         <h2 className="tu-cap">Clientes que no vuelven</h2>

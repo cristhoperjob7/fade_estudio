@@ -1,7 +1,7 @@
 import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useQuery } from "@tanstack/react-query";
-import { qInicio } from "../../lib/consultas";
+import { qInicio, qReservas, refrescar } from "../../lib/consultas";
 import type { Cobro, FilaInicio as FilaCita } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import { clp } from "../../lib/dinero";
@@ -10,6 +10,9 @@ import { useAuth } from "../../lib/auth";
 import { useMiPerfil } from "../../lib/perfil";
 import { useColoresBarberos } from "../../lib/colores";
 import Icon from "../../components/Icon";
+import { supabase } from "../../lib/supabase";
+import { useToast } from "../../components/Toast";
+import { useState } from "react";
 
 type Resumen = {
   ventas: number;
@@ -64,6 +67,19 @@ export default function Inicio() {
   const error = consulta.isError ? "No pudimos cargar el resumen. Revisa tu conexión." : "";
   const r: Resumen | null = consulta.data ? resumir(consulta.data) : null;
 
+  const avisar = useToast();
+  const porRevisar = useQuery(qReservas).data?.porRevisar ?? [];
+  const [confirmando, setConfirmando] = useState<string[]>([]);
+  // Confirma el pago ahí mismo (si hay dudas, se abre el comprobante en Reservas).
+  const confirmar = async (id: string, nombreCliente: string) => {
+    setConfirmando((l) => [...l, id]);
+    const { error: err } = await supabase.rpc("aprobar_cita", { p_cita: id });
+    setConfirmando((l) => l.filter((x) => x !== id));
+    if (err) return avisar(err.message || "No se pudo confirmar.", "error");
+    avisar(`Pago confirmado. ${nombreCliente.split(" ")[0]} ya tiene su hora`);
+    void refrescar("citas");
+  };
+
   const ahora = minutosChile();
   const [siguiente, ...despues] = r?.proximas ?? [];
 
@@ -83,13 +99,32 @@ export default function Inicio() {
         </p>
       )}
 
-      {r && r.porRevisar > 0 && (
-        <Link to="/panel/reservas" className="pendientes">
-          <span>
-            {r.porRevisar} {r.porRevisar === 1 ? "comprobante por revisar" : "comprobantes por revisar"}
-          </span>
-          <span aria-hidden="true">Revisar</span>
-        </Link>
+      {porRevisar.length > 0 && (
+        <section className="in-comp" aria-label="Comprobantes por revisar">
+          <h2 className="seccion">
+            Comprobantes por revisar <span className="in-cuenta">{porRevisar.length}</span>
+          </h2>
+          <ul className="in-lista">
+            {porRevisar.slice(0, 5).map((c) => (
+              <li key={c.id}>
+                <span className="in-cuerpo">
+                  <b>{c.cliente_nombre}</b>
+                  <small>
+                    {c.servicio_nombre} · {clp(c.precio)} · {c.fecha === hoy ? "hoy" : c.fecha.slice(8) + "/" + c.fecha.slice(5, 7)} {hm(c.inicio_min)}
+                  </small>
+                </span>
+                <button className="btn btn-chico btn-borde" disabled={confirmando.includes(c.id)} onClick={() => void confirmar(c.id, c.cliente_nombre)}>
+                  <Icon nombre="check" size={16} /> {confirmando.includes(c.id) ? "…" : "Confirmar"}
+                </button>
+              </li>
+            ))}
+          </ul>
+          {porRevisar.length > 5 && (
+            <Link to="/panel/reservas" className="in-ver">
+              Ver los {porRevisar.length} <Icon nombre="adelante" size={18} />
+            </Link>
+          )}
+        </section>
       )}
 
       <section className="in-ventas" aria-label="Resumen de hoy">

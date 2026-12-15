@@ -1,7 +1,8 @@
-export type Rol = "dueno" | "barbero" | "recepcion";
+export type Rol = "dueno" | "gerente" | "barbero" | "recepcion";
 
 export const ROL_LABEL: Record<Rol, string> = {
   dueno: "Dueño",
+  gerente: "Gerente",
   barbero: "Barbero",
   recepcion: "Recepcionista",
 };
@@ -51,6 +52,7 @@ export type EstadoCita =
   | "pendiente_pago"
   | "por_revisar"
   | "confirmada"
+  | "en_silla"
   | "atendida"
   | "rechazada"
   | "cancelada"
@@ -73,12 +75,13 @@ export type Cita = {
 
 export const ESTADO_LABEL: Record<EstadoCita, string> = {
   pendiente_pago: "Pendiente de pago",
-  por_revisar: "Por revisar",
+  por_revisar: "Por confirmar pago",
   confirmada: "Confirmada",
+  en_silla: "En la silla",
   atendida: "Atendida",
   rechazada: "Rechazada",
   cancelada: "Cancelada",
-  no_llego: "No llegó",
+  no_llego: "No vino",
   expirada: "Expirada",
 };
 

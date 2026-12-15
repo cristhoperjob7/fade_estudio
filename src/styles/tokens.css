@@ -1,0 +1,14 @@
+/* Colores y movimiento únicos de los paneles (Admin, Dueño, Gerente, Barbero, Recepción). Sin degradados.
+   Los nombres que ya existían en app.css/publico.css (--bg, --s1, --s2, --line, --tx, --ok) se aplican solo dentro de .panel,
+   para no cambiar la página pública. Los valores son los mismos del login (--ig-*). */
+:root {
+  --s3: #26221d; --pill: #2a2520; --line2: #3a362f;
+  --tx2: #cfc9bf; --tx3: #a39e95;
+  --acc: #c8963e; --acc-hover: #d9aa58; --acc-ink: #14110c; --acc-bg: #2a2218;
+  --ok-bg: #1b2318; --err: #e8957f; --err-bg: #2b1a15; --del: #9e3d2c;
+  --curva: cubic-bezier(.2, .8, .2, 1); --resorte: cubic-bezier(.32, .72, 0, 1);
+  --t-toque: 120ms; --t-corto: 200ms; --t-hoja: 440ms;
+}
+.panel {
+  --bg: #0f0e0c; --s1: #171512; --s2: #1d1a16; --line: #2a2722; --tx: #efebe4; --ok: #93bf8a;
+}

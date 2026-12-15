@@ -1,0 +1,24 @@
+/* Base de movimiento: variables, toque y foco. Todo el movimiento nuevo usa solo opacity y transform. */
+:root {
+  --curva: cubic-bezier(.2, .8, .2, 1);
+  --resorte: cubic-bezier(.32, .72, 0, 1);
+  --t-toque: 120ms;
+  --t-corto: 200ms;
+  --t-hoja: 440ms;
+}
+
+/* Al tocar un botón o enlace se hunde un poco. Con prioridad mínima: cualquier regla propia con transform gana. */
+:where(a[href], button, [role="button"]) { transition: transform var(--t-toque) var(--curva); }
+:where(a[href], button, [role="button"]):not(:disabled):active { transform: scale(.96); }
+
+/* Foco con teclado: contorno bronce de 2 px con 2 px de separación. */
+a:focus-visible, button:focus-visible, input:focus-visible, select:focus-visible, textarea:focus-visible, summary:focus-visible, [tabindex]:focus-visible, [role="button"]:focus-visible {
+  outline: 2px solid #c8963e;
+  outline-offset: 2px;
+}
+
+/* Reducir movimiento: nada se desliza, solo fundidos de 120 ms. */
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: 120ms !important; }
+  :where(a[href], button, [role="button"]):not(:disabled):active { transform: none; }
+}

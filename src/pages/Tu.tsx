@@ -4,7 +4,7 @@ import { useQuery } from "@tanstack/react-query";
 import { consultas, qEquipo, refrescar } from "../lib/consultas";
 import { supabase } from "../lib/supabase";
 import type { Perfil } from "../lib/types";
-import { Link, useNavigate } from "react-router-dom";
+import { Link, useNavigate, useOutletContext } from "react-router-dom";
 import { useAuth } from "../lib/auth";
 import { useMiPerfil } from "../lib/perfil";
 import { SECCIONES_TU } from "../lib/tu";
@@ -14,21 +14,31 @@ import Avatar, { iniciales } from "../components/Avatar";
 import Icon from "../components/Icon";
 import type { NombreIcono } from "../components/Icon";
 import { useToast } from "../components/Toast";
+import type { ContextoPanel, Pestana } from "../components/Shell";
 
 const SOPORTE = ((import.meta.env.VITE_SOPORTE_WHATSAPP as string | undefined) ?? "").replace(/\D/g, "");
 
+/** Lo que incluye cada plan, en una línea (para la fila «Mi plan»). */
+const INCLUYE_PLAN = {
+  basico: "Reservas 24/7, pago con comprobante y panel de barbero",
+  pro: "Hasta 5 barberos, avisos, promos, caja y página propia",
+  vip: "Barberos sin límite y página hecha a medida",
+} as const;
+
 /**
- * «Tú» (como en WhatsApp): foto y nombre arriba, y debajo todo lo que no está en la barra inferior,
- * ordenado en grupos. Cada fila abre una pantalla corta (/panel/tu/<seccion>).
+ * «Tú» en celular y «Tu cuenta» en tablet y computador.
+ * Computador: solo los datos (barbería, plan y cuenta); todo lo demás ya está en la barra lateral.
+ * Celular: además, lo que no está en las pestañas de abajo, con los mismos grupos y orden de la barra.
  */
 export default function Tu() {
   const { perfil, esAdmin, barberia, cerrarSesion } = useAuth();
   const { datos, foto } = useMiPerfil();
-  const avisar = useToast();
   const navegar = useNavigate();
+  const { pestanas } = useOutletContext<ContextoPanel>();
 
   const rojo = !perfil && esAdmin;
-  const dueno = perfil?.rol === "dueno";
+  const gerente = perfil?.rol === "gerente";
+  const dueno = perfil?.rol === "dueno" || gerente; // el gerente ve lo del dueño, menos plan y datos de transferencia
   const base = rojo ? "/admin/tu" : "/panel/tu";
   const plan = barberia?.plan ?? "basico";
   const nombre = datos ? [datos.nombre, datos.apellidos].filter(Boolean).join(" ") : perfil?.nombre ?? "";
@@ -36,27 +46,36 @@ export default function Tu() {
   const ella = datos?.sexo === "femenino";
   const neutro = !datos?.sexo && Boolean(datos?.genero);
   const recepcion = perfil?.rol === "recepcion";
-  const rol = rojo ? "Superadmin" : dueno ? (ella ? "Dueña" : neutro ? "Dueño/a" : "Dueño") : recepcion ? "Recepcionista" : ella ? "Barbera" : neutro ? "Barbero/a" : "Barbero";
-  const enlace = barberia ? `${window.location.origin}/b/${barberia.slug}` : "";
+  const rol = rojo ? "Admin" : gerente ? "Gerente" : dueno ? (ella ? "Dueña" : neutro ? "Dueño/a" : "Dueño") : recepcion ? "Recepcionista" : ella ? "Barbera" : neutro ? "Barbero/a" : "Barbero";
 
   const fila = (s: SeccionTu, detalle?: ReactNode) => (
     <Fila to={`${base}/${s}`} icono={SECCIONES_TU[s].icono} texto={SECCIONES_TU[s].titulo} detalle={detalle} />
   );
 
-  async function compartir() {
-    if (!enlace) return;
-    try {
-      if (navigator.share) {
-        await navigator.share({ title: titulo, text: `Reserva tu hora en ${titulo}`, url: enlace });
-        return;
-      }
-      await navigator.clipboard.writeText(enlace);
-      avisar("Enlace de tu página copiado");
-    } catch (err) {
-      // Si la persona cierra el menú de compartir no es un error.
-      if ((err as Error).name !== "AbortError") avisar("No se pudo compartir. Copia el enlace desde Mi página.", "error");
-    }
-  }
+  // Lo que no está en las pestañas de abajo, con los grupos de la barra lateral.
+  const enBarra = pestanas.filter((p) => p.barra).slice(0, 4);
+  const resto = pestanas.filter((p) => !p.tu && !enBarra.includes(p) && p.grupo !== "abajo");
+  const bloqueada = (p: Pestana) => dueno && plan === "basico" && Boolean(p.pro);
+  const filaMenu = (p: Pestana) => {
+    const bloq = bloqueada(p);
+    return (
+      <Fila
+        key={p.ruta}
+        to={bloq ? "/panel/plan" : p.ruta}
+        icono={p.icono}
+        texto={p.texto}
+        detalle={
+          bloq ? (
+            <span className="tu-pro">
+              <Icon nombre="lock" size={13} />
+              PRO
+            </span>
+          ) : undefined
+        }
+      />
+    );
+  };
+  const grupoMenu = (titulo: string | undefined, lista: Pestana[]) => (lista.length ? <Grupo titulo={titulo}>{lista.map(filaMenu)}</Grupo> : null);
 
   async function salir() {
     await cerrarSesion();
@@ -65,7 +84,7 @@ export default function Tu() {
 
   return (
     <div className="tu">
-      <header className="tu-cab">
+      <Link to={dueno ? `${base}/barberia` : `${base}/perfil`} className="tu-cab tu-cab-mov tu-solo-mov">
         <Avatar iniciales={perfil?.iniciales || (nombre ? iniciales(nombre) : "?")} foto={foto} rojo={rojo} plan={plan} grande />
         <h1 className="tu-nombre">{titulo}</h1>
         <p className="tu-rol">
@@ -73,110 +92,73 @@ export default function Tu() {
           <span className={rojo ? "rol-rojo" : `rol-${plan}`}>{rol}</span>
           {dueno && <b className={`tu-plan tu-plan-${plan}`}>{PLAN_LABEL[plan]}</b>}
         </p>
-        <div className="tu-acciones">
-          <Link to={`${base}/perfil`} className="tu-accion">
-            <Icon nombre="edit" size={18} /> Editar perfil
-          </Link>
-          {dueno && enlace && (
-            <button type="button" className="tu-accion" onClick={compartir}>
-              <Icon nombre="compartir" size={18} /> Compartir
-            </button>
-          )}
-        </div>
+      </Link>
+      <header className="tu-solo-pc">
+        <h1 className="titulo">Tu cuenta</h1>
+        <p className="tu-sub">Tus datos y los de tu barbería. Todo lo demás está en la barra.</p>
       </header>
 
-      {dueno && (
-        <Grupo titulo="Mi barbería">
-          {fila("servicios")}
-          {fila("barberia")}
-          {fila("horario")}
-          {fila("transferencia")}
-          <Atiendo />
-        </Grupo>
-      )}
+      <div className="tu-solo-mov">
+        {grupoMenu(undefined, resto.filter((p) => !p.grupo))}
+        {grupoMenu("Clientes", resto.filter((p) => p.grupo === "clientes"))}
+        {grupoMenu("Negocio", resto.filter((p) => p.grupo === "negocio"))}
+      </div>
 
-      {dueno && (
-        <Grupo titulo="Negocio">
-          <Fila to="/panel/historial" icono="clock" texto="Historial" />
-          <Fila to="/panel/plan" icono="tag" texto="Mi plan" detalle={<span className={plan === "basico" ? undefined : "tu-oro"}>{PLAN_LABEL[plan]}</span>} />
-        </Grupo>
-      )}
+      <div className={`tu-cols${dueno ? "" : " tu-cols-solo"}`}>
+        {dueno && (
+          <div>
+            <Grupo titulo="Barbería">
+              {fila("servicios")}
+              {fila("barberia")}
+              {fila("horario")}
+              {!gerente && fila("transferencia")}
+              <Atiendo />
+            </Grupo>
 
-      {dueno && (
-        <section className={`tp-caja${plan === "basico" ? " tp-bloq" : ""}`} aria-label="Funciones PRO">
-          <div className="tp-cab">
-            <h2>👑 Funciones PRO</h2>
-            <span className="tp-tag">{plan === "basico" ? "BLOQUEADO" : "INCLUIDO"}</span>
+            {!gerente && (
+            <Grupo titulo="Plan">
+              <Fila to="/panel/plan" icono="tag" texto="Mi plan" sub={INCLUYE_PLAN[plan]} detalle={<span className={plan === "basico" ? undefined : "tu-oro"}>{PLAN_LABEL[plan]}</span>} />
+            </Grupo>
+            )}
+
+            {plan === "vip" && !gerente && SOPORTE && (
+              <section className="tu-grupo" aria-label="Soporte VIP">
+                <div className="tu-caja tu-vip">
+                  <a
+                    className="tu-fila"
+                    href={`https://wa.me/${SOPORTE}?text=${encodeURIComponent(`Hola, soy de ${titulo} (plan VIP) y necesito ayuda.`)}`}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
+                    <span className="tu-ico">
+                      <Icon nombre="ayuda" size={20} />
+                    </span>
+                    <span className="tu-txt">Soporte VIP</span>
+                    <span className="tu-det">WhatsApp directo</span>
+                    <span className="tu-flecha">
+                      <Icon nombre="adelante" size={18} />
+                    </span>
+                  </a>
+                </div>
+              </section>
+            )}
           </div>
-          <div className="tp-mosaico">
-            {(
-              [
-                ["/panel/tu/pagina", "pagina", "Mi página"],
-                ["/panel/reportes", "percent", "Reportes"],
-                ["/panel/recordatorios", "whatsapp", "Recordatorios"],
-                ["/panel/espera", "clock", "Lista de espera"],
-              ] as const
-            ).map(([a, ico, t]) => (
-              <Link key={a} to={a} className="tp-bloque" tabIndex={plan === "basico" ? -1 : 0} aria-disabled={plan === "basico"}>
-                <Icon nombre={ico} size={26} />
-                <span>{t}</span>
-              </Link>
-            ))}
-          </div>
-          {plan === "basico" && (
-            <div className="tp-candado">
-              <span className="tp-lock">
-                <Icon nombre="lock" size={38} />
-              </span>
-              <Link to="/panel/plan" className="tp-subir">
-                Desbloquear con Pro
-              </Link>
-            </div>
-          )}
-        </section>
-      )}
+        )}
 
-      {dueno && plan === "vip" && SOPORTE && (
-        <section className="tu-grupo" aria-label="Soporte VIP">
-          <div className="tu-caja tu-vip">
-            <a
-              className="tu-fila"
-              href={`https://wa.me/${SOPORTE}?text=${encodeURIComponent(`Hola, soy de ${titulo} (plan VIP) y necesito ayuda.`)}`}
-              target="_blank"
-              rel="noreferrer"
-            >
+        <div>
+          <Grupo titulo="Cuenta">
+            {fila("perfil")}
+            {(dueno || rojo || perfil?.rol === "barbero") && fila("avisos")}
+            {fila("clave")}
+            <button type="button" className="tu-fila tu-salir" onClick={salir}>
               <span className="tu-ico">
-                <Icon nombre="ayuda" size={20} />
+                <Icon nombre="logout" size={20} />
               </span>
-              <span className="tu-txt">Soporte VIP</span>
-              <span className="tu-det">WhatsApp directo</span>
-              <span className="tu-flecha">
-                <Icon nombre="adelante" size={18} />
-              </span>
-            </a>
-          </div>
-        </section>
-      )}
-
-      {rojo && (
-        <Grupo titulo="Fade Studio">
-          <Fila to="/admin/descuentos" icono="percent" texto="Descuentos" />
-        </Grupo>
-      )}
-
-      <Grupo titulo="Cuenta">
-        {(dueno || rojo || perfil?.rol === "barbero") && fila("avisos")}
-        {fila("clave")}
-      </Grupo>
-
-      <Grupo>
-        <button type="button" className="tu-fila tu-salir" onClick={salir}>
-          <span className="tu-ico">
-            <Icon nombre="logout" size={20} />
-          </span>
-          <span className="tu-txt">Cerrar sesión</span>
-        </button>
-      </Grupo>
+              <span className="tu-txt">Cerrar sesión</span>
+            </button>
+          </Grupo>
+        </div>
+      </div>
 
       <p className="tu-pie">
         <Link to="/privacidad">Política de Privacidad</Link>
@@ -233,13 +215,16 @@ function Grupo({ titulo, children }: { titulo?: string; children: ReactNode }) {
   );
 }
 
-function Fila({ to, icono, texto, detalle }: { to: string; icono: NombreIcono; texto: string; detalle?: ReactNode }) {
+function Fila({ to, icono, texto, detalle, sub }: { to: string; icono: NombreIcono; texto: string; detalle?: ReactNode; sub?: string }) {
   return (
     <Link to={to} className="tu-fila">
       <span className="tu-ico">
         <Icon nombre={icono} size={20} />
       </span>
-      <span className="tu-txt">{texto}</span>
+      <span className="tu-txt">
+        {texto}
+        {sub && <small>{sub}</small>}
+      </span>
       {detalle && <span className="tu-det">{detalle}</span>}
       <span className="tu-flecha">
         <Icon nombre="adelante" size={18} />

@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { useQuery } from "@tanstack/react-query";
-import { qAjustes, qMiniaturas, qReservas, refrescar } from "../../lib/consultas";
+import { qAjustes, qCanceladas, qMiniaturas, qReservas, refrescar } from "../../lib/consultas";
 import type { FilaReserva as Fila, FilaSinPagar as SinPagar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import type { CSSProperties } from "react";
@@ -12,6 +12,13 @@ import { enlaceWhatsapp, formatearTelefono, mensajeConfirmacion, mensajeRechazo 
 import { useToast } from "../../components/Toast";
 import Hoja from "../../components/Hoja";
 import Icon from "../../components/Icon";
+import Buscador from "../../components/Buscador";
+import FilaDeslizable from "../../components/FilaDeslizable";
+import NuevaReservaRapida from "../../components/NuevaReservaRapida";
+import { Resaltar, coincide } from "../../lib/buscar";
+import { ESTADO_LABEL } from "../../lib/types";
+import type { EstadoCita } from "../../lib/types";
+import "../../styles/buscador.css";
 
 const MOTIVOS = ["No llegó la transferencia", "El monto no coincide", "El comprobante no se ve bien"];
 
@@ -49,6 +56,12 @@ export default function Reservas() {
   const [confirmar, setConfirmar] = useState("");
   const [, setTic] = useState(0);
   const [sel, setSel] = useState<Fila | null>(null);
+  const [q, setQ] = useState("");
+  const [filtro, setFiltro] = useState<"pend" | "hoy" | "prox" | "canc" | "todas">("pend");
+  const [nueva, setNueva] = useState(false);
+  const [cancelando, setCancelando] = useState<Fila | null>(null);
+  const [ocupado, setOcupado] = useState(false);
+  const canceladas = useQuery(qCanceladas).data ?? [];
   const ajustes = useQuery(qAjustes).data;
   const aj = { direccion: ajustes?.direccion ?? "", tolerancia: ajustes?.tolerancia_min ?? 15 };
   // Miniaturas de los comprobantes: llegan aparte para no frenar la lista.
@@ -71,6 +84,34 @@ export default function Reservas() {
     void refrescar("citas");
   }
 
+  // Todas las reservas vivas en una sola lista (las «sin pagar» se adaptan para que se vean igual).
+  const hoy = hoyChile();
+  const sinPagarFilas = sinPagar.map((c) => ({ ...c, estado: "pendiente_pago", comprobante_path: null, comprobante_en: null, comprobante_mime: null, comprobante_bytes: null })) as unknown as Fila[];
+  const vivas = [...(porRevisar ?? []), ...sinPagarFilas, ...confirmadas];
+  const cuentas = {
+    pend: (porRevisar?.length ?? 0) + sinPagar.length,
+    hoy: vivas.filter((c) => c.fecha === hoy).length,
+    prox: vivas.filter((c) => c.fecha > hoy).length,
+    canc: canceladas.length,
+    todas: vivas.length,
+  };
+  const buscando = q.trim().length > 0;
+  const base = buscando ? [...vivas, ...canceladas] : filtro === "hoy" ? vivas.filter((c) => c.fecha === hoy) : filtro === "prox" ? vivas.filter((c) => c.fecha > hoy) : filtro === "canc" ? canceladas : vivas;
+  const plana = base
+    .filter((c) => coincide(q, c.cliente_nombre, c.cliente_telefono, c.codigo, c.servicio_nombre))
+    .sort((a, b) => (filtro === "canc" && !buscando ? b.fecha.localeCompare(a.fecha) : a.fecha.localeCompare(b.fecha)) || a.inicio_min - b.inicio_min);
+  const vistaPlana = buscando || filtro !== "pend";
+
+  const cancelar = async (c: Fila) => {
+    setOcupado(true);
+    const { error: err } = await supabase.from("citas").update({ estado: "cancelada", hold_hasta: null }).eq("id", c.id).in("estado", ["pendiente_pago", "por_revisar", "confirmada"]);
+    setOcupado(false);
+    setCancelando(null);
+    if (err) return avisar("No pudimos cancelar la reserva. Inténtalo de nuevo.", "error");
+    avisar("Reserva cancelada. La hora quedó libre.");
+    void refrescar("citas");
+  };
+
   // Confirmadas agrupadas por día.
   const porDia: [string, Fila[]][] = [];
   for (const c of confirmadas) {
@@ -81,8 +122,38 @@ export default function Reservas() {
 
   return (
     <>
-      <h1 className="titulo">Reservas</h1>
-      <p className="suave">Revisa los comprobantes y confirma las horas.</p>
+      <div className="ag-cab">
+        <h1 className="titulo">Reservas</h1>
+        <button className="btn btn-primario btn-chico" onClick={() => setNueva(true)}>
+          <Icon nombre="mas" size={18} />
+          Nueva reserva
+        </button>
+      </div>
+      <p className="suave">Busca por nombre, teléfono, código o servicio.</p>
+
+      <Buscador
+        valor={q}
+        onCambio={setQ}
+        placeholder="Buscar cliente, teléfono o código"
+        cuenta={buscando ? `${plana.length} ${plana.length === 1 ? "resultado" : "resultados"} en todas las fechas` : undefined}
+      />
+      {!buscando && (
+        <div className="bq-fil" role="group" aria-label="Filtro">
+          {(
+            [
+              ["pend", "Por confirmar"],
+              ["hoy", "Hoy"],
+              ["prox", "Próximas"],
+              ["canc", "Canceladas"],
+              ["todas", "Todas"],
+            ] as const
+          ).map(([k, t]) => (
+            <button key={k} type="button" aria-pressed={filtro === k} onClick={() => setFiltro(k)}>
+              {t} <i>{cuentas[k]}</i>
+            </button>
+          ))}
+        </div>
+      )}
 
       {error && (
         <p className="aviso error" role="alert">
@@ -90,6 +161,43 @@ export default function Reservas() {
         </p>
       )}
 
+      {vistaPlana ? (
+        plana.length === 0 ? (
+          <p className="rv-nada">{buscando ? `No hay reservas con «${q.trim()}».` : "No hay reservas en este filtro."}</p>
+        ) : (
+          <ul className="rv-filas rv-plana">
+            {plana.map((c) => {
+              const viva = c.estado === "pendiente_pago" || c.estado === "por_revisar" || c.estado === "confirmada";
+              const abre = c.estado === "por_revisar" || c.estado === "confirmada";
+              return (
+                <li key={c.id}>
+                  <FilaDeslizable delicado etiqueta="Cancelar" icono="close" activo={viva} onDelicado={() => setCancelando(c)}>
+                    <button type="button" className="rv-fila rv-fila-btn" disabled={!abre} onClick={() => abre && setSel(c)} style={{ "--c": color(c.barbero_id) } as CSSProperties}>
+                      <span className="rv-hora num">
+                        {hm(c.inicio_min)}
+                        <small>{etiquetaDia(c.fecha)}</small>
+                      </span>
+                      <span className="rv-cuerpo">
+                        <b><Resaltar texto={c.cliente_nombre} q={q} /></b>
+                        <small>
+                          <Resaltar texto={c.servicio_nombre} q={q} /> · {primerNombre(nombreBarbero(c.barbero))}
+                          {buscando && coincide(q, c.codigo) && !coincide(q, c.cliente_nombre, c.servicio_nombre) ? <> · <Resaltar texto={c.codigo} q={q} /></> : null}
+                          {buscando && coincide(q, c.cliente_telefono) && !coincide(q, c.cliente_nombre, c.servicio_nombre, c.codigo) ? <> · <Resaltar texto={c.cliente_telefono} q={q} /></> : null}
+                        </small>
+                      </span>
+                      <span className="rv-der">
+                        <b className="num">{clp(c.precio)}</b>
+                        <span className={`est est-${c.estado}`}>{ESTADO_LABEL[c.estado as EstadoCita]}</span>
+                      </span>
+                    </button>
+                  </FilaDeslizable>
+                </li>
+              );
+            })}
+          </ul>
+        )
+      ) : (
+        <>
       <h2 className={`rv-cap${porRevisar && porRevisar.length > 0 ? " alerta" : ""}`}>
         Por revisar{porRevisar && porRevisar.length > 0 ? ` · ${porRevisar.length}` : ""}
       </h2>
@@ -162,35 +270,25 @@ export default function Reservas() {
         </>
       )}
 
-      <h2 className="rv-cap">Confirmadas</h2>
-      {porRevisar !== null && confirmadas.length === 0 ? (
-        <p className="rv-nada">Aún no hay horas confirmadas.</p>
-      ) : (
-        porDia.map(([fecha, filas]) => (
-          <section key={fecha} className="rv-dia" aria-label={etiquetaDia(fecha)}>
-            <h3>{etiquetaDia(fecha)}</h3>
-            <ul className="rv-filas">
-              {filas.map((c) => (
-                <li key={c.id}>
-                  <button type="button" className="rv-fila rv-fila-btn" onClick={() => setSel(c)} style={{ "--c": color(c.barbero_id) } as CSSProperties}>
-                    <span className="rv-hora num">{hm(c.inicio_min)}</span>
-                    <span className="rv-cuerpo">
-                      <b>{c.cliente_nombre}</b>
-                      <small>
-                        {c.servicio_nombre} · <i className="ag-punto" aria-hidden="true" /> {primerNombre(nombreBarbero(c.barbero))}
-                      </small>
-                    </span>
-                    <span className="rv-flecha" aria-hidden="true">
-                      <Icon nombre="adelante" size={18} />
-                    </span>
-                  </button>
-                </li>
-              ))}
-            </ul>
-          </section>
-        ))
+        </>
       )}
 
+      {nueva && <NuevaReservaRapida onCerrar={() => setNueva(false)} />}
+      {cancelando && (
+        <Hoja titulo="¿Cancelar la reserva?" onCerrar={() => setCancelando(null)}>
+          <p className="suave">
+            {cancelando.cliente_nombre} · {cancelando.servicio_nombre} · {etiquetaDia(cancelando.fecha)} a las {hm(cancelando.inicio_min)}. La hora queda libre para otros clientes.
+          </p>
+          <div className="rv-botones">
+            <button className="btn btn-borde" onClick={() => setCancelando(null)}>
+              Volver
+            </button>
+            <button className="btn btn-primario peligro" disabled={ocupado} onClick={() => void cancelar(cancelando)}>
+              {ocupado ? "Cancelando…" : "Cancelar reserva"}
+            </button>
+          </div>
+        </Hoja>
+      )}
       {sel && (
         <Revision
           cita={sel}
@@ -310,7 +408,7 @@ function Revision({
   if (modo === "aprobada" || modo === "rechazada") {
     const ok = modo === "aprobada";
     return (
-      <Hoja titulo={ok ? (cita.estado === "confirmada" ? "Hora confirmada" : "Hora aprobada") : "Reserva rechazada"} onCerrar={onCerrar}>
+      <Hoja titulo={ok ? (cita.estado === "confirmada" ? "Hora confirmada" : "Hora aprobada") : "Reserva rechazada"} onCerrar={onCerrar} lado>
         {datos}
         <div className="acciones">
           <a className="btn btn-primario" target="_blank" rel="noreferrer" href={ok ? wspConfirmacion : wspRechazo}>
@@ -337,7 +435,7 @@ function Revision({
     : "";
 
   return (
-    <Hoja titulo="Revisar comprobante" onCerrar={onCerrar}>
+    <Hoja titulo="Revisar comprobante" onCerrar={onCerrar} lado>
       <div className="rv-comp">
         {!url ? (
           <p className="suave">Cargando comprobante…</p>

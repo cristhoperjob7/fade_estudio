@@ -4,7 +4,7 @@ import { supabase } from "./supabase";
 import { VERSION_POLITICA } from "./privacidad";
 
 export type MiPerfil = {
-  rol: "dueno" | "barbero" | "recepcion" | "superadmin";
+  rol: "dueno" | "gerente" | "barbero" | "recepcion" | "superadmin";
   nombre: string;
   apellidos: string;
   telefono: string;

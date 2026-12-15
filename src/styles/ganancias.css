@@ -1,0 +1,26 @@
+/* Mis ganancias (prefijo gn-) */
+.gn-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; margin: 14px 0 6px; }
+.gn-kpi { display: grid; gap: 2px; padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); }
+.gn-kpi small, .gn-kpi span { color: var(--tx3); font-size: 14px; }
+.gn-kpi b { font-size: 28px; font-weight: 700; }
+.gn-lista { list-style: none; margin: 0; padding: 0; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); overflow: hidden; }
+.gn-lista li { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border-bottom: 1px solid var(--line); }
+.gn-lista li:last-child { border-bottom: 0; }
+.gn-fecha { width: 54px; flex: none; font-weight: 600; }
+.gn-fecha small, .gn-cuerpo small, .gn-monto small { display: block; color: var(--tx3); font-size: 13px; font-weight: 400; }
+.gn-cuerpo { flex: 1; min-width: 0; }
+.gn-cuerpo b { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.gn-monto { text-align: right; }
+
+/* Admin · barberías por plan (rs-) */
+.rs-plan { padding: 16px; border: 1px solid var(--line); border-radius: 14px; background: var(--s1); }
+.rs-barra { display: flex; gap: 3px; height: 12px; border-radius: 7px; overflow: hidden; margin-bottom: 12px; }
+.rs-barra i { display: block; min-width: 0; }
+.rs-plan ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.rs-plan li { display: flex; align-items: center; gap: 10px; font-size: 15px; }
+.rs-plan li i { width: 10px; height: 10px; border-radius: 3px; flex: none; }
+.rs-plan li span { flex: 1; }
+.rs-plan li small { width: 44px; text-align: right; color: var(--tx3); }
+.rs-basico { background: var(--line2); }
+.rs-pro { background: #8a6a33; }
+.rs-vip { background: var(--acc); }

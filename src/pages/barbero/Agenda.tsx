@@ -54,7 +54,9 @@ export default function Agenda() {
   const lineaAhora = fecha === hoy && ahora >= desde && ahora <= hasta ? y(ahora) : null;
 
   const lista = citas ?? [];
+  const enSilla = fecha === hoy ? lista.find((c) => c.estado === "en_silla") : undefined;
   const siguiente = fecha === hoy ? lista.find((c) => c.estado === "confirmada" && c.inicio_min + c.dur_min > ahora) : undefined;
+  const tarjeta = enSilla ?? siguiente;
 
   return (
     <>
@@ -65,6 +67,33 @@ export default function Agenda() {
       </p>
 
       <Devoluciones />
+
+      {tarjeta && (
+        <section className="bs-sig" aria-label={enSilla ? "Ahora en tu silla" : "Tu siguiente cliente"}>
+          <small>{enSilla ? "Ahora en tu silla" : "Tu siguiente cliente"}</small>
+          <b>{tarjeta.cliente_nombre}</b>
+          <span>
+            {tarjeta.servicio_nombre} · <span className="num">{hm(tarjeta.inicio_min)}</span>
+          </span>
+          {/* Sin cobrar: el cliente ya pagó por transferencia. «Terminar» solo marca la reserva como atendida. */}
+          <div className="bs-botones">
+            {enSilla ? (
+              <button className="btn btn-primario" onClick={() => cambiar(tarjeta, "atendida", "Corte terminado")}>
+                <Icon nombre="check" size={20} /> Terminar
+              </button>
+            ) : (
+              <>
+                <button className="btn btn-primario" onClick={() => cambiar(tarjeta, "en_silla", `${tarjeta.cliente_nombre.split(" ")[0]} está en tu silla`)}>
+                  Llegó
+                </button>
+                <button className="btn btn-borde" onClick={() => cambiar(tarjeta, "no_llego", "Marcada como «no vino»")}>
+                  No vino
+                </button>
+              </>
+            )}
+          </div>
+        </section>
+      )}
 
       <SelectorDia fecha={fecha} onCambiar={setFecha} />
 
@@ -126,7 +155,7 @@ export default function Agenda() {
             </div>
           </div>
 
-          {sel.estado === "confirmada" ? (
+          {sel.estado === "confirmada" || sel.estado === "en_silla" ? (
             <div className="acciones">
               <button className="btn btn-primario" onClick={() => cambiar(sel, "atendida", "Cita marcada como atendida")}>
                 <Icon nombre="check" size={20} />

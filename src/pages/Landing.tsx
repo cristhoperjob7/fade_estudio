@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { Link } from "react-router-dom";
 import { enlaceWhatsapp } from "../lib/whatsapp";
-import { ahorroAnual, DIAS_PRUEBA, mesesGratis, usePlanes, usePreciosListos } from "../lib/planes";
+import { DIAS_PRUEBA, usePlanes, usePreciosListos } from "../lib/planes";
 import { clp } from "../lib/dinero";
 import { useQuery } from "@tanstack/react-query";
 import CintaLogos from "../components/CintaLogos";
@@ -10,9 +10,9 @@ import { CUPOS_LOGOS, qLogos } from "../lib/logos";
 import { IMG } from "../lib/imagenes";
 import { FadeMark } from "../components/FadeLogo";
 import EncabezadoLanding from "../components/EncabezadoLanding";
-import { Ic, Monto, PLANES_DEF } from "../components/Portada";
-import type { Ico } from "../components/Portada";
+import { Ic } from "../components/Portada";
 import "../styles/landing2.css";
+import "../styles/funciones.css";
 
 const SOPORTE = ((import.meta.env.VITE_SOPORTE_WHATSAPP as string | undefined) ?? "").replace(/\D/g, "");
 
@@ -25,29 +25,30 @@ const FUNDADOR = { codigo: "FUNDADOR", pct: 30, cupos: 20 };
  */
 
 /* ---------- Contenido ---------- */
-/** Un icono por cada beneficio de la tarjeta VIP, en el mismo orden. */
-const ICONOS_VIP = [
-  "M12 3l9 5-9 5-9-5zM3 13l9 5 9-5",
-  "M9 4.500a3.500 3.500 0 1 0 0 7 3.500 3.500 0 0 0 0-7zM3 20c0-4 3-6 6-6s6 2 6 6M16 5a3.500 3.500 0 0 1 0 7M18 14c2 1 3 3 3 6",
-  "M4 20l4-1L19 8l-3-3L5 16zM14 7l3 3",
-  "M12 3a9 9 0 1 0 0 18 9 9 0 0 0 0-18zM3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18",
-];
-
 const REDES: [string, string][] = [
   ["Instagram", "M8 3h8a5 5 0 0 1 5 5v8a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5V8a5 5 0 0 1 5-5zm4 5a4 4 0 1 0 0 8 4 4 0 0 0 0-8zm5.3-1.8h.01"],
   ["TikTok", "M14 3v11.5a4 4 0 1 1-4-4M14 3c.4 3 2.4 4.8 5 5"],
   ["Facebook", "M14 21v-8h3l.5-3.5H14V7.5c0-1 .5-1.8 2-1.8h1.7V2.8S16.300 2.500 15 2.500c-2.700 0-4.300 1.600-4.300 4.500v2.500H8V13h2.700v8"],
 ];
 
-const FUNCIONES: { i: Ico; t: string; d: string; pro?: boolean }[] = [
-  { i: "cal", t: "Reservan solos 24/7", d: "Eligen día, hora y barbero desde tu link." },
-  { i: "cash", t: "Pagan antes", d: "Suben el comprobante de transferencia y tú apruebas." },
-  { i: "users", t: "Panel por barbero", d: "Cada uno ve su agenda en su celular." },
-  { i: "bell", t: "Avisos al celular", d: "Te llega un aviso con cada reserva nueva.", pro: true },
-  { i: "tag", t: "Promos por día", d: "Llena los días flojos con un descuento.", pro: true },
-  { i: "link", t: "Tu link propio", d: "Lo pegas en Instagram y en tu WhatsApp." },
-  { i: "chart", t: "Caja y comisiones", d: "Cuánto entró y cuánto le toca a cada uno.", pro: true },
-  { i: "phone", t: "Se instala como app", d: "En el celular, sin tiendas de apps." },
+/** Los tres planes y lo que incluye cada uno: una línea por función. */
+const INCLUYE: { clave: string; nombre: string; para: string; linea: string; marca?: string; items: string[] }[] = [
+  {
+    clave: "basico",
+    nombre: "Básico",
+    para: "Para 1 barbero",
+    linea: "Para partir",
+    items: ["Reservas online 24/7", "Pago por adelantado con comprobante", "Tu link para Instagram y WhatsApp", "Se instala como app", "Tu propio panel de barbero"],
+  },
+  {
+    clave: "pro",
+    nombre: "Pro",
+    para: "Para equipos",
+    linea: "Todo lo de Básico, más",
+    marca: "Recomendado",
+    items: ["Panel para cada barbero, hasta 5", "Aviso al celular con cada reserva", "Promos para los días flojos", "Caja y comisiones", "Página propia de tu barbería"],
+  },
+  { clave: "vip", nombre: "VIP", para: "Para marcas", linea: "Todo lo de Pro, más", items: ["Barberos sin límite", "Página hecha a medida"] },
 ];
 
 const PREGUNTAS: { p: string; r: string }[] = [
@@ -63,7 +64,9 @@ let pararScroll: (() => void) | null = null;
 function suaveA(id: string) {
   const el = document.getElementById(id);
   if (!el) return;
-  const destino = Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64);
+  // «Contacto» es el cierre de la página: se baja hasta el final, no solo hasta su título.
+  const final = document.documentElement.scrollHeight - window.innerHeight;
+  const destino = id === "contacto" ? Math.max(0, final) : Math.max(0, el.getBoundingClientRect().top + window.scrollY - 64);
   const desde = window.scrollY;
   const dist = destino - desde;
   const quieto = typeof window.matchMedia === "function" && window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -111,13 +114,11 @@ function Ancla({ id, children, className }: { id: string; children: ReactNode; c
 
 /** Portada de Fade Studio (diseño editorial): para vender el sistema a dueños de barberías. */
 export default function Landing() {
-  const [anual, setAnual] = useState(false);
   const [activa, setActiva] = useState(1);
   const [copiado, setCopiado] = useState(false);
   const riel = useRef<HTMLDivElement>(null);
   const precios = usePlanes();
   const listos = usePreciosListos();
-  const gratis = listos ? Math.max(0, ...precios.map(mesesGratis)) : 0;
   const pro = precios.find((p) => p.clave === "pro");
   const proFundador = pro ? Math.round(pro.precio_mensual * (1 - FUNDADOR.pct / 100)) : 0;
 
@@ -129,32 +130,49 @@ export default function Landing() {
   // Preguntas frecuentes: solo una abierta a la vez.
   const [pregunta, setPregunta] = useState<number | null>(null);
 
-  /** Planes en celular: el carrusel parte centrado en Pro y los puntitos siguen a la carta del medio. */
-  useEffect(() => {
+  /** Planes en celular: el carrusel parte centrado en Pro (sin animación) y la tarjeta activa es la más cercana al centro. */
+  useLayoutEffect(() => {
     const el = riel.current;
     if (!el) return;
-    const centrar = (k: number, suave: boolean) => {
-      const c = el.children[k] as HTMLElement | undefined;
-      if (c) el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: suave ? "smooth" : "instant" });
-    };
-    if (getComputedStyle(el).overflowX === "auto") centrar(1, false);
-    const alMover = () => {
+    const izq = (c: HTMLElement) => c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2;
+    if (getComputedStyle(el).overflowX === "auto") {
+      const pro = el.children[1] as HTMLElement | undefined;
+      if (pro) el.scrollLeft = izq(pro);
+    }
+    let raf = 0;
+    const medir = () => {
+      raf = 0;
       const centro = el.scrollLeft + el.clientWidth / 2;
       let mejor = 0;
+      let dist = Infinity;
       [...el.children].forEach((c, k) => {
         const h = c as HTMLElement;
-        const m = el.children[mejor] as HTMLElement;
-        if (Math.abs(h.offsetLeft + h.offsetWidth / 2 - centro) < Math.abs(m.offsetLeft + m.offsetWidth / 2 - centro)) mejor = k;
+        const d = Math.abs(h.offsetLeft + h.offsetWidth / 2 - centro);
+        if (d < dist) {
+          dist = d;
+          mejor = k;
+        }
       });
       setActiva(mejor);
     };
+    const alMover = () => {
+      if (!raf) raf = requestAnimationFrame(medir);
+    };
+    medir();
     el.addEventListener("scroll", alMover, { passive: true });
-    return () => el.removeEventListener("scroll", alMover);
+    window.addEventListener("resize", alMover);
+    return () => {
+      cancelAnimationFrame(raf);
+      el.removeEventListener("scroll", alMover);
+      window.removeEventListener("resize", alMover);
+    };
   }, []);
   const irA = (k: number) => {
     const el = riel.current;
     const c = el?.children[k] as HTMLElement | undefined;
-    if (el && c) el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: "smooth" });
+    if (!el || !c) return;
+    const sinMovimiento = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+    el.scrollTo({ left: c.offsetLeft - (el.clientWidth - c.offsetWidth) / 2, behavior: sinMovimiento ? "auto" : "smooth" });
   };
 
   const copiar = async () => {
@@ -201,100 +219,63 @@ export default function Landing() {
         </section>
 
         {/* ---------- 2. Funciones ---------- */}
-        <section id="funciones" className="la-sec" aria-labelledby="la-fun-t">
-          <div className="la-cab">
-            <span className="la-num">Funciones</span>
-            <h2 id="la-fun-t" className="la-h2">
-              Ocho cosas que ya no haces a mano <span className="la-det">Adiós al cuaderno y a los audios de WhatsApp.</span>
-            </h2>
-          </div>
-          <div className="la-fun">
-            <figure className="la-fun-foto">
-              <img src={IMG.landing.funciones} alt="Interior de una barbería" loading="lazy" />
-              <figcaption className="la-det">Mientras tú cortas…</figcaption>
-            </figure>
-            <ol className="la-lista">
-              {FUNCIONES.map((f, k) => (
-                <li key={f.t}>
-                  <i>{String(k + 1).padStart(2, "0")}</i>
-                  <b>
-                    {f.t} {f.pro && <span className="la-pro">PRO</span>}
-                  </b>
-                  <small>{f.d}</small>
-                </li>
+        <section id="planes" className="fx" aria-labelledby="la-pl-t">
+          <span id="funciones" className="fx-ancla" aria-hidden="true" />
+          <div className="fx-in">
+            <header className="fx-cab">
+              <h2 id="la-pl-t" className="fx-h2">
+                Elige tu plan
+              </h2>
+              <p className="fx-baja">
+                Todos parten con {DIAS_PRUEBA} días gratis. Con el cupón {FUNDADOR.codigo} pagas {FUNDADOR.pct}% menos.
+              </p>
+            </header>
+            <div className="fx-fila" ref={riel} role="region" aria-roledescription="carrusel" aria-label="Planes">
+              {INCLUYE.map((c, k) => {
+                const p = precios.find((x) => x.clave === c.clave);
+                return (
+                  <article key={c.clave} aria-label={`${c.nombre}, ${k + 1} de ${INCLUYE.length}`} className={`fx-col fx-${c.clave}${activa === k ? " fx-activa" : ""}`}>
+                    {c.marca && <span className="fx-marca">{c.marca}</span>}
+                    <div className="fx-tit">
+                      <h3>{c.nombre}</h3>
+                      <span className="fx-para">{c.para}</span>
+                    </div>
+                    <p className="fx-precio">
+                      {listos && p ? (
+                        <>
+                          <b>{clp(p.precio_mensual)}</b>
+                          <small>/mes</small>
+                        </>
+                      ) : (
+                        <span className="la-cargando" aria-label="Cargando precio" />
+                      )}
+                    </p>
+                    <Link className={`fx-btn${c.clave === "pro" ? "" : " fx-btn-borde"}`} to={`/contratar?plan=${c.clave}&ciclo=mensual`}>
+                      Probar {c.nombre}
+                    </Link>
+                    <div className="fx-incluye">
+                      <p className="fx-linea">{c.linea}</p>
+                      <ul>
+                        {c.items.map((t) => (
+                          <li key={t}>
+                            <svg viewBox="0 0 24 24" aria-hidden="true">
+                              <path d="M4.5 12.5l5 5 10-11" />
+                            </svg>
+                            {t}
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+            <div className="fx-puntos" role="group" aria-label="Elegir plan">
+              {INCLUYE.map((c, k) => (
+                <button key={c.clave} type="button" className="fx-punto" aria-label={`Ver ${c.nombre}`} aria-current={activa === k ? "true" : undefined} onClick={() => irA(k)} />
               ))}
-            </ol>
+            </div>
           </div>
-        </section>
-
-        <div className="la-regla" />
-
-        {/* ---------- 3. Planes ---------- */}
-        <section id="planes" className="la-sec" aria-labelledby="la-pl-t">
-          <div className="la-cab">
-            <span className="la-num">Planes</span>
-            <h2 id="la-pl-t" className="la-h2">
-              Elige tu plan <span className="la-det">{DIAS_PRUEBA} días de prueba gratis. Después empiezas a pagar.</span>
-            </h2>
-          </div>
-
-          <div className="la-ciclo" role="group" aria-label="Forma de pago">
-            <button type="button" aria-pressed={!anual} onClick={() => setAnual(false)}>
-              Mensual
-            </button>
-            <button type="button" aria-pressed={anual} onClick={() => setAnual(true)}>
-              Anual {gratis > 0 && <em>{gratis} {gratis === 1 ? "mes gratis" : "meses gratis"}</em>}
-            </button>
-          </div>
-
-          <div className="la-planes" ref={riel} role="list">
-            {PLANES_DEF.map((d) => {
-              const p = precios.find((x) => x.clave === d.clave);
-              if (!p) return null;
-              const ahorro = ahorroAnual(p);
-              return (
-                <article key={d.clave} role="listitem" className={`la-plan la-plan-${d.clave}`}>
-                  {d.clave === "pro" && <span className="la-recom">Recomendado</span>}
-                  <h3>{p.nombre}</h3>
-                  <p className="la-para la-det">{d.lema}</p>
-                  <div className="la-precio">
-                    {listos ? <Monto valor={anual ? p.precio_anual : p.precio_mensual} /> : <span className="la-cargando" aria-label="Cargando precio" />}
-                    <small>{anual ? "/año" : "/mes"}</small>
-                  </div>
-                  <p className="la-ahorro" aria-live="polite">
-                    {listos && anual && ahorro > 0 ? <>Ahorras {clp(ahorro)} al año</> : " "}
-                  </p>
-                  <ul>
-                    {[...(d.incluye ? [d.incluye] : []), ...d.hab.map((h) => h.t)].map((t, k) => (
-                      <li key={t}>
-                        {d.clave === "vip" && (
-                          <svg viewBox="0 0 24 24" aria-hidden="true">
-                            <path d={ICONOS_VIP[k % ICONOS_VIP.length]} />
-                          </svg>
-                        )}
-                        {t}
-                      </li>
-                    ))}
-                  </ul>
-                  <Link
-                    className={`la-btn ${d.clave === "pro" ? "la-btn-oro" : d.clave === "basico" ? "la-btn-azul" : "la-btn-vip la-brilla"}`}
-                    to={`/contratar?plan=${d.clave}&ciclo=${anual ? "anual" : "mensual"}`}
-                  >
-                    Contratar {p.nombre}
-                  </Link>
-                  <p className="la-prueba">
-                    {DIAS_PRUEBA} días gratis. Pagas desde el día {DIAS_PRUEBA + 1}.
-                  </p>
-                </article>
-              );
-            })}
-          </div>
-          <div className="la-puntos" role="group" aria-label="Ver plan">
-            {PLANES_DEF.map((d, k) => (
-              <button key={d.clave} type="button" aria-label={d.clave} aria-pressed={activa === k} className={activa === k ? "on" : ""} onClick={() => irA(k)} />
-            ))}
-          </div>
-          <p className="la-sinperm">Sin permanencia · Cancelas cuando quieras</p>
         </section>
 
         {/* ---------- 4. Oferta fundador ---------- */}

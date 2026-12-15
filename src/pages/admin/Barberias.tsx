@@ -1039,7 +1039,7 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
             {borrar && (
               <>
                 <p className="pl-exp" style={{ color: "#ffb4b4" }}>
-                  <b style={{ color: "#ffb4b4" }}>Se borra para siempre</b>: sus {b.barberos} {b.barberos === 1 ? "barbero" : "barberos"}, clientes, citas, pagos, fotos y las cuentas de acceso. No se puede deshacer. Para confirmar, escribe <b style={{ color: "#ffb4b4" }}>tu clave</b> de superadmin:
+                  <b style={{ color: "#ffb4b4" }}>Se borra para siempre</b>: sus {b.barberos} {b.barberos === 1 ? "barbero" : "barberos"}, clientes, citas, pagos, fotos y las cuentas de acceso. No se puede deshacer. Para confirmar, escribe <b style={{ color: "#ffb4b4" }}>tu clave</b> de Admin:
                 </p>
                 <div className="pl-fila2">
                   <input
@@ -1049,7 +1049,7 @@ function Detalle({ b, onCerrar, onCambio }: { b: BarberiaAdmin; onCerrar: () => 
                     onChange={(ev) => setClaveBorrar(ev.target.value)}
                     autoComplete="current-password"
                     placeholder="Tu clave"
-                    aria-label="Tu clave de superadmin"
+                    aria-label="Tu clave de Admin"
                     style={{ minHeight: 44, padding: "0 12px", borderRadius: 12, border: "1px solid var(--line)", background: "var(--bg)", color: "inherit", font: "inherit" }}
                   />
                   <div className="acciones">

@@ -151,7 +151,7 @@ export const qAgenda = (fecha: string) =>
     queryKey: ["citas", "agenda", fecha],
     queryFn: async () =>
       (await exigir<Cita[] | null>(
-        supabase.from("citas").select(CAMPOS_AGENDA).eq("fecha", fecha).in("estado", ["por_revisar", "confirmada", "atendida", "no_llego"]).order("inicio_min"),
+        supabase.from("citas").select(CAMPOS_AGENDA).eq("fecha", fecha).in("estado", ["por_revisar", "confirmada", "en_silla", "atendida", "no_llego"]).order("inicio_min"),
       )) ?? [],
   });
 
@@ -161,7 +161,7 @@ export const qMiAgenda = (barberoId: string, fecha: string) =>
     queryKey: ["citas", "mia", barberoId, fecha],
     queryFn: async () =>
       (await exigir<Cita[] | null>(
-        supabase.from("citas").select(CAMPOS_AGENDA).eq("fecha", fecha).eq("barbero_id", barberoId).in("estado", ["confirmada", "atendida", "no_llego"]).order("inicio_min"),
+        supabase.from("citas").select(CAMPOS_AGENDA).eq("fecha", fecha).eq("barbero_id", barberoId).in("estado", ["confirmada", "en_silla", "atendida", "no_llego"]).order("inicio_min"),
       )) ?? [],
   });
 
@@ -205,6 +205,23 @@ export const qReservas = queryOptions({
       confirmadas: (b.data ?? []) as unknown as FilaReserva[],
       sinPagar: (c.data ?? []) as unknown as FilaSinPagar[],
     };
+  },
+});
+
+/** Reservas canceladas de los últimos 60 días (para el filtro «Canceladas» y el buscador). */
+export const qCanceladas = queryOptions({
+  queryKey: ["citas", "canceladas"],
+  queryFn: async () => {
+    const { data, error } = await supabase
+      .from("citas")
+      .select(CAMPOS_RESERVA)
+      .eq("estado", "cancelada")
+      .gte("fecha", sumarDias(hoyChile(), -60))
+      .order("fecha", { ascending: false })
+      .order("inicio_min")
+      .limit(80);
+    if (error) throw error;
+    return (data ?? []) as unknown as FilaReserva[];
   },
 });
 

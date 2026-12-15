@@ -16,6 +16,7 @@ import { useToast } from "../../components/Toast";
 import Hoja from "../../components/Hoja";
 import Icon from "../../components/Icon";
 import SelectorDia from "../../components/SelectorDia";
+import NuevaReservaRapida from "../../components/NuevaReservaRapida";
 
 const PX_HORA = 84;
 
@@ -97,10 +98,15 @@ export default function AgendaGeneral() {
   const diaTexto = fechaLarga(fecha);
   const primerNombre = (id: string) => (nombreDe(id) || "—").split(" ")[0];
 
+  const [nueva, setNueva] = useState(false);
   return (
     <>
+      {nueva && <NuevaReservaRapida onCerrar={() => setNueva(false)} />}
       <header className="ag-cab">
         <h1 className="titulo">Agenda</h1>
+        <button type="button" className="btn btn-primario btn-chico" onClick={() => setNueva(true)}>
+          <Icon nombre="mas" size={18} /> Nueva reserva
+        </button>
         <div className="ag-vista" role="tablist" aria-label="Forma de ver la agenda">
           <button type="button" role="tab" aria-selected={vista === "lista"} className={vista === "lista" ? "on" : ""} onClick={() => elegirVista("lista")}>
             Lista
@@ -168,7 +174,7 @@ export default function AgendaGeneral() {
                       {c.servicio_nombre} · <i className="ag-punto" aria-hidden="true" /> {primerNombre(c.barbero_id)}
                     </small>
                   </span>
-                  {c.estado !== "confirmada" && <span className={`ag-estado ${claseEstado(c.estado)}`}>{ESTADO_LABEL[c.estado]}</span>}
+                  {c.estado !== "confirmada" && <span className={`ag-estado ${claseEstado(c.estado)} est est-${c.estado}`}>{ESTADO_LABEL[c.estado]}</span>}
                 </button>
               </li>
             </Fragment>
