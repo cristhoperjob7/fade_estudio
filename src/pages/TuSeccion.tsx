@@ -23,7 +23,7 @@ export default function TuSeccion() {
   return (
     <div className="tu-pantalla">
       <div className="tu-pcab">
-        <Link to={base} className="tu-volver">
+        <Link state={{ volver: true }} to={base} className="tu-volver">
           <Icon nombre="back" size={18} /> Tu cuenta
         </Link>
         <h1 className="titulo">{SECCIONES_TU[seccion].titulo}</h1>

@@ -69,7 +69,7 @@ export default function Reserva() {
           <div className="pb-caja">
             <h1 className="pb-t1">No encontramos esta reserva</h1>
             <p className="pb-p">Revisa que el enlace esté completo. Si el problema sigue, escríbenos.</p>
-            <Link to={rutas.inicio} className="pb-btn pb-btn-azul">
+            <Link state={{ volver: true }} to={rutas.inicio} className="pb-btn pb-btn-azul">
               Ir al inicio
             </Link>
           </div>

@@ -377,7 +377,7 @@ export default function Login() {
                 Para instalar la app: toca <b>Compartir</b> y luego <b>Agregar a inicio</b>.
               </p>
             )}
-            <Link to="/" className="ig-enlace">
+            <Link state={{ volver: true }} to="/" className="ig-enlace">
               Volver al inicio
             </Link>
           </div>

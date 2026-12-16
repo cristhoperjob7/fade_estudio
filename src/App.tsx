@@ -1,6 +1,6 @@
-import { useEffect } from "react";
-import { Navigate, Outlet, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
+import { Navigate, Outlet, Route, Routes } from "react-router-dom";
 import { useAuth } from "./lib/auth";
+import { useMemoriaDeScroll } from "./lib/scroll";
 import type { Rol } from "./lib/types";
 import { FadeMark } from "./components/FadeLogo";
 import Shell from "./components/Shell";
@@ -117,21 +117,16 @@ function IrAlInicio() {
   return <Navigate to={perfil?.rol === "dueno" || perfil?.rol === "gerente" ? "/panel/inicio" : perfil?.rol === "recepcion" ? "/panel/agenda-general" : "/panel/agenda"} replace />;
 }
 
-/** Al entrar a otra página pública, se muestra desde arriba (no donde estaba el scroll de la anterior). */
-function SubirAlCambiar() {
-  const { pathname } = useLocation();
-  const tipo = useNavigationType();
-  useEffect(() => {
-    if (tipo === "POP" || /^\/(panel|admin)(\/|$)/.test(pathname)) return;
-    window.scrollTo(0, 0);
-  }, [pathname, tipo]);
+/** Recuerda dónde quedaste en cada pantalla. */
+function Scroll() {
+  useMemoriaDeScroll();
   return null;
 }
 
 export default function App() {
   return (
     <>
-    <SubirAlCambiar />
+    <Scroll />
     <Routes>
       <Route path="/" element={SLUG_DEFECTO ? <Home /> : <Landing />} />
       <Route path="/fade-studio" element={<Landing />} />

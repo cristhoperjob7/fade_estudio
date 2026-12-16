@@ -252,7 +252,7 @@ export default function Contratar() {
     <div className={`fs-mini${codigo ? " oferta" : ""}`}>
       <div className="fs-mini-top">
         <span>Tu plan</span>
-        <Link to="/fade-studio#planes">Cambiar plan</Link>
+        <Link state={{ volver: true }} to="/fade-studio#planes">Cambiar plan</Link>
       </div>
       <b className="fs-mini-plan">{p.nombre}</b>
       <div className={`fs-ciclos fa-sw${ciclo === "anual" ? " fa-anual" : ""}`} role="radiogroup" aria-label="Forma de pago" style={{ gridTemplateColumns: `repeat(${ciclos.length}, 1fr)` }}>
@@ -549,7 +549,7 @@ export default function Contratar() {
     <div className="fs-landing">
       <CabeceraPortada />
       <main className="fs-con fs-con-form">
-        <Link to="/fade-studio#planes" className="fs-volver">
+        <Link state={{ volver: true }} to="/fade-studio#planes" className="fs-volver">
           <Ic n="back" s={20} /> Volver a los planes
         </Link>
 
@@ -620,7 +620,7 @@ export default function Contratar() {
                 <Ic n="chat" s={20} /> Avisar por WhatsApp para ir más rápido
               </a>
             )}
-            <Link className="fs-enlace" to="/">
+            <Link state={{ volver: true }} className="fs-enlace" to="/">
               Volver al inicio
             </Link>
           </section>

@@ -9,7 +9,7 @@ export default function NoEncontrada() {
         <FadeLogo size={44} />
         <h1>No encontramos esta barbería</h1>
         <p className="suave">Revisa que la dirección esté bien escrita.</p>
-        <Link to="/" className="enlace-volver">
+        <Link state={{ volver: true }} to="/" className="enlace-volver">
           Ir al inicio
         </Link>
       </div>

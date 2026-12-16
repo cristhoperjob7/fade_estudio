@@ -46,7 +46,7 @@ export default function Privacidad() {
     <div className="priv">
       <article className="priv-doc">
         <header className="priv-cab">
-          <Link to="/" className="priv-volver">
+          <Link state={{ volver: true }} to="/" className="priv-volver">
             Volver al inicio
           </Link>
           <h1>Política de Privacidad</h1>

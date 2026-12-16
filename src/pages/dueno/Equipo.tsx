@@ -2,8 +2,7 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { qCuentas, qCupo, qEquipo, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
-import type { ComponentProps } from "react";
-import type { CSSProperties, FormEvent, KeyboardEvent, ReactNode } from "react";
+import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { useAuth } from "../../lib/auth";
 import { supabase } from "../../lib/supabase";
@@ -15,7 +14,8 @@ import { ROL_LABEL } from "../../lib/types";
 import { useToast } from "../../components/Toast";
 import Avatar from "../../components/Avatar";
 import { urlFoto } from "../../lib/perfil";
-import Hoja from "../../components/Hoja";
+import FichaDetalle, { ConfirmarEliminar, Dato, Interruptor, Tarjeta } from "../../components/FichaDetalle";
+import { useBorradoConDeshacer } from "../../lib/borrar";
 import AsistenteBarbero from "../../components/AsistenteBarbero";
 import FilaDeslizable from "../../components/FilaDeslizable";
 import Icon from "../../components/Icon";
@@ -29,11 +29,13 @@ export default function Equipo() {
   const { perfil: yo } = useAuth();
   const consulta = useQuery(qEquipo);
   // Los eliminados con historial siguen guardados (por sus citas), pero ya no son del equipo.
-  const gente = consulta.data?.filter((p) => !p.eliminado_en) ?? null;
+  const [ocultos, setOcultos] = useState<string[]>([]);
+  const gente = consulta.data?.filter((p) => !p.eliminado_en && !ocultos.includes(p.id)) ?? null;
   const error = consulta.isError ? "No pudimos cargar el equipo. Revisa tu conexión." : "";
   const [nuevo, setNuevo] = useState(false);
   const [editar, setEditar] = useState<Perfil | null>(null);
-  const [pedirQuitar, setPedirQuitar] = useState(false); // se abrió deslizando: la ficha pide confirmar al tiro
+  const [quitar, setQuitar] = useState<Perfil | null>(null); // pide confirmar (desde la lista o el menú)
+  const borrar = useBorradoConDeshacer();
   const cupo = useQuery(qCupo).data ?? null;
   const lleno = cupo?.limite != null && cupo.usados >= cupo.limite;
   const cuentas = useQuery(qCuentas(hoyChile())).data;
@@ -75,8 +77,8 @@ export default function Equipo() {
           const atiende = p.rol === "barbero" || p.atiende;
           const k = cuentas?.[p.id] ?? { hoy: 0, mes: 0 };
           return (
-            <li key={p.id}>
-              <FilaDeslizable etiqueta="Quitar" icono="close" delicado activo={p.rol !== "dueno" && p.id !== yo?.id} onDelicado={() => { setPedirQuitar(true); setEditar(p); }}>
+            <li key={p.id} data-ficha={p.id}>
+              <FilaDeslizable etiqueta="Quitar" icono="close" delicado activo={p.rol !== "dueno" && p.id !== yo?.id} onDelicado={() => setQuitar(p)}>
               <button className={`eq-tarjeta${!p.activo ? " off" : ""}`} onClick={() => setEditar(p)} style={{ "--c": color(p.id) } as CSSProperties}>
                 <span className="eq-arriba">
                   <span className="eq-foto">
@@ -159,16 +161,32 @@ export default function Equipo() {
       )}
       {editar && (
         <EditarPersona
-          persona={editar}
+          key={editar.id}
+          persona={gente?.find((x) => x.id === editar.id) ?? editar}
           esYo={editar.id === yo?.id}
-          confirmarAlAbrir={pedirQuitar}
-          onCerrar={() => {
+          onCerrar={() => setEditar(null)}
+          onEliminar={() => setQuitar(editar)}
+          onListo={cargar}
+        />
+      )}
+      {quitar && (
+        <ConfirmarEliminar
+          titulo={`¿Seguro que deseas eliminar a ${quitar.nombre} del equipo?`}
+          texto="Pierde el acceso a su panel. Su historial se mantiene."
+          onNo={() => setQuitar(null)}
+          onSi={() => {
+            const p = quitar;
+            setQuitar(null);
             setEditar(null);
-            setPedirQuitar(false);
-          }}
-          onListo={() => {
-            setEditar(null);
-            cargar();
+            borrar(`${p.nombre} ya no está en el equipo`, {
+              ocultar: () => setOcultos((l) => [...l, p.id]),
+              restaurar: () => setOcultos((l) => l.filter((x) => x !== p.id)),
+              confirmar: async () => {
+                const motivo = await llamarEquipo({ accion: "eliminar", usuario_id: p.id });
+                if (motivo) return motivo;
+                cargar();
+              },
+            });
           }}
         />
       )}
@@ -176,246 +194,171 @@ export default function Equipo() {
   );
 }
 
-type Campo = "nombre" | "telefono" | "comision" | "clave" | "correo";
-type IconoNombre = ComponentProps<typeof Icon>["nombre"];
-
-function EditarPersona({
-  persona,
-  esYo,
-  confirmarAlAbrir,
-  onCerrar,
-  onListo,
-}: {
-  persona: Perfil;
-  esYo: boolean;
-  confirmarAlAbrir: boolean;
-  onCerrar: () => void;
-  onListo: () => void;
-}) {
+function EditarPersona({ persona, esYo, onCerrar, onEliminar, onListo }: { persona: Perfil; esYo: boolean; onCerrar: () => void; onEliminar: () => void; onListo: () => void }) {
   const avisar = useToast();
   const esDueno = persona.rol === "dueno";
   const esRecepcion = persona.rol === "recepcion";
+  const tel0 = normalizarTelefono(persona.telefono).slice(3); // los 8 números después del +56 9
   const [nombre, setNombre] = useState(persona.nombre);
-  const [telefono, setTelefono] = useState(() => normalizarTelefono(persona.telefono).slice(3)); // los 8 números después del +56 9
+  const [telefono, setTelefono] = useState(tel0);
+  const [correo, setCorreo] = useState(persona.correo ?? "");
   const [comision, setComision] = useState(String(persona.comision_pct));
-  const [confirmar, setConfirmar] = useState(confirmarAlAbrir);
   const [activo, setActivo] = useState(persona.activo);
   const [clave, setClave] = useState("");
-  const [correoNuevo, setCorreoNuevo] = useState(persona.correo ?? "");
-  const [error, setError] = useState("");
+  const [errorClave, setErrorClave] = useState("");
+  const [claveLista, setClaveLista] = useState(false);
   const [ocupado, setOcupado] = useState(false);
-  const [editando, setEditando] = useState<Campo | null>(null);
   const color = useColoresBarberos();
+  const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : esRecepcion ? "Recepción" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
 
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
-    const pct = Number(comision);
-    if (nombre.trim().length < 2) return setError("Escribe el nombre.");
-    if (telefono && telefono.length !== 8) return setError(`Al WhatsApp le faltan ${8 - telefono.length} números (son 8 después del +56 9).`);
-    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return setError("La comisión debe estar entre 0 y 100.");
-    setOcupado(true);
-    setError("");
-    const { data, error: err } = await supabase
-      .from("perfiles")
-      .update({
-        nombre: nombre.trim(),
-        telefono: telefono ? `569${telefono}` : "",
-        comision_pct: pct,
-        atiende: !esRecepcion,
-        activo,
-      })
-      .eq("id", persona.id)
-      .select("id");
-    setOcupado(false);
-    if (err && /LIMITE_PLAN/.test(err.message)) return setError(err.message.replace(/^.*LIMITE_PLAN:\s*/, ""));
-    if (err || !data || data.length === 0) return setError("No se pudo guardar.");
-    avisar("Cambios guardados");
-    onListo();
+  const actualizar = async (campos: Record<string, unknown>) => {
+    const { data, error } = await supabase.from("perfiles").update(campos).eq("id", persona.id).select("id");
+    if (error && /LIMITE_PLAN/.test(error.message)) return error.message.replace(/^.*LIMITE_PLAN:\s*/, "");
+    if (error || !data || data.length === 0) return "No se pudo guardar.";
   };
 
+  const cambioDatos = nombre !== persona.nombre || telefono !== tel0;
+  const cambioCorreo = correo.trim().toLowerCase() !== (persona.correo ?? "").toLowerCase();
+  const guardarPerfil = async () => {
+    if (nombre.trim().length < 2) return "Escribe el nombre.";
+    if (telefono && telefono.length !== 8) return `Al WhatsApp le faltan ${8 - telefono.length} números (son 8 después del +56 9).`;
+    const c = correo.trim().toLowerCase();
+    if (cambioCorreo && !/^\S+@\S+\.\S+$/.test(c)) return "Escribe un correo válido.";
+    if (cambioDatos) {
+      const falla = await actualizar({ nombre: nombre.trim(), telefono: telefono ? `569${telefono}` : "", atiende: !esRecepcion });
+      if (falla) return falla;
+    }
+    if (cambioCorreo) {
+      const motivo = await llamarEquipo({ accion: "correo", usuario_id: persona.id, correo: c });
+      if (motivo) return motivo;
+    }
+    onListo();
+  };
+  const guardarTrabajo = async () => {
+    const pct = Number(comision);
+    if (!Number.isFinite(pct) || pct < 0 || pct > 100) return "La comisión debe estar entre 0 y 100.";
+    const falla = await actualizar({ comision_pct: pct, activo, atiende: !esRecepcion });
+    if (falla) return falla;
+    onListo();
+  };
   const cambiarClave = async () => {
-    if (clave.length < 8) return setError("La clave debe tener al menos 8 caracteres.");
+    if (clave.length < 8) return setErrorClave("La clave debe tener al menos 8 caracteres.");
     setOcupado(true);
-    setError("");
+    setErrorClave("");
     const motivo = await llamarEquipo({ accion: "clave", usuario_id: persona.id, clave });
     setOcupado(false);
-    if (motivo) return setError(motivo);
+    if (motivo) return setErrorClave(motivo);
     avisar("Clave cambiada");
-    setClave("");
+    setClaveLista(true);
   };
-
-  const cambiarCorreo = async () => {
-    const c = correoNuevo.trim().toLowerCase();
-    if (!/^\S+@\S+\.\S+$/.test(c)) return setError("Escribe un correo válido.");
-    if (c === (persona.correo ?? "").toLowerCase()) return setError("Ese ya es su correo.");
-    setOcupado(true);
-    setError("");
-    const motivo = await llamarEquipo({ accion: "correo", usuario_id: persona.id, correo: c });
-    setOcupado(false);
-    if (motivo) return setError(motivo);
-    avisar("Correo cambiado. Desde ahora entra con el nuevo.");
-    onListo();
-  };
-
-  const eliminar = async () => {
-    setOcupado(true);
-    setError("");
-    const motivo = await llamarEquipo({ accion: "eliminar", usuario_id: persona.id });
-    setOcupado(false);
-    if (motivo) return setError(motivo);
-    avisar(`${persona.nombre} fue eliminado del equipo`);
-    onListo();
-  };
-
-  const estado = persona.pausado_plan ? "Pausado por plan" : !persona.activo ? "Desactivado" : esRecepcion ? "Recepción" : persona.atiende || persona.rol === "barbero" ? "Atiende" : "No atiende";
-  const fila = (clave: Campo, icono: IconoNombre, etiqueta: string, valor: string, entrada: ReactNode) => (
-    <div className={`ep-fila${editando === clave ? " abierta" : ""}`}>
-      <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === clave ? null : clave)} aria-expanded={editando === clave}>
-        <span className="ep-ico">
-          <Icon nombre={icono} size={18} />
-        </span>
-        <b>{etiqueta}</b>
-        <span className="ep-val">{valor || "Agregar"}</span>
-        <Icon nombre="chev" size={18} />
-      </button>
-      {editando === clave && <div className="ep-entrada">{entrada}</div>}
-    </div>
-  );
-  const cerrarAlEnter = (e: KeyboardEvent<HTMLInputElement>) => {
-    if (e.key === "Enter") {
-      e.preventDefault();
-      setEditando(null);
-    }
-  };
-
-  // El dueño solo se muestra: sus datos y si atiende se cambian en «Tú».
-  if (esDueno) {
-    return (
-      <Hoja titulo={persona.nombre} onCerrar={onCerrar}>
-        <div className="ep">
-          <div className="ep-cab" style={{ "--c": color(persona.id) } as CSSProperties}>
-            <span className="ep-foto">
-              <Avatar sencillo grande iniciales={persona.iniciales} foto={urlFoto(persona.avatar_path)} />
-            </span>
-            <p className="ep-correo">{ROL_LABEL[persona.rol]} · miembro del equipo</p>
-            <span className="ep-estado on">{persona.atiende ? "Atiende" : "No atiende"}</span>
-          </div>
-        </div>
-      </Hoja>
-    );
-  }
+  const paso = (d: number) => setComision(String(Math.min(100, Math.max(0, (Number(comision) || 0) + d))));
 
   return (
-    <Hoja titulo={persona.nombre} onCerrar={onCerrar}>
-      <form className="ep" onSubmit={guardar}>
-        <div className="ep-cab" style={{ "--c": color(persona.id) } as CSSProperties}>
-          <span className="ep-foto">
-            <Avatar sencillo grande iniciales={persona.iniciales} foto={urlFoto(persona.avatar_path)} />
-          </span>
-          {persona.correo && <p className="ep-correo">{persona.correo}</p>}
-          <span className={`ep-estado${persona.activo ? " on" : ""}`}>{estado}</span>
-        </div>
-
-        <div className="ep-grupo">
-          {fila("nombre", "user", "Nombre", nombre, <input autoFocus value={nombre} onChange={(e) => setNombre(e.target.value)} onKeyDown={cerrarAlEnter} maxLength={60} aria-label="Nombre" />)}
-          {fila(
-            "telefono",
-            "whatsapp",
-            "WhatsApp",
-            telefono ? formatearTelefono(`569${telefono}`) : "",
-            <CampoWhatsapp autoFocus valor={telefono} onCambio={setTelefono} error={/WhatsApp/.test(error)} />,
-          )}
-          {!esRecepcion && fila("comision", "percent", "Comisión", `${comision || 0} %`, <input autoFocus type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} onKeyDown={cerrarAlEnter} aria-label="Comisión (%)" />)}
-        </div>
-
-        <label className="ep-acceso">
-          <span>
-            <b>Tiene acceso</b>
-            <small>Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan.</small>
-          </span>
-          <input
-            className="ep-sw"
-            type="checkbox"
-            role="switch"
-            checked={activo}
-            onChange={(e) => setActivo(e.target.checked)}
-          />
-        </label>
-
-        {!esYo && (
-          <div className="ep-grupo">
-            <div className={`ep-fila${editando === "correo" ? " abierta" : ""}`}>
-              <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === "correo" ? null : "correo")} aria-expanded={editando === "correo"}>
-                <span className="ep-ico">
-                  <Icon nombre="send" size={18} />
-                </span>
-                <b>Correo de entrada</b>
-                <span className="ep-val">{persona.correo || "Agregar"}</span>
-                <Icon nombre="chev" size={18} />
-              </button>
-              {editando === "correo" && (
-                <div className="ep-entrada ep-clave">
-                  <input type="email" inputMode="email" autoCapitalize="none" value={correoNuevo} onChange={(e) => setCorreoNuevo(e.target.value)} autoComplete="off" placeholder="correo@ejemplo.cl" aria-label="Correo nuevo" />
-                  <button type="button" className="btn btn-borde btn-chico" disabled={ocupado || !correoNuevo} onClick={cambiarCorreo}>
-                    Cambiar correo
-                  </button>
+    <FichaDetalle
+      titulo={persona.nombre}
+      sub={`${ROL_LABEL[persona.rol]}${esRecepcion ? "" : ` · ${persona.comision_pct}% comisión`} · ${estado}`}
+      avatar={<Avatar sencillo iniciales={persona.iniciales} foto={urlFoto(persona.avatar_path)} />}
+      fila={persona.id}
+      menu={!esDueno && !esYo ? [{ texto: "Eliminar del equipo", icono: "trash", peligro: true, onClick: onEliminar }] : []}
+      onCerrar={onCerrar}
+    >
+      <div style={{ "--c": color(persona.id) } as CSSProperties}>
+        <Tarjeta
+          id="perfil"
+          titulo="Perfil"
+          cambiado={cambioDatos || cambioCorreo}
+          onGuardar={guardarPerfil}
+          onCancelar={() => {
+            setNombre(persona.nombre);
+            setTelefono(tel0);
+            setCorreo(persona.correo ?? "");
+          }}
+          editar={
+            esDueno ? undefined : (
+              <>
+                <label className="fc-campo">
+                  <span>Nombre</span>
+                  <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} />
+                </label>
+                <div className="fc-campo">
+                  <span>WhatsApp</span>
+                  <CampoWhatsapp valor={telefono} onCambio={setTelefono} />
                 </div>
-              )}
-            </div>
-            <div className={`ep-fila${editando === "clave" ? " abierta" : ""}`}>
-              <button type="button" className="ep-fila-b" onClick={() => setEditando(editando === "clave" ? null : "clave")} aria-expanded={editando === "clave"}>
-                <span className="ep-ico">
-                  <Icon nombre="key" size={18} />
-                </span>
-                <b>Cambiar clave</b>
-                <span className="ep-val" />
-                <Icon nombre="chev" size={18} />
-              </button>
-              {editando === "clave" && (
-                <div className="ep-entrada ep-clave">
-                  <input value={clave} onChange={(e) => setClave(e.target.value)} autoComplete="off" placeholder="Mínimo 8 caracteres" aria-label="Clave nueva" />
-                  <div className="fila-dos">
-                    <button type="button" className="btn btn-borde btn-chico" onClick={() => setClave(claveAleatoria())}>
-                      Generar
-                    </button>
-                    <button type="button" className="btn btn-borde btn-chico" disabled={ocupado || !clave} onClick={cambiarClave}>
-                      Cambiar clave
-                    </button>
+                {!esYo && (
+                  <label className="fc-campo">
+                    <span>Correo de entrada</span>
+                    <input type="email" inputMode="email" autoCapitalize="none" autoComplete="off" value={correo} onChange={(e) => setCorreo(e.target.value)} />
+                  </label>
+                )}
+                <Dato t="Rol">{ROL_LABEL[persona.rol]}</Dato>
+              </>
+            )
+          }
+        >
+          <Dato t="Nombre">{persona.nombre}</Dato>
+          <Dato t="WhatsApp">{tel0 ? formatearTelefono(`569${tel0}`) : ""}</Dato>
+          <Dato t="Correo">{persona.correo}</Dato>
+          <Dato t="Rol">{ROL_LABEL[persona.rol]}</Dato>
+          {esDueno && <small className="suave">Sus datos se cambian en «Tú».</small>}
+        </Tarjeta>
+
+        {!esDueno && (
+          <Tarjeta
+            id="trabajo"
+            titulo="Trabajo"
+            cambiado={comision !== String(persona.comision_pct) || activo !== persona.activo}
+            onGuardar={guardarTrabajo}
+            onCancelar={() => {
+              setComision(String(persona.comision_pct));
+              setActivo(persona.activo);
+            }}
+            editar={
+              <>
+                {!esRecepcion && (
+                  <div className="fc-campo">
+                    <span>Comisión (%)</span>
+                    <div className="fc-paso">
+                      <button type="button" className="fc-cuadro" aria-label="Menos comisión" onClick={() => paso(-5)}>
+                        −
+                      </button>
+                      <input type="number" inputMode="numeric" min={0} max={100} value={comision} onChange={(e) => setComision(e.target.value)} aria-label="Comisión (%)" />
+                      <button type="button" className="fc-cuadro" aria-label="Más comisión" onClick={() => paso(5)}>
+                        +
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
-          </div>
+                )}
+                <Interruptor t="Tiene acceso" sub="Si lo apagas, no puede entrar ni recibir reservas. Sus citas se conservan." valor={activo} onCambio={setActivo} />
+              </>
+            }
+          >
+            {!esRecepcion && <Dato t="Comisión">{persona.comision_pct} %</Dato>}
+            <Interruptor t="Tiene acceso" valor={persona.activo} />
+          </Tarjeta>
         )}
 
-        {error && (
-          <p className="aviso error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn-primario ep-guardar" disabled={ocupado}>
-          {ocupado ? "Guardando…" : "Guardar cambios"}
-        </button>
-
-        {!esYo &&
-          (confirmar ? (
-            <div className="ep-borrar">
-              <p>¿Eliminar a {persona.nombre} del equipo? Pierde su acceso y no se puede deshacer. Las citas y ventas anteriores se conservan.</p>
-              <div className="fila-dos">
-                <button type="button" className="btn btn-borde btn-chico" onClick={() => setConfirmar(false)}>
-                  Cancelar
-                </button>
-                <button type="button" className="btn btn-chico ep-borrar-si" disabled={ocupado} onClick={eliminar}>
-                  Sí, eliminar
-                </button>
-              </div>
+        {!esDueno && !esYo && (
+          <Tarjeta id="acceso" titulo="Acceso">
+            <label className="fc-campo fc-form">
+              <span>Clave nueva de su panel</span>
+              <input value={clave} onChange={(e) => { setClave(e.target.value); setClaveLista(false); }} autoComplete="off" placeholder="Mínimo 8 caracteres" />
+            </label>
+            <div className="fc-dos">
+              <button type="button" className="fc-btn sec" onClick={() => { setClave(claveAleatoria()); setClaveLista(false); }}>
+                Generar
+              </button>
+              <button type="button" className="fc-btn sec" disabled={ocupado || !clave || claveLista} onClick={() => void cambiarClave()}>
+                {claveLista ? <><Icon nombre="check" size={18} /> Cambiada</> : "Cambiar clave"}
+              </button>
             </div>
-          ) : (
-            <button type="button" className="ep-borrar-b" onClick={() => setConfirmar(true)}>
-              <Icon nombre="trash" size={18} /> Eliminar
-            </button>
-          ))}
-      </form>
-    </Hoja>
+            {errorClave && (
+              <p className="fc-error" role="alert">
+                {errorClave}
+              </p>
+            )}
+          </Tarjeta>
+        )}
+      </div>
+    </FichaDetalle>
   );
 }

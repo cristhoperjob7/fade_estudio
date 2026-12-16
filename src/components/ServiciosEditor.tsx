@@ -2,14 +2,12 @@ import { useState } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { qServicios, refrescar } from "../lib/consultas";
 import Silueta from "./Silueta";
-import type { FormEvent } from "react";
 import { supabase } from "../lib/supabase";
 import { clp } from "../lib/dinero";
 import { diasTexto } from "../lib/reserva";
 import type { Servicio } from "../lib/types";
-import { useToast } from "./Toast";
-import Hoja from "./Hoja";
-import Selector from "./Selector";
+import FichaDetalle, { ConfirmarEliminar, Dato, Interruptor, Tarjeta } from "./FichaDetalle";
+import Icon from "./Icon";
 import FilaDeslizable from "./FilaDeslizable";
 import { useBorradoConDeshacer } from "../lib/borrar";
 
@@ -32,6 +30,7 @@ export default function ServiciosEditor() {
   const [editando, setEditando] = useState<Servicio | "nuevo" | null>(null);
   const [ocultos, setOcultos] = useState<string[]>([]);
   const borrar = useBorradoConDeshacer();
+  const [pedir, setPedir] = useState<Servicio | null>(null);
   // «Eliminar» un servicio lo oculta de la página de reservas (las citas ya hechas no se tocan). Se puede volver a mostrar desde su ficha.
   const quitar = (s: Servicio) =>
     borrar(`«${s.nombre}» eliminado`, {
@@ -55,8 +54,8 @@ export default function ServiciosEditor() {
       {!lista && !error && <Silueta filas={3} alto={56} />}
       <ul className="lista">
         {(lista ?? []).filter((s) => s.activo && !ocultos.includes(s.id) || (!s.activo)).map((s) => (
-          <li key={s.id}>
-            <FilaDeslizable activo={s.activo} onEliminar={() => quitar(s)}>
+          <li key={s.id} data-ficha={s.id}>
+            <FilaDeslizable activo={s.activo} delicado onDelicado={() => setPedir(s)}>
             <button className="fila fila-btn" onClick={() => setEditando(s)}>
               <span className="fila-cuerpo">
                 <b>{s.nombre}</b>
@@ -78,12 +77,23 @@ export default function ServiciosEditor() {
 
       {editando && (
         <FormServicio
-          servicio={editando === "nuevo" ? null : editando}
+          key={editando === "nuevo" ? "nuevo" : editando.id}
+          servicio={editando === "nuevo" ? null : (lista?.find((x) => x.id === editando.id) ?? editando)}
           orden={(lista ?? []).reduce((m, s) => Math.max(m, s.orden), 0) + 1}
           onCerrar={() => setEditando(null)}
-          onListo={() => {
+          onEliminar={() => editando !== "nuevo" && setPedir(editando)}
+          onListo={() => void refrescar("barberia", "publico")}
+        />
+      )}
+      {pedir && (
+        <ConfirmarEliminar
+          titulo={`¿Seguro que deseas eliminar el servicio ${pedir.nombre}?`}
+          texto="Deja de aparecer en tu página. Las reservas que ya lo tienen se mantienen."
+          onNo={() => setPedir(null)}
+          onSi={() => {
+            quitar(pedir);
+            setPedir(null);
             setEditando(null);
-            void refrescar("barberia", "publico");
           }}
         />
       )}
@@ -91,116 +101,118 @@ export default function ServiciosEditor() {
   );
 }
 
-function FormServicio({
-  servicio,
-  orden,
-  onCerrar,
-  onListo,
-}: {
-  servicio: Servicio | null;
-  orden: number;
-  onCerrar: () => void;
-  onListo: () => void;
-}) {
-  const avisar = useToast();
-  const [nombre, setNombre] = useState(servicio?.nombre ?? "");
-  const [descripcion, setDescripcion] = useState(servicio?.descripcion ?? "");
-  const [duracion, setDuracion] = useState(servicio?.duracion_min ?? 60);
-  const [precio, setPrecio] = useState(servicio ? String(servicio.precio) : "");
-  const [promo, setPromo] = useState(servicio?.precio_promo != null ? String(servicio.precio_promo) : "");
-  const [dias, setDias] = useState<number[]>(servicio?.dias_promo?.length ? servicio.dias_promo : [1, 2, 3, 4]);
-  const [activo, setActivo] = useState(servicio?.activo ?? true);
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
+function FormServicio({ servicio, orden, onCerrar, onEliminar, onListo }: { servicio: Servicio | null; orden: number; onCerrar: () => void; onEliminar: () => void; onListo: () => void }) {
+  const ini = {
+    nombre: servicio?.nombre ?? "",
+    descripcion: servicio?.descripcion ?? "",
+    duracion: servicio?.duracion_min ?? 60,
+    precio: servicio ? String(servicio.precio) : "",
+    promo: servicio?.precio_promo != null ? String(servicio.precio_promo) : "",
+    dias: servicio?.dias_promo?.length ? servicio.dias_promo : [1, 2, 3, 4],
+    activo: servicio?.activo ?? true,
+  };
+  const [f, setF] = useState(ini);
+  const pon = (c: Partial<typeof ini>) => setF((x) => ({ ...x, ...c }));
+  const cambiado = JSON.stringify(f) !== JSON.stringify(ini);
+  const duraciones = DURACIONES.includes(f.duracion) ? DURACIONES : [...DURACIONES, f.duracion].sort((a, b) => a - b);
 
-  const guardar = async (e: FormEvent) => {
-    e.preventDefault();
-    const p = Math.round(Number(precio));
-    const pp = promo.trim() === "" ? null : Math.round(Number(promo));
-    if (nombre.trim().length < 2) return setError("Escribe el nombre del servicio.");
-    if (!Number.isFinite(p) || p < 0) return setError("El precio no es válido.");
-    if (pp !== null && (!Number.isFinite(pp) || pp < 0 || pp >= p)) return setError("La oferta debe ser menor al precio normal.");
-    if (pp !== null && dias.length === 0) return setError("Elige los días de la oferta.");
-    setOcupado(true);
-    setError("");
+  const guardar = async () => {
+    const p = Math.round(Number(f.precio));
+    const pp = f.promo.trim() === "" ? null : Math.round(Number(f.promo));
+    if (f.nombre.trim().length < 2) return "Escribe el nombre del servicio.";
+    if (f.precio.trim() === "" || !Number.isFinite(p) || p < 0) return "El precio no es válido.";
+    if (pp !== null && (!Number.isFinite(pp) || pp < 0 || pp >= p)) return "La oferta debe ser menor al precio normal.";
+    if (pp !== null && f.dias.length === 0) return "Elige los días de la oferta.";
     const cuerpo = {
-      nombre: nombre.trim(),
-      descripcion: descripcion.trim(),
-      duracion_min: duracion,
+      nombre: f.nombre.trim(),
+      descripcion: f.descripcion.trim(),
+      duracion_min: f.duracion,
       precio: p,
       precio_promo: pp,
-      dias_promo: pp === null ? [] : dias,
-      activo,
+      dias_promo: pp === null ? [] : f.dias,
+      activo: f.activo,
     };
     const r = servicio
       ? await supabase.from("servicios").update(cuerpo).eq("id", servicio.id).select("id")
       : await supabase.from("servicios").insert({ ...cuerpo, orden }).select("id");
-    setOcupado(false);
-    if (r.error) {
-      return setError(r.error.code === "23505" ? "Ya tienes un servicio con ese nombre." : "No se pudo guardar.");
-    }
-    if (!r.data || r.data.length === 0) return setError("No se pudo guardar.");
-    avisar("Servicio guardado");
+    if (r.error) return r.error.code === "23505" ? "Ya tienes un servicio con ese nombre." : "No se pudo guardar.";
+    if (!r.data || r.data.length === 0) return "No se pudo guardar.";
     onListo();
   };
 
   return (
-    <Hoja titulo={servicio ? "Editar servicio" : "Nuevo servicio"} onCerrar={onCerrar}>
-      <form className="form-hoja" onSubmit={guardar}>
-        <label className="campo">
-          <span>Nombre</span>
-          <input value={nombre} onChange={(e) => setNombre(e.target.value)} maxLength={60} required />
-        </label>
-        <label className="campo">
-          <span>Descripción (opcional)</span>
-          <input value={descripcion} onChange={(e) => setDescripcion(e.target.value)} maxLength={120} />
-        </label>
-        <div className="campo">
-          <span>Duración</span>
-          <Selector etiqueta="Duración" valor={String(duracion)} onCambio={(v) => setDuracion(Number(v))} opciones={DURACIONES.map((d) => ({ valor: String(d), etiqueta: `${d} minutos` }))} />
-        </div>
-        <label className="campo">
-          <span>Precio normal (CLP)</span>
-          <input type="number" inputMode="numeric" min={0} value={precio} onChange={(e) => setPrecio(e.target.value)} required />
-        </label>
-        <label className="campo">
-          <span>Precio de oferta (opcional)</span>
-          <input type="number" inputMode="numeric" min={0} value={promo} onChange={(e) => setPromo(e.target.value)} placeholder="Déjalo vacío si no hay oferta" />
-        </label>
-        {promo.trim() !== "" && (
-          <div className="campo">
-            <span>Días de la oferta</span>
-            <div className="dias-promo">
-              {DIAS.map((d) => (
-                <button
-                  type="button"
-                  key={d.n}
-                  className={dias.includes(d.n) ? "on" : ""}
-                  aria-pressed={dias.includes(d.n)}
-                  onClick={() => setDias((x) => (x.includes(d.n) ? x.filter((n) => n !== d.n) : [...x, d.n]))}
-                >
-                  {d.t}
-                </button>
-              ))}
+    <FichaDetalle
+      titulo={servicio ? servicio.nombre : "Nuevo servicio"}
+      sub={servicio ? `${clp(servicio.precio)} · ${servicio.duracion_min} min` : undefined}
+      avatar={<Icon nombre="scissors" size={22} />}
+      fila={servicio?.id}
+      menu={servicio?.activo ? [{ texto: "Eliminar servicio", icono: "trash", peligro: true, onClick: onEliminar }] : []}
+      onCerrar={onCerrar}
+    >
+      <Tarjeta
+        id="servicio"
+        titulo="Servicio"
+        nueva={!servicio}
+        cambiado={cambiado}
+        onGuardar={guardar}
+        onCancelar={() => setF(ini)}
+        editar={
+          <>
+            <label className="fc-campo">
+              <span>Nombre</span>
+              <input value={f.nombre} onChange={(e) => pon({ nombre: e.target.value })} maxLength={60} />
+            </label>
+            <label className="fc-campo">
+              <span>Descripción (opcional)</span>
+              <input value={f.descripcion} onChange={(e) => pon({ descripcion: e.target.value })} maxLength={120} />
+            </label>
+            <label className="fc-campo">
+              <span>Precio normal (CLP)</span>
+              <input type="number" inputMode="numeric" min={0} value={f.precio} onChange={(e) => pon({ precio: e.target.value })} />
+            </label>
+            <label className="fc-campo">
+              <span>Precio de oferta (opcional)</span>
+              <input type="number" inputMode="numeric" min={0} value={f.promo} onChange={(e) => pon({ promo: e.target.value })} placeholder="Déjalo vacío si no hay oferta" />
+            </label>
+            {f.promo.trim() !== "" && (
+              <div className="fc-campo">
+                <span>Días de la oferta</span>
+                <div className="fc-chips">
+                  {DIAS.map((d) => (
+                    <button type="button" key={d.n} aria-pressed={f.dias.includes(d.n)} onClick={() => pon({ dias: f.dias.includes(d.n) ? f.dias.filter((n) => n !== d.n) : [...f.dias, d.n] })}>
+                      {d.t}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+            <div className="fc-campo">
+              <span>Duración</span>
+              <div className="fc-chips">
+                {duraciones.map((d) => (
+                  <button type="button" key={d} aria-pressed={f.duracion === d} onClick={() => pon({ duracion: d })}>
+                    {d} min
+                  </button>
+                ))}
+              </div>
             </div>
-          </div>
+            <Interruptor t="Visible en tu página" sub="Si lo apagas, deja de aparecer en la página y en las reservas." valor={f.activo} onCambio={(v) => pon({ activo: v })} />
+          </>
+        }
+      >
+        {servicio && (
+          <>
+            <Dato t="Nombre">{servicio.nombre}</Dato>
+            {servicio.descripcion && <Dato t="Descripción">{servicio.descripcion}</Dato>}
+            <Dato t="Precio">
+              {clp(servicio.precio)}
+              {servicio.precio_promo !== null ? ` · oferta ${clp(servicio.precio_promo)} (${diasTexto(servicio.dias_promo, true)})` : ""}
+            </Dato>
+            <Dato t="Duración">{servicio.duracion_min} min</Dato>
+            <Interruptor t="Visible en tu página" valor={servicio.activo} />
+          </>
         )}
-        <label className="interruptor">
-          <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} />
-          <span>
-            <b>Visible para los clientes</b>
-            <small>Si lo apagas, deja de aparecer en la página y en las reservas.</small>
-          </span>
-        </label>
-        {error && (
-          <p className="aviso error" role="alert">
-            {error}
-          </p>
-        )}
-        <button className="btn btn-primario" disabled={ocupado}>
-          {ocupado ? "Guardando…" : "Guardar"}
-        </button>
-      </form>
-    </Hoja>
+      </Tarjeta>
+    </FichaDetalle>
   );
 }

@@ -12,7 +12,7 @@ import { ESTADO_LABEL } from "../../lib/types";
 import type { Cita, EstadoCita } from "../../lib/types";
 import { useToast } from "../../components/Toast";
 import SelectorDia from "../../components/SelectorDia";
-import Hoja from "../../components/Hoja";
+import FichaDetalle from "../../components/FichaDetalle";
 import Icon from "../../components/Icon";
 
 const PX_HORA = 84; // alto en pantalla de una hora
@@ -129,7 +129,8 @@ export default function Agenda() {
       {citas && lista.length === 0 && <div className="vacio">No tienes citas confirmadas para este día.</div>}
 
       {sel && (
-        <Hoja titulo={sel.cliente_nombre} onCerrar={() => setSel(null)}>
+        <FichaDetalle titulo={sel.cliente_nombre} sub={`${sel.servicio_nombre} · ${clp(sel.precio)}`} onCerrar={() => setSel(null)}>
+          <div className="fc-tarjeta fc-tb">
           <div className="datos">
             <div>
               <span>Hora</span>
@@ -191,7 +192,8 @@ export default function Agenda() {
               </button>
             </div>
           )}
-        </Hoja>
+          </div>
+        </FichaDetalle>
       )}
     </>
   );

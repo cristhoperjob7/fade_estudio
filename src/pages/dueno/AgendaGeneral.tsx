@@ -13,7 +13,7 @@ import { enlaceWhatsapp, formatearTelefono, mensajeClienteNoLlega } from "../../
 import { ESTADO_LABEL } from "../../lib/types";
 import type { Cita, EstadoCita } from "../../lib/types";
 import { useToast } from "../../components/Toast";
-import Hoja from "../../components/Hoja";
+import FichaDetalle from "../../components/FichaDetalle";
 import Icon from "../../components/Icon";
 import SelectorDia from "../../components/SelectorDia";
 import NuevaReservaRapida from "../../components/NuevaReservaRapida";
@@ -227,7 +227,8 @@ export default function AgendaGeneral() {
       {citas && listaVista.length === 0 && <div className="vacio">No hay citas para este día.</div>}
 
       {sel && (
-        <Hoja titulo={sel.cliente_nombre} onCerrar={() => setSel(null)}>
+        <FichaDetalle titulo={sel.cliente_nombre} sub={`${sel.servicio_nombre} · ${clp(sel.precio)}`} onCerrar={() => setSel(null)}>
+          <div className="fc-tarjeta fc-tb">
           <div className="datos">
             <div>
               <span>Barbero</span>
@@ -307,7 +308,8 @@ export default function AgendaGeneral() {
               </button>
             </div>
           )}
-        </Hoja>
+          </div>
+        </FichaDetalle>
       )}
     </>
   );

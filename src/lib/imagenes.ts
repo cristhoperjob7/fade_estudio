@@ -7,7 +7,6 @@
  * public/img/
  *   landing/              Portada de Fade Studio (/fade-studio)
  *     portada.jpg         Foto grande del inicio
- *     funciones.jpg       Foto junto a las 8 funciones (solo en computador)
  *     cierre.jpg          Fondo del cierre con WhatsApp
  *   barber-studio-593/    Fotos de Barber Studio 593 (su página y la prueba social de la portada)
  *     corte-1.jpg … corte-4.jpg
@@ -16,7 +15,6 @@
 export const IMG = {
   landing: {
     portada: "/img/landing/portada.jpg",
-    funciones: "/img/landing/funciones.jpg",
     cierre: "/img/landing/cierre.jpg",
   },
   barber593: {

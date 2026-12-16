@@ -4,8 +4,7 @@ import { qAdminDescuentos, refrescar } from "../../lib/consultas";
 import Silueta from "../../components/Silueta";
 import { supabase } from "../../lib/supabase";
 import { hoyChile } from "../../lib/fecha";
-import { useToast } from "../../components/Toast";
-import PanelLateral from "../../components/PanelLateral";
+import FichaDetalle, { ConfirmarEliminar, Dato, Interruptor, Tarjeta } from "../../components/FichaDetalle";
 import { clp } from "../../lib/dinero";
 import { usePlanes } from "../../lib/planes";
 import "../../styles/panel-lateral.css";
@@ -52,6 +51,7 @@ export default function Descuentos() {
   const lista = consulta.data ?? null;
   const error = consulta.isError ? "No pudimos cargar los descuentos. Revisa que paso12-descuentos.sql esté ejecutado." : "";
   const [editar, setEditar] = useState<Descuento | "nuevo" | null>(null);
+  const [pedir, setPedir] = useState<Descuento | null>(null);
   const hoy = hoyChile();
   const cargar = () => refrescar("admin");
   const [ocultos, setOcultos] = useState<string[]>([]);
@@ -83,8 +83,8 @@ export default function Descuentos() {
         {(lista ?? []).filter((d) => !ocultos.includes(d.id)).map((d) => {
           const e = estadoDe(d, hoy);
           return (
-            <li key={d.id}>
-              <FilaDeslizable onEliminar={() => quitar(d)}>
+            <li key={d.id} data-ficha={d.id}>
+              <FilaDeslizable delicado onDelicado={() => setPedir(d)}>
               <button className="fila fila-btn" onClick={() => setEditar(d)}>
                 <span className="fila-cuerpo">
                   <b className="num">{d.codigo}</b>
@@ -109,11 +109,22 @@ export default function Descuentos() {
 
       {editar && (
         <Editor
-          d={editar === "nuevo" ? null : editar}
+          key={editar === "nuevo" ? "nuevo" : editar.id}
+          d={editar === "nuevo" ? null : (lista?.find((x) => x.id === editar.id) ?? editar)}
           onCerrar={() => setEditar(null)}
-          onListo={() => {
+          onEliminar={() => editar !== "nuevo" && setPedir(editar)}
+          onListo={() => void cargar()}
+        />
+      )}
+      {pedir && (
+        <ConfirmarEliminar
+          titulo={`¿Seguro que deseas eliminar el código ${pedir.codigo}?`}
+          texto="Las barberías que ya lo tienen aplicado lo conservan."
+          onNo={() => setPedir(null)}
+          onSi={() => {
+            quitar(pedir);
+            setPedir(null);
             setEditar(null);
-            void cargar();
           }}
         />
       )}
@@ -128,10 +139,8 @@ function fechaLarga(f: string): string {
   return `${d}/${m}/${a}`;
 }
 
-function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () => void; onListo: () => void }) {
-  const avisar = useToast();
+function Editor({ d, onCerrar, onListo, onEliminar }: { d: Descuento | null; onCerrar: () => void; onListo: () => void; onEliminar: () => void }) {
   const planes = usePlanes();
-  const [sec, setSec] = useState("codigo");
   const [codigo, setCodigo] = useState(d?.codigo ?? codigoAleatorio());
   const [pct, setPct] = useState(String(d?.porcentaje ?? 10));
   const [meses, setMeses] = useState(String(d?.meses ?? 1));
@@ -142,39 +151,32 @@ function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () =>
   const [usos, setUsos] = useState(d?.usos_max ? String(d.usos_max) : "");
   const [activo, setActivo] = useState(d?.activo ?? true);
   const [notas, setNotas] = useState(d?.notas ?? "");
-  const [error, setError] = useState("");
-  const [ocupado, setOcupado] = useState(false);
-  const [borrando, setBorrando] = useState(false);
 
   const n = Math.round(Number(pct));
   const m = Math.round(Number(meses));
   const base = planes.find((p) => p.clave === "pro")?.precio_mensual ?? 0;
   const conDescuento = Math.round((base * (100 - (Number.isFinite(n) ? n : 0))) / 100);
 
+  const restaurar = () => {
+    setCodigo(d?.codigo ?? codigoAleatorio());
+    setPct(String(d?.porcentaje ?? 10));
+    setMeses(String(d?.meses ?? 1));
+    setOtroMes(d ? !MESES_RAPIDOS.includes(d.meses) : false);
+    setLimitaFecha(!!d?.hasta);
+    setHasta(d?.hasta ?? "");
+    setLimitaUsos(!!d?.usos_max);
+    setUsos(d?.usos_max ? String(d.usos_max) : "");
+    setActivo(d?.activo ?? true);
+    setNotas(d?.notas ?? "");
+  };
+
   const guardar = async () => {
-    setError("");
-    if (!/^[A-Z0-9-]{3,20}$/.test(codigo)) {
-      setSec("codigo");
-      return setError("El código debe tener de 3 a 20 letras, números o guiones.");
-    }
-    if (!Number.isFinite(n) || n < 1 || n > 100) {
-      setSec("descuento");
-      return setError("El descuento debe ser entre 1% y 100%.");
-    }
-    if (!Number.isFinite(m) || m < 1 || m > 24) {
-      setSec("descuento");
-      return setError("Los meses deben ser entre 1 y 24.");
-    }
-    if (limitaFecha && !hasta) {
-      setSec("vigencia");
-      return setError("Elige la fecha límite o marca «Sin fecha límite».");
-    }
+    if (!/^[A-Z0-9-]{3,20}$/.test(codigo)) return "El código debe tener de 3 a 20 letras, números o guiones.";
+    if (!Number.isFinite(n) || n < 1 || n > 100) return "El descuento debe ser entre 1% y 100%.";
+    if (!Number.isFinite(m) || m < 1 || m > 24) return "Los meses deben ser entre 1 y 24.";
+    if (limitaFecha && !hasta) return "Elige la fecha límite o marca «Sin fecha límite».";
     const u = Math.round(Number(usos));
-    if (limitaUsos && (!Number.isFinite(u) || u < 1)) {
-      setSec("vigencia");
-      return setError("Escribe cuántas veces se puede usar, o marca «Usos ilimitados».");
-    }
-    setOcupado(true);
+    if (limitaUsos && (!Number.isFinite(u) || u < 1)) return "Escribe cuántas veces se puede usar, o marca «Usos ilimitados».";
     const { error: err } = await supabase.rpc("admin_guardar_descuento", {
       p_id: d?.id ?? null,
       p_codigo: codigo,
@@ -186,74 +188,18 @@ function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () =>
       p_activo: activo,
       p_notas: notas,
     });
-    setOcupado(false);
-    if (err) return setError(err.message);
-    avisar(d ? "Código actualizado" : "Código creado");
+    if (err) return err.message;
     onListo();
   };
 
-  const eliminar = async () => {
-    if (!d) return;
-    setOcupado(true);
-    const { error: err } = await supabase.rpc("admin_eliminar_descuento", { p_id: d.id });
-    setOcupado(false);
-    if (err) {
-      setBorrando(false);
-      return setError(err.message.includes("admin_eliminar_descuento") ? "Falta ejecutar paso26-eliminar-descuento.sql en Supabase." : err.message);
-    }
-    avisar("Código eliminado");
-    onListo();
-  };
+  const vigencia = `${limitaFecha && hasta ? `Hasta ${fechaLarga(hasta)}` : "Sin fecha límite"} · ${limitaUsos && usos ? `${usos} usos` : "usos ilimitados"}`;
 
-  const secciones = [
-    { id: "codigo", titulo: "Código", resumen: codigo || "Sin código" },
-    { id: "descuento", titulo: "Descuento", resumen: `${Number.isFinite(n) ? n : 0}% · durante ${Number.isFinite(m) ? m : 0} ${m === 1 ? "mes" : "meses"}` },
-    { id: "vigencia", titulo: "Vigencia", resumen: `${limitaFecha && hasta ? `Hasta ${fechaLarga(hasta)}` : "Sin fecha límite"} · ${limitaUsos && usos ? `${usos} usos` : "usos ilimitados"}` },
-    { id: "estado", titulo: "Estado y nota", resumen: `${activo ? "Activo" : "Pausado"}${notas ? ` · ${notas}` : ""}` },
-  ];
-
-  return (
-    <PanelLateral
-      titulo={d ? "Editar código" : "Nuevo código"}
-      cabecera={<h2>{d ? `Editar código · ${d.codigo}` : "Nuevo código"}</h2>}
-      secciones={secciones}
-      activa={sec}
-      onActiva={setSec}
-      onCerrar={onCerrar}
-      pie={
-        borrando ? (
-          <>
-            <span className="pl-nota" role="alert">
-              ¿Eliminar <b>{d?.codigo}</b>? {d && d.usos > 0 ? `Ya se usó ${d.usos} ${d.usos === 1 ? "vez" : "veces"}: ` : ""}las barberías que ya lo tienen aplicado lo conservan.
-            </span>
-            <button className="btn btn-borde btn-chico" onClick={() => setBorrando(false)} disabled={ocupado}>
-              Cancelar
-            </button>
-            <button className="pl-peligro" onClick={() => void eliminar()} disabled={ocupado}>
-              {ocupado ? "Eliminando…" : "Sí, eliminar"}
-            </button>
-          </>
-        ) : (
-          <>
-            {d && (
-              <button className="btn btn-peligro btn-chico" onClick={() => setBorrando(true)} disabled={ocupado}>
-                <Icon nombre="trash" size={18} /> Eliminar
-              </button>
-            )}
-            <span className="pl-nota">{error ? <span style={{ color: "var(--bad)" }} role="alert">{error}</span> : "Cada sección se guarda con el botón."}</span>
-            <button className="btn btn-primario btn-chico" onClick={() => void guardar()} disabled={ocupado}>
-              {ocupado ? "Guardando…" : d ? "Guardar cambios" : "Crear código"}
-            </button>
-          </>
-        )
-      }
-    >
-      {sec === "codigo" && (
+  const ficha = {
+    codigo: {
+      titulo: "Código",
+      cambiado: codigo !== d?.codigo,
+      form: (
         <>
-          <div>
-            <h3 className="pl-h">Código</h3>
-            <p className="pl-exp">Es lo que el cliente escribe al pedir su plan. Solo letras, números y guiones.</p>
-          </div>
           <label className="campo">
             <span>Código</span>
             <input value={codigo} onChange={(e) => setCodigo(e.target.value.toUpperCase().replace(/[^A-Z0-9-]/g, ""))} maxLength={20} />
@@ -262,14 +208,14 @@ function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () =>
             Generar código al azar
           </button>
         </>
-      )}
-
-      {sec === "descuento" && (
+      ),
+      ver: <Dato t="Código">{d?.codigo}</Dato>,
+    },
+    descuento: {
+      titulo: "Descuento",
+      cambiado: n !== d?.porcentaje || m !== d?.meses,
+      form: (
         <>
-          <div>
-            <h3 className="pl-h">Descuento</h3>
-            <p className="pl-exp">Cuánto se rebaja el precio del plan y por cuánto tiempo paga el cliente ese precio.</p>
-          </div>
           <div className="pl-pct">
             <label>
               <input type="number" inputMode="numeric" min={1} max={100} value={pct} onChange={(e) => setPct(e.target.value)} aria-label="Porcentaje de descuento" />
@@ -310,14 +256,19 @@ function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () =>
             </div>
           )}
         </>
-      )}
-
-      {sec === "vigencia" && (
+      ),
+      ver: (
+        <div className="fc-dos">
+          <Dato t="Descuento">{d?.porcentaje}%</Dato>
+          <Dato t="Dura">{d?.meses} {d?.meses === 1 ? "mes" : "meses"}</Dato>
+        </div>
+      ),
+    },
+    vigencia: {
+      titulo: "Vigencia",
+      cambiado: (limitaFecha ? hasta : "") !== (d?.hasta ?? "") || (limitaUsos ? usos : "") !== (d?.usos_max ? String(d.usos_max) : ""),
+      form: (
         <>
-          <div>
-            <h3 className="pl-h">¿Hasta cuándo se puede usar el código?</h3>
-            <p className="pl-exp">Esto es solo para <b>poder escribirlo</b>. No cambia cuánto dura el descuento para quien ya lo usó.</p>
-          </div>
           <div className="pl-seg" role="radiogroup" aria-label="Fecha límite">
             <button type="button" role="radio" aria-checked={!limitaFecha} className={!limitaFecha ? "on" : ""} onClick={() => setLimitaFecha(false)}>
               Sin fecha límite
@@ -350,26 +301,65 @@ function Editor({ d, onCerrar, onListo }: { d: Descuento | null; onCerrar: () =>
             </label>
           )}
         </>
-      )}
-
-      {sec === "estado" && (
+      ),
+      ver: (
         <>
-          <div>
-            <h3 className="pl-h">Estado y nota</h3>
-          </div>
-          <label className="pl-sw">
-            <span>
-              <b>Código activo</b>
-              <small>Si lo pausas, nadie nuevo puede usarlo. Las barberías que ya lo tienen lo conservan.</small>
-            </span>
-            <input type="checkbox" checked={activo} onChange={(e) => setActivo(e.target.checked)} aria-label="Código activo" />
-          </label>
+          <Dato t="Vigencia">{vigencia}</Dato>
+          <Dato t="Usado">{d?.usos} {d?.usos === 1 ? "vez" : "veces"}</Dato>
+        </>
+      ),
+    },
+    estado: {
+      titulo: "Estado y nota",
+      cambiado: activo !== d?.activo || notas !== (d?.notas ?? ""),
+      form: (
+        <>
+          <Interruptor t="Código activo" sub="Si lo pausas, nadie nuevo puede usarlo." valor={activo} onCambio={setActivo} />
           <label className="campo">
             <span>Nota privada (solo tú la ves)</span>
             <input value={notas} onChange={(e) => setNotas(e.target.value)} maxLength={200} placeholder="Ej. Promo de lanzamiento" />
           </label>
         </>
+      ),
+      ver: (
+        <>
+          <Interruptor t="Código activo" valor={d?.activo ?? true} />
+          {d?.notas && <Dato t="Nota privada">{d.notas}</Dato>}
+        </>
+      ),
+    },
+  };
+
+  return (
+    <FichaDetalle
+      titulo={d ? d.codigo : "Nuevo código"}
+      sub={d ? `−${d.porcentaje}% por ${d.meses} ${d.meses === 1 ? "mes" : "meses"}` : undefined}
+      avatar="%"
+      fila={d?.id}
+      menu={d ? [{ texto: "Eliminar código", icono: "trash", peligro: true, onClick: onEliminar }] : []}
+      onCerrar={onCerrar}
+    >
+      {d ? (
+        Object.entries(ficha).map(([id, f]) => (
+          <Tarjeta key={id} id={id} titulo={f.titulo} cambiado={f.cambiado} onGuardar={guardar} onCancelar={restaurar} editar={f.form}>
+            {f.ver}
+          </Tarjeta>
+        ))
+      ) : (
+        <Tarjeta
+          id="nuevo"
+          titulo="Nuevo código"
+          nueva
+          cambiado
+          textoGuardar="Crear código"
+          onGuardar={guardar}
+          editar={Object.entries(ficha).map(([id, f]) => (
+            <div key={id} style={{ display: "grid", gap: 12 }}>
+              {f.form}
+            </div>
+          ))}
+        />
       )}
-    </PanelLateral>
+    </FichaDetalle>
   );
 }

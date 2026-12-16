@@ -13,6 +13,7 @@ import {
 } from "../../lib/reportes";
 import type { Barra, Ciclo, DatosPeriodo, FilaPago, Periodo, Peak, Rangos, ResumenPagos, TipoCiclo } from "../../lib/reportes";
 import Hoja from "../../components/Hoja";
+import { ConfirmarEliminar } from "../../components/FichaDetalle";
 import Icon from "../../components/Icon";
 import { useToast } from "../../components/Toast";
 import "../../styles/reportes-rq.css";
@@ -548,45 +549,23 @@ function HojaPagar({ x, tipo, alCerrar, alHecho }: { x: Pendiente; tipo: TipoCic
 }
 
 function HojaAnular({ x, alCerrar, alHecho }: { x: Anular; alCerrar: () => void; alHecho: () => void }) {
-  const [ocupado, setOcupado] = useState(false);
-  const [error, setError] = useState("");
   return (
-    <Hoja titulo="Deshacer pago" onCerrar={alCerrar}>
-      <div className="rq-hoja">
-        <p className="rq-hoja-q">
-          ¿Deshacer el pago de <b className="num">{clp(x.fila.pago?.monto ?? x.fila.monto)}</b> a {x.fila.nombre.split(" ")[0]}?
-        </p>
-        <p className="rq-suave">Vuelve a quedar pendiente. Queda anotado que se anuló.</p>
-        {error && (
-          <p className="rq-error" role="alert">
-            {error}
-          </p>
-        )}
-        <div className="rq-hoja-bt">
-          <button type="button" className="rq-btn-s" onClick={alCerrar} disabled={ocupado}>
-            Cancelar
-          </button>
-          <button
-            type="button"
-            className="rq-btn-p grande"
-            disabled={ocupado}
-            onClick={async () => {
-              if (!x.fila.pago) return;
-              setOcupado(true);
-              try {
-                await deshacerPago(x.fila.pago.id);
-                alHecho();
-              } catch (e) {
-                setError((e as { message?: string }).message ?? "No pudimos deshacerlo.");
-                setOcupado(false);
-              }
-            }}
-          >
-            Sí, deshacer
-          </button>
-        </div>
-      </div>
-    </Hoja>
+    <ConfirmarEliminar
+      icono="close"
+      titulo={`¿Deshacer el pago de ${clp(x.fila.pago?.monto ?? x.fila.monto)} a ${x.fila.nombre.split(" ")[0]}?`}
+      texto="Vuelve a quedar pendiente. Queda anotado que se anuló."
+      si="Sí, deshacer"
+      onNo={alCerrar}
+      onSi={async () => {
+        if (!x.fila.pago) return;
+        try {
+          await deshacerPago(x.fila.pago.id);
+          alHecho();
+        } catch (e) {
+          return (e as { message?: string }).message ?? "No pudimos deshacerlo.";
+        }
+      }}
+    />
   );
 }
 
@@ -864,7 +843,7 @@ export default function Reportes() {
 
   const cabecera = (
     <header className="rq-cab">
-      <Link to="/panel" className="rq-volver" aria-label="Volver">
+      <Link state={{ volver: true }} to="/panel" className="rq-volver" aria-label="Volver">
         <Icon nombre="back" size={20} />
       </Link>
       <h1>Reportes</h1>

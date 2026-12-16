@@ -25,7 +25,7 @@ export default function PubNav({ completa = false, inicio = false }: { completa?
           {inicio || basico ? (
             <span className="pp-nav-lado" aria-hidden="true" />
           ) : (
-            <Link to={rutas.inicio} className="pp-nav-lado pp-atras" aria-label="Volver">
+            <Link state={{ volver: true }} to={rutas.inicio} className="pp-nav-lado pp-atras" aria-label="Volver">
               ‹
             </Link>
           )}
@@ -65,7 +65,7 @@ export default function PubNav({ completa = false, inicio = false }: { completa?
             <a href="#contacto">Contacto</a>
           </nav>
         ) : (
-          <Link to={rutas.inicio} className="pb-links pb-volver">
+          <Link state={{ volver: true }} to={rutas.inicio} className="pb-links pb-volver">
             Volver al inicio
           </Link>
         )}

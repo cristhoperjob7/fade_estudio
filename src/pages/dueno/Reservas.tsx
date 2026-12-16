@@ -10,7 +10,7 @@ import { clp } from "../../lib/dinero";
 import { fechaCorta, fechaLarga, hm, hoyChile, sumarDias } from "../../lib/fecha";
 import { enlaceWhatsapp, formatearTelefono, mensajeConfirmacion, mensajeRechazo } from "../../lib/whatsapp";
 import { useToast } from "../../components/Toast";
-import Hoja from "../../components/Hoja";
+import FichaDetalle, { ConfirmarEliminar } from "../../components/FichaDetalle";
 import Icon from "../../components/Icon";
 import Buscador from "../../components/Buscador";
 import Devoluciones from "../../components/Devoluciones";
@@ -61,7 +61,6 @@ export default function Reservas() {
   const [filtro, setFiltro] = useState<"pend" | "hoy" | "prox" | "canc" | "todas">("pend");
   const [nueva, setNueva] = useState(false);
   const [cancelando, setCancelando] = useState<Fila | null>(null);
-  const [ocupado, setOcupado] = useState(false);
   const canceladas = useQuery(qCanceladas).data ?? [];
   const ajustes = useQuery(qAjustes).data;
   const aj = { direccion: ajustes?.direccion ?? "", tolerancia: ajustes?.tolerancia_min ?? 15 };
@@ -104,9 +103,7 @@ export default function Reservas() {
   const vistaPlana = buscando || filtro !== "pend";
 
   const cancelar = async (c: Fila) => {
-    setOcupado(true);
     const { error: err } = await supabase.from("citas").update({ estado: "cancelada", hold_hasta: null }).eq("id", c.id).in("estado", ["pendiente_pago", "por_revisar", "confirmada"]);
-    setOcupado(false);
     setCancelando(null);
     if (err) return avisar("No pudimos cancelar la reserva. Inténtalo de nuevo.", "error");
     avisar("Reserva cancelada. La hora quedó libre.");
@@ -277,19 +274,15 @@ export default function Reservas() {
 
       {nueva && <NuevaReservaRapida onCerrar={() => setNueva(false)} />}
       {cancelando && (
-        <Hoja titulo="¿Cancelar la reserva?" onCerrar={() => setCancelando(null)}>
-          <p className="suave">
-            {cancelando.cliente_nombre} · {cancelando.servicio_nombre} · {etiquetaDia(cancelando.fecha)} a las {hm(cancelando.inicio_min)}. La hora queda libre para otros clientes.
-          </p>
-          <div className="rv-botones">
-            <button className="btn btn-borde" onClick={() => setCancelando(null)}>
-              Volver
-            </button>
-            <button className="btn btn-primario peligro" disabled={ocupado} onClick={() => void cancelar(cancelando)}>
-              {ocupado ? "Cancelando…" : "Cancelar reserva"}
-            </button>
-          </div>
-        </Hoja>
+        <ConfirmarEliminar
+          icono="close"
+          titulo={`¿Seguro que deseas cancelar la reserva de ${cancelando.cliente_nombre}?`}
+          texto={`${cancelando.servicio_nombre} · ${etiquetaDia(cancelando.fecha)} a las ${hm(cancelando.inicio_min)}. La hora queda libre para otros clientes.`}
+          no="Volver"
+          si="Cancelar reserva"
+          onNo={() => setCancelando(null)}
+          onSi={() => cancelar(cancelando)}
+        />
       )}
       {sel && (
         <Revision
@@ -410,7 +403,8 @@ function Revision({
   if (modo === "aprobada" || modo === "rechazada") {
     const ok = modo === "aprobada";
     return (
-      <Hoja titulo={ok ? (cita.estado === "confirmada" ? "Hora confirmada" : "Hora aprobada") : "Reserva rechazada"} onCerrar={onCerrar} lado>
+      <FichaDetalle titulo={ok ? (cita.estado === "confirmada" ? "Hora confirmada" : "Hora aprobada") : "Reserva rechazada"} sub={cita.cliente_nombre} onCerrar={onCerrar}>
+        <div className="fc-tarjeta fc-tb">
         {datos}
         <div className="acciones">
           <a className="btn btn-primario" target="_blank" rel="noreferrer" href={ok ? wspConfirmacion : wspRechazo}>
@@ -426,7 +420,8 @@ function Revision({
             ? "El mensaje sale escrito, con el día, la hora y la dirección. Solo presiona enviar."
             : "La hora quedó libre para otros clientes."}
         </p>
-      </Hoja>
+        </div>
+      </FichaDetalle>
     );
   }
 
@@ -437,7 +432,8 @@ function Revision({
     : "";
 
   return (
-    <Hoja titulo="Revisar comprobante" onCerrar={onCerrar} lado>
+    <FichaDetalle titulo={cita.cliente_nombre} sub={`Revisar comprobante · ${clp(cita.precio)}`} onCerrar={onCerrar}>
+      <div className="fc-tarjeta fc-tb">
       <div className="rv-comp">
         {!url ? (
           <p className="suave">Cargando comprobante…</p>
@@ -533,6 +529,7 @@ function Revision({
           </div>
         </>
       )}
-    </Hoja>
+    </div>
+    </FichaDetalle>
   );
 }

@@ -203,7 +203,7 @@ export default function Shell({ pestanas }: { pestanas: Pestana[] }) {
         {conVolver && (
           <header className="barra-sup">
             {conVolver && (
-              <Link to={rutaTu} className="icono-btn" aria-label="Volver a Tú">
+              <Link state={{ volver: true }} to={rutaTu} className="icono-btn" aria-label="Volver a Tú">
                 <Icon nombre="back" />
               </Link>
             )}

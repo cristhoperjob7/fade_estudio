@@ -498,7 +498,7 @@ export default function Reservar() {
                     Atrás
                   </button>
                 ) : (
-                  <Link className="pb-btn pb-btn-borde" to={rutas.inicio}>
+                  <Link state={{ volver: true }} className="pb-btn pb-btn-borde" to={rutas.inicio}>
                     Cancelar
                   </Link>
                 )}

@@ -8,7 +8,7 @@ import { enlaceWhatsapp, formatearTelefono } from "../../lib/whatsapp";
 import { PLAN_LABEL } from "../../lib/types";
 import type { Plan } from "../../lib/types";
 import { useToast } from "../../components/Toast";
-import Hoja from "../../components/Hoja";
+import FichaDetalle from "../../components/FichaDetalle";
 import Icon from "../../components/Icon";
 import { clp } from "../../lib/dinero";
 import { usePlanes } from "../../lib/planes";
@@ -172,7 +172,8 @@ export default function Solicitudes() {
       {lista && visibles.length === 0 && <div className="vacio">{pestana === "atender" ? "No hay solicitudes nuevas." : pestana === "proceso" ? "Nada en proceso." : "Todavía no hay solicitudes terminadas."}</div>}
 
       {abierta && (
-        <Hoja titulo={abierta.nombre_barberia} onCerrar={cerrar}>
+        <FichaDetalle titulo={abierta.nombre_barberia} sub={`Plan ${PLAN_LABEL[abierta.plan]}`} onCerrar={cerrar}>
+          <div className="fc-tarjeta fc-tb">
           <div className="tarjeta">
             <div className="sol-quien">
               <b>{abierta.contacto}</b>
@@ -279,7 +280,8 @@ export default function Solicitudes() {
               </button>
             )}
           </div>
-        </Hoja>
+          </div>
+        </FichaDetalle>
       )}
     </>
   );
